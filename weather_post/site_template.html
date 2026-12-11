@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }} | {{ title }} for {{ date_label }}</title>
+<meta name="description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ brand }} | {{ title }}, {{ date_label }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ site_url }}/today.png?d={{ iso_date }}">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1350">
+<meta property="og:url" content="{{ site_url }}/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-800-normal.woff2") format("woff2"); }
+  :root { --cyan: #3DDCFF; --orange: #FF8A3D; --ink: #070D22; --panel: rgba(255,255,255,.06); --line: rgba(255,255,255,.12); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--ink); }
+  body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; line-height: 1.45;
+    background: radial-gradient(1200px 700px at 85% -10%, rgba(61,220,255,.16), transparent 60%),
+                linear-gradient(180deg, #13265A 0, #0D1A3F 700px, var(--ink) 1400px) no-repeat, var(--ink);
+    min-height: 100vh; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+  .logo svg { width: 40px; height: 40px; filter: drop-shadow(0 4px 14px rgba(61,220,255,.35)); }
+  .logo span { font-weight: 800; font-size: 22px; letter-spacing: .16em; }
+  .fb { font-weight: 600; font-size: 15px; text-decoration: none; padding: 9px 16px; border-radius: 999px;
+        border: 1.5px solid rgba(61,220,255,.5); }
+  .fb:hover { background: rgba(61,220,255,.12); }
+
+  .hero { padding: 28px 0 22px; }
+  .eyebrow { color: var(--cyan); font-weight: 800; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; }
+  h1 { font-size: clamp(34px, 6vw, 56px); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin: 8px 0 10px; }
+  .rule { height: 5px; width: 110px; border-radius: 3px; background: linear-gradient(90deg, var(--cyan), var(--orange)); margin-bottom: 14px; }
+  .updated { opacity: .7; font-size: 15px; }
+
+  h2 { font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin: 34px 0 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { position: relative; overflow: hidden; border-radius: 22px; padding: 20px 22px 18px;
+          background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid var(--line); }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--accent); }
+  .town { font-weight: 600; font-size: 20px; }
+  .ic { position: absolute; right: 16px; top: 14px; width: 84px; height: 84px; }
+  .temps { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+  .hi { font-size: 60px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .lo { font-size: 28px; font-weight: 600; opacity: .7; }
+  .cond { font-size: 17px; margin-top: 8px; }
+  .meta { display: flex; gap: 20px; margin-top: 10px; font-weight: 600; font-size: 15px; opacity: .9; }
+  .meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .meta svg { width: 18px; height: 18px; }
+
+  .outlook { display: grid; grid-template-columns: repeat({{ outlook|length }}, 1fr); border-radius: 22px; padding: 16px 8px;
+             background: rgba(5,15,35,.35); border: 1px solid var(--line); }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; }
+  .day + .day { border-left: 1px solid var(--line); }
+  .dn { font-weight: 600; font-size: 15px; opacity: .85; }
+  .di { width: 52px; height: 52px; }
+  .dh { font-weight: 800; font-size: 22px; }
+  .dl { font-weight: 600; font-size: 16px; opacity: .65; }
+  .dp { font-weight: 600; font-size: 13px; color: var(--cyan); min-height: 18px; }
+
+  .details { border-radius: 22px; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); font-size: 17px; }
+  .details b { color: var(--cyan); }
+
+  .share { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 26px; align-items: center; }
+  .share img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .share p { opacity: .85; margin-bottom: 16px; font-size: 17px; }
+  .btn { display: inline-block; font-weight: 800; text-decoration: none; color: var(--ink); background: var(--cyan);
+         padding: 12px 20px; border-radius: 12px; margin: 0 10px 10px 0; }
+  .btn.alt { background: transparent; color: var(--cyan); border: 1.5px solid rgba(61,220,255,.55); }
+
+  footer { margin: 50px 0 34px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; opacity: .7;
+           display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+
+  @media (max-width: 720px) {
+    .share { grid-template-columns: 1fr; }
+    .outlook { grid-template-columns: repeat(4, 1fr); row-gap: 16px; }
+    .day:nth-child(5) { border-left: none; }
+    .ic { width: 70px; height: 70px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./">{{ logo|safe }}<span>{{ brand|upper }}</span></a>
+    {% if facebook_url %}<a class="fb" href="{{ facebook_url }}" target="_blank" rel="noopener">Follow on Facebook</a>{% endif %}
+  </nav>
+
+  <section class="hero">
+    <div class="eyebrow">{{ tagline }}</div>
+    <h1>{{ title }}</h1>
+    <div class="rule"></div>
+    <div class="updated">{{ date_label }} · Updated {{ updated }}</div>
+  </section>
+
+  <h2>Today</h2>
+  <section class="grid">
+    {% for t in towns %}
+    <article class="card" style="--accent: {{ t.accent }}">
+      <div class="town">{{ t.name }}</div>
+      <div class="ic">{{ t.icon_svg|safe }}</div>
+      <div class="temps">
+        {% if t.high is not none %}<span class="hi">{{ t.high }}°</span>{% endif %}
+        {% if t.low is not none %}<span class="lo">{% if t.high is not none %}/ {% endif %}{{ t.low }}°</span>{% endif %}
+      </div>
+      <div class="cond">{{ t.cond }}</div>
+      <div class="meta"><span>{{ drop|safe }} {{ t.rain }}%</span><span>{{ wind|safe }} {{ t.wind }}</span></div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <h2>{{ outlook|length }}-Day Outlook · {{ outlook_town }}</h2>
+  <section class="outlook">
+    {% for d in outlook %}
+    <div class="day">
+      <div class="dn">{{ d.label }}</div>
+      <div class="di">{{ d.icon_svg|safe }}</div>
+      <div class="dh">{% if d.high is not none %}{{ d.high }}°{% else %}&nbsp;{% endif %}</div>
+      <div class="dl">{% if d.low is not none %}{{ d.low }}°{% else %}&nbsp;{% endif %}</div>
+      <div class="dp">{% if d.rain >= 20 %}{{ d.rain }}%{% endif %}</div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if detailed %}
+  <h2>Forecast Details</h2>
+  <section class="details"><b>{{ outlook_town }}:</b> {{ detailed }}</section>
+  {% endif %}
+
+  <h2>Today's Graphic</h2>
+  <section class="share">
+    <a href="today.png"><img src="today.png?d={{ iso_date }}" alt="{{ brand }} forecast graphic for {{ date_label }}" width="1080" height="1350"></a>
+    <div>
+      <p>A new graphic is made every morning around 6 AM. Save it or share it anywhere.</p>
+      <a class="btn" href="today.png" download="{{ brand|lower }}-{{ iso_date }}.png">Download image</a>
+      {% if facebook_url %}<a class="btn alt" href="{{ facebook_url }}" target="_blank" rel="noopener">See it on Facebook</a>{% endif %}
+    </div>
+  </section>
+
+  <footer>
+    <span>© {{ year }} {{ brand }} · <a href="privacy.html">Privacy</a></span>
+    <span>Forecast data: <a href="https://www.weather.gov/hgx/" target="_blank" rel="noopener">National Weather Service Houston/Galveston</a></span>
+  </footer>
+</div>
+</body>
+</html>

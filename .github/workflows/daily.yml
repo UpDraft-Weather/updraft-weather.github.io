@@ -1,0 +1,102 @@
+name: Daily weather graphic
+
+on:
+  schedule:
+    # GitHub cron runs in UTC and can start 5-20 min late. Two entries cover
+    # Daylight (CDT) and Standard (CST) time; the "gate" step keeps only the
+    # one that equals 5:55 AM in Texas, so it posts around 6:00 AM all year.
+    - cron: "55 10 * * *"   # 5:55 AM CDT (March-November)
+    - cron: "55 11 * * *"   # 5:55 AM CST (November-March)
+  workflow_dispatch:
+    inputs:
+      post_to_facebook:
+        description: "Post to Facebook"
+        type: boolean
+        default: true
+      force:
+        description: "Post even if today's graphic was already posted"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-weather
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - name: Is this the 6 AM run?
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          OFFSET=$(TZ=America/Chicago date +%z)
+          SCHED="${{ github.event.schedule }}"
+          if { [ "$OFFSET" = "-0500" ] && [ "$SCHED" = "55 10 * * *" ]; } || \
+             { [ "$OFFSET" = "-0600" ] && [ "$SCHED" = "55 11 * * *" ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not the 6 AM slot for today's offset ($OFFSET); skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Build graphic and post
+        if: steps.gate.outputs.go == 'true'
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "${{ inputs.post_to_facebook }}" = "false" ] && ARGS="$ARGS --no-facebook"
+            [ "${{ inputs.force }}" = "true" ] && ARGS="$ARGS --force"
+          fi
+          python -m weather_post.main $ARGS
+
+      - name: Save run status (also keeps the schedule from going idle)
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          TZ=America/Chicago date -Iseconds > status/last_run.txt
+          git config user.name "weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status
+          git commit -m "Daily run $(TZ=America/Chicago date +%F)" || echo "Nothing to commit"
+          git push
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.go == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

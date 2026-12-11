@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("{{ font_dir }}/inter-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("{{ font_dir }}/inter-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url("{{ font_dir }}/inter-latin-800-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body {
+    font-family: "Inter", "DejaVu Sans", sans-serif; color: #fff;
+    background: {{ background }};
+    padding: 56px 56px 44px; display: flex; flex-direction: column; gap: 26px;
+    -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
+  }
+  body::before {
+    content: ""; position: absolute; width: 900px; height: 900px; right: -380px; top: -420px;
+    background: radial-gradient(circle, rgba(61,220,255,.20), rgba(61,220,255,0) 65%); pointer-events: none;
+  }
+  header { display: flex; flex-direction: column; gap: 14px; }
+  .topline { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .mark { width: 52px; height: 52px; filter: drop-shadow(0 6px 18px rgba(61,220,255,.35)); }
+  .brand .word { font-weight: 800; font-size: 38px; letter-spacing: .14em; text-transform: uppercase; }
+  .brand .tag { font-size: 17px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+                color: #3DDCFF; border: 1.5px solid rgba(61,220,255,.55); padding: 6px 12px; border-radius: 999px; margin-left: 4px; }
+  .date { font-size: 24px; font-weight: 600; opacity: .85; }
+  h1 { font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
+
+  .rule { height: 5px; width: 120px; border-radius: 3px; background: linear-gradient(90deg, #3DDCFF, #FF8A3D); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.12);
+          border-radius: 26px; padding: 22px 24px 20px; height: 238px; position: relative;
+          display: flex; flex-direction: column; overflow: hidden; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--accent); }
+  .card .town { font-size: 27px; font-weight: 600; }
+  .card .icon { position: absolute; right: 18px; top: 16px; width: 104px; height: 104px; }
+  .card .temps { margin-top: 6px; display: flex; align-items: baseline; gap: 10px; }
+  .card .hi { font-size: 78px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .card .lo { font-size: 38px; font-weight: 600; opacity: .7; }
+  .card .cond { font-size: 23px; margin-top: 10px; flex-shrink: 0; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+  .card .meta { display: flex; gap: 26px; white-space: nowrap; margin-top: auto; font-size: 21px; font-weight: 600; opacity: .9; }
+  .meta span { display: inline-flex; align-items: center; gap: 7px; }
+  .meta svg { width: 22px; height: 22px; }
+
+  .outlook { background: rgba(5,15,35,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 26px; padding: 20px 22px 18px; }
+  .outlook h2 { font-size: 22px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; margin-bottom: 10px; }
+  .days { display: grid; grid-template-columns: repeat({{ outlook|length }}, 1fr); }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .day + .day { border-left: 1px solid rgba(255,255,255,.12); }
+  .day .dn { font-size: 21px; font-weight: 600; opacity: .85; }
+  .day .di { width: 64px; height: 64px; }
+  .day .dh { font-size: 30px; font-weight: 800; }
+  .day .dl { font-size: 22px; opacity: .65; font-weight: 600; }
+  .day .dp { font-size: 18px; font-weight: 600; color: #3DDCFF; min-height: 22px; }
+
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 21px; opacity: .8; }
+  footer b { font-weight: 800; opacity: 1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="topline">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="13" fill="#3DDCFF"/>
+          <path d="M13 31 L24 20 L35 31" fill="none" stroke="#0A1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16 39 L24 31 L32 39" fill="none" stroke="#0A1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+          <path d="M18 14 L24 8 L30 14" fill="none" stroke="#0A1430" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+        </svg>
+        <span class="word">{{ brand }}</span>
+        <span class="tag">{{ tagline }}</span>
+      </div>
+      <div class="date">{{ date_label }}</div>
+    </div>
+    <h1>{{ title }}</h1>
+    <div class="rule"></div>
+  </header>
+
+  <section class="grid">
+    {% for t in towns %}
+    <div class="card" style="--accent: {{ t.accent }}">
+      <div class="town">{{ t.name }}</div>
+      <div class="icon">{{ t.icon_svg|safe }}</div>
+      <div class="temps">
+        {% if t.high is not none %}<span class="hi">{{ t.high }}°</span>{% endif %}
+        {% if t.low is not none %}<span class="lo">{% if t.high is not none %}/ {% endif %}{{ t.low }}°</span>{% endif %}
+      </div>
+      <div class="cond">{{ t.cond }}</div>
+      <div class="meta">
+        <span>{{ drop|safe }} {{ t.rain }}%</span>
+        <span>{{ wind|safe }} {{ t.wind }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="outlook">
+    <h2>{{ outlook|length }}-Day Outlook · {{ outlook_town }}</h2>
+    <div class="days">
+      {% for d in outlook %}
+      <div class="day">
+        <div class="dn">{{ d.label }}</div>
+        <div class="di">{{ d.icon_svg|safe }}</div>
+        <div class="dh">{% if d.high is not none %}{{ d.high }}°{% else %}&nbsp;{% endif %}</div>
+        <div class="dl">{% if d.low is not none %}{{ d.low }}°{% else %}&nbsp;{% endif %}</div>
+        <div class="dp">{% if d.rain >= 20 %}{{ d.rain }}%{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <footer>
+    <span><b>{{ brand }}</b> · {{ website }}</span>
+    <span>Data: National Weather Service · Updated {{ updated }}</span>
+  </footer>
+</body>
+</html>

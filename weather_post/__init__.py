@@ -1,0 +1,1 @@
+"""Updraft daily weather graphic."""
