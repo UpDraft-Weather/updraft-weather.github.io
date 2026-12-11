@@ -98,7 +98,7 @@ def summarize_today(periods: list[dict], today: date) -> dict:
         "high": high,
         "low": night["temperature"] if night else None,
         "cond": _short(lead["shortForecast"]),
-        "rain": max(_pop(day), _pop(night)) if day else _pop(night),
+        "rain": _pop(day) if day else _pop(night),
         "wind": _wind(lead),
         "kind": kind,
         "icon_svg": icons.svg(kind),
