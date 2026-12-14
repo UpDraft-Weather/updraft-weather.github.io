@@ -11,51 +11,69 @@
   body {
     font-family: "Inter", "DejaVu Sans", sans-serif; color: #fff;
     background: {{ background }};
-    padding: 56px 56px 44px; display: flex; flex-direction: column; gap: 26px;
+    padding: 46px 52px 36px; display: flex; flex-direction: column; gap: 18px;
     -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
   }
   body::before {
     content: ""; position: absolute; width: 900px; height: 900px; right: -380px; top: -420px;
     background: radial-gradient(circle, rgba(61,220,255,.20), rgba(61,220,255,0) 65%); pointer-events: none;
   }
-  header { display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; flex-direction: column; gap: 12px; }
   .topline { display: flex; justify-content: space-between; align-items: center; }
   .brand { display: flex; align-items: center; gap: 14px; }
-  .brand .mark { width: 52px; height: 52px; filter: drop-shadow(0 6px 18px rgba(61,220,255,.35)); }
-  .brand .word { font-weight: 800; font-size: 38px; letter-spacing: .14em; text-transform: uppercase; }
-  .brand .tag { font-size: 17px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  .brand .mark { width: 50px; height: 50px; filter: drop-shadow(0 6px 18px rgba(61,220,255,.35)); }
+  .brand .word { font-weight: 800; font-size: 36px; letter-spacing: .14em; text-transform: uppercase; }
+  .brand .tag { font-size: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
                 color: #3DDCFF; border: 1.5px solid rgba(61,220,255,.55); padding: 6px 12px; border-radius: 999px; margin-left: 4px; }
-  .date { font-size: 24px; font-weight: 600; opacity: .85; }
-  h1 { font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
-
+  .date { font-size: 23px; font-weight: 600; opacity: .85; }
+  .titlerow { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  h1 { font-size: 54px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
   .rule { height: 5px; width: 120px; border-radius: 3px; background: linear-gradient(90deg, #3DDCFF, #FF8A3D); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .banner { display: flex; gap: 12px; }
+  .alert { flex: 1; display: flex; align-items: center; gap: 12px; border-radius: 16px; padding: 12px 18px;
+           font-size: 22px; font-weight: 800; letter-spacing: .01em; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .alert svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .alert .until { font-weight: 600; opacity: .85; white-space: nowrap; }
+  .alert .ev { text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.12);
-          border-radius: 26px; padding: 22px 24px 20px; height: 238px; position: relative;
+          border-radius: 24px; padding: 18px 22px 16px; height: {{ 206 if banner else 226 }}px; position: relative;
           display: flex; flex-direction: column; overflow: hidden; }
   .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--accent); }
-  .card .town { font-size: 27px; font-weight: 600; }
-  .card .icon { position: absolute; right: 18px; top: 16px; width: 104px; height: 104px; }
-  .card .temps { margin-top: 6px; display: flex; align-items: baseline; gap: 10px; }
-  .card .hi { font-size: 78px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-  .card .lo { font-size: 38px; font-weight: 600; opacity: .7; }
-  .card .cond { font-size: 23px; margin-top: 10px; flex-shrink: 0; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
-  .card .meta { display: flex; gap: 26px; white-space: nowrap; margin-top: auto; font-size: 21px; font-weight: 600; opacity: .9; }
-  .meta span { display: inline-flex; align-items: center; gap: 7px; }
-  .meta svg { width: 22px; height: 22px; }
+  .card .town { font-size: 25px; font-weight: 600; }
+  .card .icon { position: absolute; right: 16px; top: 12px; width: {{ 88 if banner else 96 }}px; height: {{ 88 if banner else 96 }}px; }
+  .card .temps { margin-top: 2px; display: flex; align-items: baseline; gap: 10px; }
+  .card .hi { font-size: {{ 64 if banner else 70 }}px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .card .lo { font-size: 34px; font-weight: 600; opacity: .7; }
+  .card .cond { font-size: 21px; margin-top: 6px; flex-shrink: 0; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+  .card .meta { display: flex; gap: 20px; white-space: nowrap; margin-top: auto; font-size: 20px; font-weight: 600; opacity: .92; }
+  .meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .meta svg { width: 21px; height: 21px; }
+  .meta .amt { color: #8FE3FF; }
 
-  .outlook { background: rgba(5,15,35,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 26px; padding: 20px 22px 18px; }
-  .outlook h2 { font-size: 22px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; margin-bottom: 10px; }
+  .stats { display: grid; grid-template-columns: 2.25fr .95fr .8fr 1.05fr; background: rgba(5,15,35,.30);
+           border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 12px 6px; }
+  .stat { padding: 0 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+  .stat + .stat { border-left: 1px solid rgba(255,255,255,.12); }
+  .stat .k { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; }
+  .stat .v { font-size: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .v b { font-weight: 800; }
+
+  .outlook { background: rgba(5,15,35,.28); border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 14px 18px 12px; }
+  .outlook h2 { font-size: 20px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; margin-bottom: 6px; }
   .days { display: grid; grid-template-columns: repeat({{ outlook|length }}, 1fr); }
-  .day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .day + .day { border-left: 1px solid rgba(255,255,255,.12); }
-  .day .dn { font-size: 21px; font-weight: 600; opacity: .85; }
-  .day .di { width: 64px; height: 64px; }
-  .day .dh { font-size: 30px; font-weight: 800; }
-  .day .dl { font-size: 22px; opacity: .65; font-weight: 600; }
-  .day .dp { font-size: 18px; font-weight: 600; color: #3DDCFF; min-height: 22px; }
+  .day .dn { font-size: 20px; font-weight: 600; opacity: .85; }
+  .day .di { width: 60px; height: 60px; }
+  .day .dh { font-size: 28px; font-weight: 800; }
+  .day .dl { font-size: 20px; opacity: .65; font-weight: 600; }
+  .day .dp { font-size: 16px; font-weight: 600; color: #3DDCFF; min-height: 20px; white-space: nowrap; }
+  .day .dp .q { color: #8FE3FF; opacity: .9; }
 
-  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 21px; opacity: .8; }
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 20px; opacity: .8; }
   footer b { font-weight: 800; opacity: 1; }
 </style>
 </head>
@@ -78,6 +96,17 @@
     <div class="rule"></div>
   </header>
 
+  {% if banner %}
+  <section class="banner">
+    {% for b in banner %}
+    <div class="alert" style="background: {{ b.color }}; color: {{ b.ink }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/><path d="M12 18.2v.1"/></svg>
+      <span class="ev">{{ b.event }}</span><span class="until">until {{ b.until }}</span>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <section class="grid">
     {% for t in towns %}
     <div class="card" style="--accent: {{ t.accent }}">
@@ -89,11 +118,21 @@
       </div>
       <div class="cond">{{ t.cond }}</div>
       <div class="meta">
-        <span>{{ drop|safe }} {{ t.rain }}%</span>
+        <span>{{ drop|safe }} {{ t.rain }}%{% if t.qpf is not none and t.qpf >= 0.01 %} · <span class="amt">{{ t.qpf|inch }}</span>{% endif %}</span>
         <span>{{ wind|safe }} {{ t.wind }}</span>
       </div>
     </div>
     {% endfor %}
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="k">Rain last 24 hrs</div>
+      <div class="v">{% for g in gauges %}{{ g.name }} <b>{{ g.inches|inch }}</b>{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</div>
+    </div>
+    <div class="stat"><div class="k">Feels like</div><div class="v">{% if feels %}<b>{{ feels[0] }}–{{ feels[1] }}°</b>{% else %}—{% endif %}</div></div>
+    <div class="stat"><div class="k">Gusts</div><div class="v">{% if gust %}<b>{{ gust }}</b> mph{% else %}—{% endif %}</div></div>
+    <div class="stat"><div class="k">Sun</div><div class="v">{{ sunrise|replace(' AM','a') }} · {{ sunset|replace(' PM','p') }}</div></div>
   </section>
 
   <section class="outlook">
@@ -105,7 +144,7 @@
         <div class="di">{{ d.icon_svg|safe }}</div>
         <div class="dh">{% if d.high is not none %}{{ d.high }}°{% else %}&nbsp;{% endif %}</div>
         <div class="dl">{% if d.low is not none %}{{ d.low }}°{% else %}&nbsp;{% endif %}</div>
-        <div class="dp">{% if d.rain >= 20 %}{{ d.rain }}%{% endif %}</div>
+        <div class="dp">{% if d.rain >= 20 %}{{ d.rain }}%{% if d.qpf is not none and d.qpf >= 0.01 %} <span class="q">{{ '%.2f'|format(d.qpf) }}"</span>{% endif %}{% endif %}</div>
       </div>
       {% endfor %}
     </div>

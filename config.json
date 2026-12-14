@@ -15,6 +15,53 @@
     { "name": "Alvin",         "lat": 29.4238, "lon": -95.2441 },
     { "name": "Pearland",      "lat": 29.5636, "lon": -95.2860 }
   ],
+  "rain_gauges": [
+    { "name": "Angleton", "station": "KLBX" },
+    { "name": "Pearland", "station": "KLVJ" }
+  ],
+  "alerts": {
+    "enabled": true,
+    "radar_station": "KHGX",
+    "max_posts_per_run": 3,
+    "max_posts_per_hour": 6,
+    "post_events": [
+      "Tornado Warning",
+      "Extreme Wind Warning",
+      "Hurricane Warning",
+      "Storm Surge Warning",
+      "Flash Flood Warning",
+      "Severe Thunderstorm Warning",
+      "Tropical Storm Warning",
+      "Tornado Watch",
+      "Hurricane Watch",
+      "Storm Surge Watch",
+      "Tropical Storm Watch",
+      "Severe Thunderstorm Watch",
+      "Flash Flood Watch",
+      "Flood Warning",
+      "Flood Watch",
+      "Coastal Flood Warning",
+      "High Wind Warning",
+      "Extreme Heat Warning",
+      "Ice Storm Warning",
+      "Winter Storm Warning",
+      "Hard Freeze Warning",
+      "Freeze Warning",
+      "Extreme Cold Warning",
+      "Winter Storm Watch",
+      "Hard Freeze Watch",
+      "Freeze Watch",
+      "Extreme Heat Watch"
+    ],
+    "banner_extra_events": [
+      "Heat Advisory",
+      "Wind Advisory",
+      "Dense Fog Advisory",
+      "Coastal Flood Advisory",
+      "Cold Weather Advisory",
+      "Special Weather Statement"
+    ]
+  },
   "hashtags": "#Updraft #txwx #BrazoriaCounty",
   "graph_api_version": "v25.0"
 }

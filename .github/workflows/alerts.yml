@@ -1,0 +1,68 @@
+name: Storm alerts
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may start it a few minutes late)
+  workflow_dispatch:
+    inputs:
+      post_to_facebook:
+        description: "Post new alerts to Facebook"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: storm-alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Check for new alerts
+        id: check
+        run: python -m weather_post.alerts --check
+
+      - name: Install browser
+        if: steps.check.outputs.new == 'true'
+        run: python -m playwright install --with-deps chromium
+
+      - name: Make and post alert graphics
+        if: steps.check.outputs.new == 'true'
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post_to_facebook }}" = "false" ]; then ARGS="--no-facebook"; fi
+          python -m weather_post.alerts $ARGS
+
+      - name: Keep the alert graphics
+        if: steps.check.outputs.new == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: alert-graphics
+          path: build/alert-*
+          retention-days: 7
+
+      - name: Remember what was posted
+        if: steps.check.outputs.new == 'true'
+        run: |
+          git config user.name "weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status
+          git commit -m "Alerts posted $(TZ=America/Chicago date '+%F %H:%M')" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

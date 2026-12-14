@@ -1,0 +1,301 @@
+"""Storm and hazard alerts: post a graphic when the NWS issues a new alert for our towns.
+
+Runs every 10 minutes from .github/workflows/alerts.yml.
+
+  python -m weather_post.alerts --check    # say whether there is anything new to post (no browser needed)
+  python -m weather_post.alerts            # render and post new alerts
+  python -m weather_post.alerts --no-facebook   # render only, mark nothing as posted
+  python -m weather_post.alerts --sample   # render sample alert graphics (no network, never posts)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from jinja2 import Environment, FileSystemLoader
+
+from . import icons, nws
+from .main import ROOT, PKG, FONT_CDN, post_facebook, render_html, site_url, display_url
+
+STATE = ROOT / "status" / "alerts.json"
+
+# NWS standard hazard colors (weather.gov/help-map), so the graphic matches what people see on NWS maps.
+COLORS = {
+    "Tornado Warning": "#FF0000", "Extreme Wind Warning": "#FF8C00", "Severe Thunderstorm Warning": "#FFA500",
+    "Flash Flood Warning": "#8B0000", "Flood Warning": "#00C800", "Hurricane Warning": "#DC143C",
+    "Tropical Storm Warning": "#B22222", "Storm Surge Warning": "#B524F7", "Hurricane Watch": "#FF00FF",
+    "Tropical Storm Watch": "#F08080", "Storm Surge Watch": "#DB7FF7", "Tornado Watch": "#FFFF00",
+    "Severe Thunderstorm Watch": "#DB7093", "Flash Flood Watch": "#2E8B57", "Flood Watch": "#2E8B57",
+    "Winter Storm Warning": "#FF69B4", "Winter Storm Watch": "#4682B4", "Ice Storm Warning": "#8B008B",
+    "Freeze Warning": "#483D8B", "Hard Freeze Warning": "#9400D3", "Freeze Watch": "#00FFFF",
+    "Hard Freeze Watch": "#4169E1", "Extreme Heat Warning": "#C71585", "Extreme Heat Watch": "#800000",
+    "Heat Advisory": "#FF7F50", "High Wind Warning": "#DAA520", "Wind Advisory": "#D2B48C",
+    "Dense Fog Advisory": "#708090", "Coastal Flood Warning": "#228B22", "Coastal Flood Advisory": "#7CFC00",
+    "Coastal Flood Watch": "#66CDAA", "Special Weather Statement": "#FFE4B5", "Beach Hazards Statement": "#40E0D0",
+    "Rip Current Statement": "#40E0D0", "Cold Weather Advisory": "#AFEEEE", "Extreme Cold Warning": "#0000FF",
+}
+RADAR_WORDS = ("Tornado", "Thunderstorm", "Flood", "Hurricane", "Tropical", "Storm Surge", "Wind", "Special Weather")
+
+
+def color_for(event: str) -> str:
+    if event in COLORS:
+        return COLORS[event]
+    return "#FF3B30" if event.endswith("Warning") else "#FFD60A" if event.endswith("Watch") else "#FF9F0A"
+
+
+def ink_for(hex_color: str) -> str:
+    """Dark or white text, whichever reads better on the alert color."""
+    r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    lum = 0.2126 * r ** 2.2 + 0.7152 * g ** 2.2 + 0.0722 * b ** 2.2
+    return "#0A1430" if lum > 0.36 else "#FFFFFF"
+
+
+def tier(event: str) -> str:
+    return "warning" if event.endswith(("Warning", "Emergency")) else "watch" if event.endswith("Watch") else "advisory"
+
+
+# ---------------------------------------------------------------- text helpers
+DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february",
+        "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+
+
+def _clean(s: str) -> str:
+    s = re.sub(r"\s+", " ", s or "").strip()
+    # "At 254 PM CST" -> "At 2:54 PM"
+    return re.sub(r"\b(\d{1,2})(\d{2}) (AM|PM) C[SD]T\b", lambda m: f"{int(m.group(1))}:{m.group(2)} {m.group(3)}", s)
+
+
+def parse_description(desc: str) -> dict:
+    """Pull the labelled parts (WHAT/WHERE/WHEN/IMPACTS or HAZARD/SOURCE/IMPACT) out of an NWS description."""
+    out = {}
+    for m in re.finditer(r"\*?\s*(WHAT|WHERE|WHEN|IMPACTS?|HAZARD|SOURCE|ADDITIONAL DETAILS)\.\.\.(.+?)(?=\n\s*\n|\n\s*\*|\Z)",
+                         desc or "", flags=re.S):
+        out[m.group(1)] = _clean(m.group(2))
+    lead = next((p for p in re.split(r"\n\s*\n", desc or "") if _clean(p).startswith("At ")), "")
+    if lead:
+        out["LEAD"] = _clean(lead)
+    return out
+
+
+def _sentences(text: str, limit: int) -> str:
+    text = _clean(text)
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind(". "), cut.rfind("! "))
+    return cut[:end + 1] if end > limit * 0.5 else cut.rsplit(" ", 1)[0] + "…"
+
+
+def _sentence_case(s: str) -> str:
+    s = _clean(s)
+    if s.isupper():
+        s = s.capitalize()
+        for w in ("cst", "cdt", "am", "pm"):
+            s = re.sub(rf"\b{w}\b", w.upper(), s)
+        for w in DAYS:
+            s = re.sub(rf"\b{w}\b", w.capitalize(), s)
+    return s
+
+
+def _when(iso: str | None, tz, now: datetime) -> str:
+    if not iso:
+        return ""
+    t = datetime.fromisoformat(iso).astimezone(tz)
+    clock = t.strftime("%-I:%M %p").replace(":00 ", " ")
+    if t.date() == now.date():
+        return clock
+    if t.date() == (now + timedelta(days=1)).date():
+        return f"tomorrow {clock}"
+    return f"{t.strftime('%a')} {clock}"
+
+
+def hazards(p: dict, parts: dict) -> list[dict]:
+    prm = p.get("parameters") or {}
+    first = lambda k: (prm.get(k) or [None])[0]
+    tiles = []
+    if first("tornadoDetection"):
+        tiles.append({"label": "Tornado", "value": first("tornadoDetection").title()})
+    if first("maxWindGust"):
+        tiles.append({"label": "Wind gusts", "value": first("maxWindGust").lower()})
+    if first("maxHailSize") and first("maxHailSize") not in ("0.00", "Up to .75"):
+        tiles.append({"label": "Hail", "value": f'{first("maxHailSize")} in'})
+    for k, label in (("tornadoDamageThreat", "Damage threat"), ("thunderstormDamageThreat", "Damage threat"),
+                     ("flashFloodDamageThreat", "Flood threat"), ("flashFloodDetection", "Flooding")):
+        if first(k) and len(tiles) < 3:
+            tiles.append({"label": label, "value": first(k).title()})
+    if not tiles and parts.get("SOURCE"):
+        tiles.append({"label": "Source", "value": parts["SOURCE"].rstrip(".")})
+    return tiles[:3]
+
+
+def view(alert: dict, cfg: dict, tz, now: datetime) -> dict:
+    p = alert["props"]
+    event = p["event"]
+    parts = parse_description(p.get("description", ""))
+    color = color_for(event)
+    until = p.get("ends") or p.get("expires")
+    starts = p.get("onset") or p.get("effective")
+    starts_later = starts and datetime.fromisoformat(starts) > now + timedelta(minutes=30)
+    headline = (p.get("parameters") or {}).get("NWSheadline", [""])[0] or parts.get("WHAT") or p.get("headline", "")
+    show_radar = any(w in event for w in RADAR_WORDS)
+    details = []
+    if parts.get("LEAD"):
+        details.append(_sentences(parts["LEAD"], 230))
+    else:
+        for k in ("WHAT", "WHEN", "IMPACTS", "IMPACT"):
+            if parts.get(k):
+                details.append(f"{k.title()}: {_sentences(parts[k], 200)}")
+    return {
+        "event": event, "tier": tier(event), "color": color, "ink": ink_for(color),
+        "until": _when(until, tz, now), "starts": _when(starts, tz, now) if starts_later else "",
+        "towns": alert["towns"], "area": _clean(p.get("areaDesc", "")),
+        "headline": _sentences(_sentence_case(headline), 160),
+        "hazards": hazards(p, parts), "details": details[: (1 if show_radar else 3)],
+        "instruction": _sentences(p.get("instruction") or "", 240 if show_radar else 300),
+        "instruction_full": _clean(p.get("instruction") or ""),
+        "show_radar": show_radar, "sender": p.get("senderName", "National Weather Service"),
+    }
+
+
+def caption(v: dict, cfg: dict) -> str:
+    mark = {"warning": "🚨", "watch": "⚠️", "advisory": "ℹ️"}[v["tier"]]
+    towns = ", ".join(v["towns"])
+    when = f"from {v['starts']} " if v["starts"] else ""
+    lines = [f"{mark} {v['event'].upper()} for {towns} {when}until {v['until']}".strip(), ""]
+    if v["headline"]:
+        lines.append(v["headline"])
+    for d in v["details"]:
+        lines.append(d)
+    if v["instruction_full"]:
+        lines += ["", f"What to do: {v['instruction_full']}"]
+    lines += ["", f"Official alerts: weather.gov/hgx · Updates: {site_url(cfg)}",
+              "#Updraft #txwx #BrazoriaCounty"]
+    return "\n".join(lines).strip()
+
+
+def render_alert(v: dict, cfg: dict, now: datetime, out_png: Path) -> Path:
+    radar = cfg.get("alerts", {}).get("radar_station", "KHGX")
+    env = Environment(loader=FileSystemLoader(PKG), autoescape=True)
+    html = env.get_template("alert_template.html").render(
+        a=v, brand=cfg["brand"], website=display_url(site_url(cfg)), logo=icons.LOGO,
+        radar_url=os.environ.get("RADAR_URL") or f"https://radar.weather.gov/ridge/standard/{radar}_0.gif?t={int(now.timestamp())}",
+        issued=now.strftime("%-I:%M %p"), font_dir=FONT_CDN,
+    )
+    return render_html(html, out_png, "alert.html")
+
+
+# ---------------------------------------------------------------- state
+def load_state() -> dict:
+    try:
+        s = json.loads(STATE.read_text())
+    except (FileNotFoundError, ValueError):
+        s = {}
+    s.setdefault("posted", {})
+    s.setdefault("post_times", [])
+    return s
+
+
+def save_state(s: dict, now: datetime) -> None:
+    cutoff = now - timedelta(days=3)
+    s["posted"] = {k: v for k, v in s["posted"].items()
+                   if datetime.fromisoformat(v.get("until_iso") or v["posted_at"]) > cutoff}
+    s["post_times"] = [t for t in s["post_times"] if datetime.fromisoformat(t) > now - timedelta(hours=1)]
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(s, indent=2, sort_keys=True) + "\n")
+
+
+def new_alerts(alerts: list[dict], cfg: dict, state: dict) -> list[dict]:
+    wanted = cfg.get("alerts", {}).get("post_events", [])
+    fresh = [a for a in alerts if a["props"]["event"] in wanted and a["key"] not in state["posted"]]
+    return sorted(fresh, key=lambda a: wanted.index(a["props"]["event"]))
+
+
+# ---------------------------------------------------------------- sample data
+def sample_alerts() -> list[dict]:
+    return [
+        {"key": "KHGX.TO.W.0012", "action": "NEW", "towns": ["Angleton", "Lake Jackson", "West Columbia"], "props": {
+            "event": "Tornado Warning", "status": "Actual", "messageType": "Alert",
+            "effective": "2026-12-14T14:54:00-06:00", "expires": "2026-12-14T15:45:00-06:00",
+            "areaDesc": "Brazoria, TX", "senderName": "NWS Houston/Galveston TX",
+            "parameters": {"tornadoDetection": ["RADAR INDICATED"], "maxHailSize": ["1.00"], "maxWindGust": ["60 MPH"],
+                           "NWSheadline": [""]},
+            "description": "At 254 PM CST, a severe thunderstorm capable of producing a tornado was located near West Columbia, moving east at 30 mph.\n\nHAZARD...Tornado and quarter size hail.\n\nSOURCE...Radar indicated rotation.\n\nIMPACT...Flying debris will be dangerous to those caught without shelter. Mobile homes will be damaged or destroyed.",
+            "instruction": "TAKE COVER NOW! Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows. If you are outdoors, in a mobile home, or in a vehicle, move to the closest substantial shelter and protect yourself from flying debris."}},
+        {"key": "KHGX.FZ.A.0006", "action": "NEW", "towns": ["Angleton", "Lake Jackson", "Freeport", "West Columbia", "Alvin", "Pearland"], "props": {
+            "event": "Freeze Watch", "status": "Actual", "messageType": "Alert",
+            "effective": "2026-12-14T13:58:00-06:00", "onset": "2026-12-15T03:00:00-06:00",
+            "expires": "2026-12-15T04:00:00-06:00", "ends": "2026-12-15T09:00:00-06:00",
+            "areaDesc": "Brazoria Islands; Coastal Brazoria; Northern Brazoria", "senderName": "NWS Houston/Galveston TX",
+            "parameters": {"NWSheadline": ["FREEZE WATCH IN EFFECT FROM LATE TONIGHT THROUGH TUESDAY MORNING"]},
+            "description": "* WHAT...Sub-freezing temperatures as low as 29 possible.\n\n* WHERE...Brazoria County.\n\n* WHEN...From late tonight through Tuesday morning.\n\n* IMPACTS...Frost and freeze conditions could kill crops, other sensitive vegetation and possibly damage unprotected outdoor plumbing.",
+            "instruction": "Take steps now to protect tender plants from the cold. To prevent freezing and possible bursting of outdoor water pipes they should be wrapped, drained, or allowed to drip slowly."}},
+    ]
+
+
+# ---------------------------------------------------------------- main
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="only report whether there are new alerts to post")
+    ap.add_argument("--sample", action="store_true")
+    ap.add_argument("--no-facebook", action="store_true")
+    args = ap.parse_args()
+
+    cfg = json.loads((ROOT / "config.json").read_text())
+    tz = ZoneInfo(cfg["timezone"])
+    now = datetime.now(tz)
+    ua = f"({cfg['brand']} alerts, {cfg.get('contact_email', 'contact@example.com')})"
+    acfg = cfg.get("alerts", {})
+    if not acfg.get("enabled", True) and not args.sample:
+        print("Alerts are turned off in config.json.")
+        return 0
+
+    try:
+        alerts = sample_alerts() if args.sample else nws.active_alerts(cfg["towns"], ua)
+    except Exception as e:  # a brief NWS outage should not fail the run (and email) every 10 minutes
+        print(f"Could not reach the NWS alerts service this time: {e}")
+        alerts = []
+    state = {"posted": {}, "post_times": []} if args.sample else load_state()
+    todo = new_alerts(alerts, cfg, state)
+    print(f"{len(alerts)} active alert(s); {len(todo)} new to post: {[a['props']['event'] for a in todo]}")
+
+    if args.check:
+        out = os.environ.get("GITHUB_OUTPUT")
+        if out:
+            with open(out, "a") as fh:
+                fh.write(f"new={'true' if todo else 'false'}\n")
+        return 0
+
+    room = acfg.get("max_posts_per_hour", 6) - len(
+        [t for t in state["post_times"] if datetime.fromisoformat(t) > now - timedelta(hours=1)])
+    todo = todo[: max(0, min(room, acfg.get("max_posts_per_run", 3)))]
+    can_post = not (args.sample or args.no_facebook) and os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN")
+
+    for i, a in enumerate(todo):
+        v = view(a, cfg, tz, now)
+        png = render_alert(v, cfg, now, ROOT / "build" / f"alert-{i + 1}.png")
+        text = caption(v, cfg)
+        (ROOT / "build" / f"alert-{i + 1}.txt").write_text(text, encoding="utf-8")
+        print(f"Rendered {png} for {v['event']} ({a['key']})")
+        if not can_post:
+            continue
+        res = post_facebook(cfg, png, text)
+        p = a["props"]
+        state["posted"][a["key"]] = {"event": p["event"], "posted_at": now.isoformat(timespec="seconds"),
+                                     "until_iso": p.get("ends") or p.get("expires"),
+                                     "post_id": res.get("post_id") or res.get("id"), "towns": a["towns"]}
+        state["post_times"].append(now.isoformat(timespec="seconds"))
+        print(f"Posted {p['event']}: {res}")
+
+    if can_post:
+        save_state(state, now)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

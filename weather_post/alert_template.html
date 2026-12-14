@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("{{ font_dir }}/inter-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("{{ font_dir }}/inter-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url("{{ font_dir }}/inter-latin-800-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body { font-family: "Inter", "DejaVu Sans", sans-serif; color: #fff; background: #070D22;
+         display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+  .top { background: {{ a.color }}; color: {{ a.ink }}; padding: 40px 52px 34px; position: relative; overflow: hidden; }
+  .top::after { content: ""; position: absolute; inset: 0;
+                background: repeating-linear-gradient(-45deg, rgba(0,0,0,.07) 0 22px, rgba(0,0,0,0) 22px 44px); pointer-events: none; }
+  .brandrow { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 28px; letter-spacing: .16em; }
+  .brand svg { width: 44px; height: 44px; }
+  .pill { font-size: 18px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; padding: 8px 16px; border-radius: 999px;
+          background: rgba(0,0,0,.18); }
+  .event { position: relative; z-index: 1; margin-top: 26px; display: flex; align-items: center; gap: 22px; }
+  .event svg { width: 92px; height: 92px; flex-shrink: 0; }
+  .event h1 { font-size: {{ 84 if a.event|length <= 18 else 70 if a.event|length <= 24 else 60 }}px; font-weight: 800; line-height: .98;
+              letter-spacing: -.02em; text-transform: uppercase; }
+  .times { position: relative; z-index: 1; margin-top: 18px; font-size: 30px; font-weight: 800; }
+  .times span { font-weight: 600; opacity: .85; }
+
+  .body { flex: 1; padding: 30px 52px 30px; display: flex; flex-direction: column; gap: 22px; min-height: 0;
+          background: radial-gradient(900px 500px at 100% 0%, rgba(61,220,255,.12), transparent 60%), #070D22; }
+  .label { font-size: 17px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #3DDCFF; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { font-size: 24px; font-weight: 600; padding: 8px 16px; border-radius: 12px; background: rgba(255,255,255,.10);
+          border: 1px solid rgba(255,255,255,.16); }
+  .headline { font-size: 30px; font-weight: 800; line-height: 1.22; }
+  .lead { font-size: 25px; line-height: 1.4; opacity: .92; }
+
+  .tiles { display: grid; grid-template-columns: repeat({{ a.hazards|length or 1 }}, 1fr); gap: 14px; }
+  .tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-left: 6px solid {{ a.color }};
+          border-radius: 18px; padding: 14px 18px; }
+  .tile .k { font-size: 16px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+  .tile .v { font-size: 30px; font-weight: 800; margin-top: 2px; }
+
+  .radar { flex: 1; min-height: 0; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,.16);
+           background: #0D1A3F; position: relative; }
+  .radar img { width: 100%; height: 100%; object-fit: cover; object-position: 46% 62%; display: block; }
+  .radar .tag { position: absolute; left: 14px; top: 14px; font-size: 17px; font-weight: 800; letter-spacing: .12em;
+                text-transform: uppercase; background: rgba(7,13,34,.82); padding: 7px 12px; border-radius: 10px; }
+  .details { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .details p { font-size: 31px; line-height: 1.42; opacity: .94; }
+  .details p b { color: #3DDCFF; }
+
+  .todo { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 16px 20px; }
+  .todo p { font-size: {{ 23 if a.show_radar else 26 }}px; line-height: 1.38; }
+
+  footer { display: flex; justify-content: space-between; font-size: 19px; opacity: .78; padding: 0 52px 30px; background: #070D22; }
+  footer b { font-weight: 800; opacity: 1; }
+</style>
+</head>
+<body>
+  <section class="top">
+    <div class="brandrow">
+      <div class="brand">{{ logo|safe }}{{ brand|upper }}</div>
+      <div class="pill">Weather {{ a.tier }}</div>
+    </div>
+    <div class="event">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/><path d="M12 18.2v.1"/></svg>
+      <h1>{{ a.event }}</h1>
+    </div>
+    <div class="times">{% if a.starts %}From {{ a.starts }} <span>·</span> {% endif %}Until {{ a.until }}</div>
+  </section>
+
+  <section class="body">
+    <div>
+      <div class="label">Includes</div>
+      <div class="chips">{% for t in a.towns %}<span class="chip">{{ t }}</span>{% endfor %}</div>
+    </div>
+
+    {% if a.headline %}<div class="headline"{% if not a.show_radar %} style="font-size:36px"{% endif %}>{{ a.headline }}</div>{% endif %}
+
+    {% if a.hazards %}
+    <div class="tiles">
+      {% for h in a.hazards %}<div class="tile"><div class="k">{{ h.label }}</div><div class="v">{{ h.value }}</div></div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if a.show_radar %}
+      {% for d in a.details %}<div class="lead">{{ d }}</div>{% endfor %}
+      <div class="radar">
+        <img src="{{ radar_url }}" alt="" onerror="this.parentNode.style.display='none'">
+        <div class="tag">Radar · {{ issued }}</div>
+      </div>
+    {% else %}
+      <div class="details">
+        {% for d in a.details %}{% set parts = d.split(': ', 1) %}<p>{% if parts|length == 2 %}<b>{{ parts[0] }}:</b> {{ parts[1] }}{% else %}{{ d }}{% endif %}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    {% if a.instruction %}
+    <div class="todo">
+      <div class="label">What to do</div>
+      <p>{{ a.instruction }}</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <footer>
+    <span><b>{{ brand }}</b> · {{ website }}</span>
+    <span>Source: {{ a.sender }} · weather.gov/hgx</span>
+  </footer>
+</body>
+</html>

@@ -1,4 +1,4 @@
-"""Daily Brazoria County weather graphic: fetch NWS forecast, render PNG, post to Facebook.
+"""Daily Brazoria County weather graphic: fetch NWS forecast, render PNG, build the site, post to Facebook.
 
 Usage:
   python -m weather_post.main                 # fetch, render, post (if FB secrets set)
@@ -12,44 +12,21 @@ import argparse
 import json
 import os
 import re
-import shutil
 import sys
-import time
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons
+from . import icons, nws
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 STATUS = ROOT / "status" / "last_post.json"
-FONT_CDN = "https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files"
-
-
-# ---------------------------------------------------------------- fetching
-def _get(url: str, ua: str, tries: int = 5) -> dict:
-    last = None
-    for i in range(tries):
-        try:
-            r = requests.get(url, headers={"User-Agent": ua, "Accept": "application/geo+json"}, timeout=30)
-            if r.status_code == 200:
-                return r.json()
-            last = f"HTTP {r.status_code}: {r.text[:200]}"
-        except requests.RequestException as e:  # network blip
-            last = str(e)
-        time.sleep(4 * (i + 1))  # NWS returns sporadic 500s; back off and retry
-    raise RuntimeError(f"NWS request failed for {url}: {last}")
-
-
-def fetch_periods(town: dict, ua: str) -> list[dict]:
-    pts = _get(f"https://api.weather.gov/points/{town['lat']:.4f},{town['lon']:.4f}", ua)
-    fc = _get(pts["properties"]["forecast"], ua)
-    return fc["properties"]["periods"]
+FONT_CDN = os.environ.get("FONT_DIR", "https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files")
 
 
 # ---------------------------------------------------------------- shaping
@@ -86,6 +63,15 @@ def _accent(t: int | None) -> str:
     return "#FF7A45"
 
 
+def fmt_in(x: float | None) -> str:
+    """Rain amount for display: 0.42", a trace, or none."""
+    if x is None:
+        return "—"
+    if x < 0.005:
+        return '0.00"'
+    return f'{x:.2f}"'
+
+
 def summarize_today(periods: list[dict], today: date) -> dict:
     day = next((p for p in periods if p["isDaytime"] and _d(p) == today), None)
     # "Tonight" = the evening period; skip a pre-dawn "Overnight" period that also starts today.
@@ -104,6 +90,7 @@ def summarize_today(periods: list[dict], today: date) -> dict:
         "icon_svg": icons.svg(kind),
         "accent": _accent(high),
         "detailed": lead.get("detailedForecast", ""),
+        "qpf": None,
     }
 
 
@@ -124,9 +111,42 @@ def outlook(periods: list[dict], today: date, n: int = 7) -> list[dict]:
             continue
         s = days[d]
         kind = icons.classify(s["sf"], is_day=s["day"])
-        out.append({**s, "rain": s["pop"], "label": "Today" if d == today else d.strftime("%a"),
+        out.append({**s, "rain": s["pop"], "qpf": None, "label": "Today" if d == today else d.strftime("%a"),
                     "icon_svg": icons.svg(kind)})
     return out[:n]
+
+
+def add_grid_details(town: dict, grid: dict | None, days: list[dict] | None, now: datetime, tz) -> dict:
+    """Expected rain (inches) for the rest of today, plus per-day totals for the outlook strip."""
+    if not grid:
+        return {}
+    midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tz)
+    town["qpf"] = nws.mm_to_in(nws.layer_sum(grid, "quantitativePrecipitation", now, midnight))
+    for d in days or []:
+        start = datetime.combine(d["date"], datetime.min.time(), tz)
+        d["qpf"] = nws.mm_to_in(nws.layer_sum(grid, "quantitativePrecipitation",
+                                              max(start, now), start + timedelta(days=1)))
+    gust = nws.layer_range(grid, "windGust", now, midnight)
+    feels = nws.layer_range(grid, "apparentTemperature", now, midnight)
+    return {
+        "gust": round(nws.kmh_to_mph(gust[1])) if gust else None,
+        "feels": (round(nws.c_to_f(feels[0])), round(nws.c_to_f(feels[1]))) if feels else None,
+    }
+
+
+def alert_banner(alerts: list[dict], cfg: dict, tz, now: datetime) -> list[dict]:
+    from .alerts import color_for, ink_for, _when
+    acfg = cfg.get("alerts", {})
+    order = acfg.get("post_events", []) + acfg.get("banner_extra_events", [])
+    shown = [a for a in alerts if a["props"]["event"] in order]
+    shown.sort(key=lambda a: order.index(a["props"]["event"]))
+    out = []
+    for a in shown[:2]:
+        p = a["props"]
+        c = color_for(p["event"])
+        out.append({"event": p["event"], "until": _when(p.get("ends") or p.get("expires"), tz, now),
+                    "color": c, "ink": ink_for(c)})
+    return out
 
 
 # ---------------------------------------------------------------- site address
@@ -140,7 +160,7 @@ def site_url(cfg: dict) -> str:
         owner, name = repo.lower().split("/", 1)
         base = f"https://{owner}.github.io"
         return base if name == f"{owner}.github.io" else f"{base}/{repo.split('/', 1)[1]}"
-    return "https://your-name.github.io/updraft"
+    return "https://updraft-weather.github.io"
 
 
 def display_url(url: str) -> str:
@@ -148,21 +168,10 @@ def display_url(url: str) -> str:
 
 
 # ---------------------------------------------------------------- render
-def render(cfg: dict, towns: list[dict], days: list[dict], now: datetime, out_png: Path) -> Path:
-    lead_kind = towns[0]["kind"] if towns else "sun"
-    bg = ("linear-gradient(165deg, #222E45 0%, #141C2E 55%, #0A0F1C 100%)"
-          if lead_kind in ("rain", "storm", "fog", "snow", "cloud")
-          else "linear-gradient(165deg, #13265A 0%, #0D1A3F 50%, #070D22 100%)")
-    env = Environment(loader=FileSystemLoader(PKG), autoescape=True)
-    html = env.get_template("template.html").render(
-        brand=cfg["brand"], tagline=cfg.get("tagline", ""), title=cfg["title"], website=display_url(site_url(cfg)),
-        date_label=now.strftime("%A, %B %-d"), updated=now.strftime("%-I:%M %p"),
-        towns=towns, outlook=days, outlook_town=cfg["outlook_town"], background=bg,
-        drop=icons.DROP_GLYPH, wind=icons.WIND_GLYPH, font_dir=FONT_CDN,
-    )
+def render_html(html: str, out_png: Path, name: str, size=(1080, 1350)) -> Path:
     work = ROOT / "build"
     work.mkdir(exist_ok=True)
-    page_file = work / "graphic.html"
+    page_file = work / name
     page_file.write_text(html, encoding="utf-8")
 
     from playwright.sync_api import sync_playwright
@@ -171,8 +180,11 @@ def render(cfg: dict, towns: list[dict], days: list[dict], now: datetime, out_pn
         launch["executable_path"] = os.environ["CHROME_PATH"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(**launch)
-        page = browser.new_page(viewport={"width": 1080, "height": 1350}, device_scale_factor=1)
-        page.goto(page_file.as_uri(), wait_until="networkidle")
+        page = browser.new_page(viewport={"width": size[0], "height": size[1]}, device_scale_factor=1)
+        try:
+            page.goto(page_file.as_uri(), wait_until="networkidle", timeout=45000)
+        except Exception as e:  # a slow font or radar image should not stop the post
+            print(f"Page load warning: {e}")
         page.evaluate("document.fonts.ready")
         out_png.parent.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(out_png), full_page=False)
@@ -180,8 +192,26 @@ def render(cfg: dict, towns: list[dict], days: list[dict], now: datetime, out_pn
     return out_png
 
 
-def build_site(cfg: dict, towns: list[dict], days: list[dict], now: datetime) -> None:
+def render(cfg: dict, ctx: dict, now: datetime, out_png: Path) -> Path:
+    lead_kind = ctx["towns"][0]["kind"] if ctx["towns"] else "sun"
+    bg = ("linear-gradient(165deg, #222E45 0%, #141C2E 55%, #0A0F1C 100%)"
+          if lead_kind in ("rain", "storm", "fog", "snow", "cloud")
+          else "linear-gradient(165deg, #13265A 0%, #0D1A3F 50%, #070D22 100%)")
     env = Environment(loader=FileSystemLoader(PKG), autoescape=True)
+    env.filters["inch"] = fmt_in
+    html = env.get_template("template.html").render(
+        brand=cfg["brand"], tagline=cfg.get("tagline", ""), title=cfg["title"], website=display_url(site_url(cfg)),
+        date_label=now.strftime("%A, %B %-d"), updated=now.strftime("%-I:%M %p"),
+        outlook_town=cfg["outlook_town"], background=bg,
+        drop=icons.DROP_GLYPH, wind=icons.WIND_GLYPH, font_dir=FONT_CDN, **ctx,
+    )
+    return render_html(html, out_png, "graphic.html")
+
+
+def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
+    env = Environment(loader=FileSystemLoader(PKG), autoescape=True)
+    env.filters["inch"] = fmt_in
+    towns = ctx["towns"]
     lead = towns[0]
     desc = "; ".join(
         f"{t['name']} {t['high']}°/{t['low']}° {t['cond']}" if t["high"] is not None else f"{t['name']} low {t['low']}°"
@@ -189,10 +219,13 @@ def build_site(cfg: dict, towns: list[dict], days: list[dict], now: datetime) ->
     html = env.get_template("site_template.html").render(
         brand=cfg["brand"], tagline=cfg.get("tagline", ""), title=cfg["title"],
         date_label=now.strftime("%A, %B %-d"), iso_date=now.date().isoformat(), year=now.year,
-        updated=now.strftime("%-I:%M %p"), towns=towns, outlook=days, outlook_town=cfg["outlook_town"],
+        updated=now.strftime("%-I:%M %p"), outlook_town=cfg["outlook_town"],
         detailed=lead.get("detailed", ""), description=f"{cfg['title']}: {desc}.",
         site_url=site_url(cfg), facebook_url=cfg.get("facebook_url", ""),
         logo=icons.LOGO, drop=icons.DROP_GLYPH, wind=icons.WIND_GLYPH,
+        alert_points=[[t["lat"], t["lon"], t["name"]] for t in cfg["towns"]],
+        alert_events=cfg.get("alerts", {}).get("post_events", []) + cfg.get("alerts", {}).get("banner_extra_events", []),
+        radar_station=cfg.get("alerts", {}).get("radar_station", "KHGX"), alert_colors=_alert_colors(), **ctx,
     )
     (SITE / "index.html").write_text(html, encoding="utf-8")
     (SITE / "privacy.html").write_text(env.get_template("privacy_template.html").render(
@@ -201,12 +234,26 @@ def build_site(cfg: dict, towns: list[dict], days: list[dict], now: datetime) ->
     (SITE / ".nojekyll").write_text("")
 
 
-def caption(cfg: dict, towns: list[dict], now: datetime) -> str:
+def _alert_colors() -> dict:
+    from .alerts import COLORS
+    return COLORS
+
+
+def caption(cfg: dict, ctx: dict, now: datetime) -> str:
+    towns = ctx["towns"]
     lead = towns[0]
-    lines = [f"⬆️ {cfg['brand'].upper()} | {cfg['title']} — {now.strftime('%A, %B %-d')}", ""]
+    lines = [f"⬆️ {cfg['brand'].upper()} | {cfg['title']} — {now.strftime('%A, %B %-d')}"]
+    lines += [f"⚠️ {b['event']} in effect until {b['until']}" for b in ctx.get("banner", [])]
+    lines.append("")
     for t in towns:
         temps = " / ".join(f"{v}°" for v in (t["high"], t["low"]) if v is not None)
-        lines.append(f"{icons.EMOJI.get(t['kind'], '')} {t['name']}: {temps} · {t['cond']} · Rain {t['rain']}%")
+        rain = f"Rain {t['rain']}%"
+        if t.get("qpf") is not None and t["qpf"] >= 0.01:
+            rain += f" ({fmt_in(t['qpf'])})"
+        lines.append(f"{icons.EMOJI.get(t['kind'], '')} {t['name']}: {temps} · {t['cond']} · {rain}")
+    gauges = [g for g in ctx.get("gauges", []) if g["inches"] is not None]
+    if gauges:
+        lines += ["", "🌧️ Rain last 24 hrs: " + " · ".join(f"{g['name']} {fmt_in(g['inches'])}" for g in gauges)]
     if lead.get("detailed"):
         lines += ["", f"{cfg['outlook_town']}: {lead['detailed']}"]
     lines += ["", f"Full forecast: {site_url(cfg)}", cfg.get("hashtags", "")]
@@ -217,7 +264,7 @@ def caption(cfg: dict, towns: list[dict], now: datetime) -> str:
 def post_facebook(cfg: dict, png: Path, message: str) -> dict:
     page_id = os.environ["FB_PAGE_ID"]
     token = os.environ["FB_PAGE_TOKEN"]
-    url = f"https://graph.facebook.com/{cfg.get('graph_api_version', 'v26.0')}/{page_id}/photos"
+    url = f"https://graph.facebook.com/{cfg.get('graph_api_version', 'v25.0')}/{page_id}/photos"
     with png.open("rb") as fh:
         r = requests.post(url, data={"message": message, "published": "true", "access_token": token},
                           files={"source": (png.name, fh, "image/png")}, timeout=120)
@@ -233,7 +280,7 @@ def sample_periods(town_idx: int, today: date) -> list[dict]:
     base_hi, base_lo = 72 + rnd.randint(-2, 3), 55 + rnd.randint(-2, 3)
     pattern = ["Partly Sunny", "Mostly Sunny", "Chance Showers And Thunderstorms", "Showers Likely",
                "Mostly Cloudy", "Sunny", "Patchy Fog then Mostly Sunny", "Sunny"]
-    pops = [10, 0, 40, 70, 20, 0, 10, 0]
+    pops = [30, 0, 40, 70, 20, 0, 10, 0]
     out = []
     for i in range(8):
         d = date.fromordinal(today.toordinal() + i)
@@ -249,10 +296,32 @@ def sample_periods(town_idx: int, today: date) -> list[dict]:
     return out
 
 
+def sample_grid(town_idx: int, now: datetime) -> dict:
+    start = now.replace(minute=0, second=0, microsecond=0)
+    qpf = [0.8, 2.5, 0, 0, 6.1, 3.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    return {
+        "quantitativePrecipitation": {"values": [
+            {"validTime": f"{(start + timedelta(hours=6 * i)).isoformat()}/PT6H", "value": v * (1 + town_idx / 10)}
+            for i, v in enumerate(qpf)]},
+        "windGust": {"values": [{"validTime": f"{start.isoformat()}/PT12H", "value": 38.0 + town_idx}]},
+        "apparentTemperature": {"values": [{"validTime": f"{start.isoformat()}/PT6H", "value": 12.0},
+                                           {"validTime": f"{(start + timedelta(hours=6)).isoformat()}/PT6H", "value": 22.5}]},
+    }
+
+
 # ---------------------------------------------------------------- main
+def safe(fn, *a, default=None):
+    try:
+        return fn(*a)
+    except Exception as e:  # extras must never block the daily post
+        print(f"  warning: {getattr(fn, '__name__', fn)} failed: {e}")
+        return default
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", action="store_true", help="use built-in sample data; never posts")
+    ap.add_argument("--sample-alerts", action="store_true", help="with --sample, show the alert banner")
     ap.add_argument("--no-facebook", action="store_true")
     ap.add_argument("--force", action="store_true", help="post even if already posted today")
     args = ap.parse_args()
@@ -263,23 +332,50 @@ def main() -> int:
     today = now.date()
     ua = f"({cfg['brand']} daily graphic, {cfg.get('contact_email', 'contact@example.com')})"
 
-    towns, outlook_days = [], []
+    towns, outlook_days, extras = [], [], {}
     for i, town in enumerate(cfg["towns"]):
-        periods = sample_periods(i, today) if args.sample else fetch_periods(town, ua)
-        towns.append({"name": town["name"], **summarize_today(periods, today)})
-        if town["name"] == cfg["outlook_town"]:
+        periods = sample_periods(i, today) if args.sample else nws.forecast_periods(town, ua)
+        t = {"name": town["name"], **summarize_today(periods, today)}
+        is_lead = town["name"] == cfg["outlook_town"]
+        if is_lead:
             outlook_days = outlook(periods, today)
-        print(f"  {town['name']}: {towns[-1]['high']}/{towns[-1]['low']} {towns[-1]['cond']}")
+        grid = sample_grid(i, now) if args.sample else safe(nws.gridpoint, town, ua)
+        ex = add_grid_details(t, grid, outlook_days if is_lead else None, now, tz)
+        if is_lead:
+            extras = ex
+        towns.append(t)
+        print(f"  {town['name']}: {t['high']}/{t['low']} {t['cond']} rain {t['rain']}% {fmt_in(t['qpf'])}")
+
+    gauges = []
+    for g in cfg.get("rain_gauges", []):
+        inches = (0.42 if g["station"] == "KLBX" else 0.0) if args.sample else safe(nws.rain_last_24h, g["station"], ua, now)
+        gauges.append({"name": g["name"], "inches": inches})
+
+    lead_cfg = next(t for t in cfg["towns"] if t["name"] == cfg["outlook_town"])
+    rise, sett = nws.sun_times(today, lead_cfg["lat"], lead_cfg["lon"], tz)
+
+    if args.sample:
+        from .alerts import sample_alerts
+        active = sample_alerts() if args.sample_alerts else []
+    else:
+        active = safe(nws.active_alerts, cfg["towns"], ua, default=[])
+    ctx = {
+        "towns": towns, "outlook": outlook_days, "gauges": gauges,
+        "sunrise": rise.strftime("%-I:%M %p"), "sunset": sett.strftime("%-I:%M %p"),
+        "gust": extras.get("gust"), "feels": extras.get("feels"),
+        "banner": alert_banner(active, cfg, tz, now),
+    }
 
     SITE.mkdir(exist_ok=True)
-    png = render(cfg, towns, outlook_days, now, SITE / "today.png")
-    text = caption(cfg, towns, now)
+    png = render(cfg, ctx, now, SITE / "today.png")
+    text = caption(cfg, ctx, now)
     (SITE / "caption.txt").write_text(text, encoding="utf-8")
     (SITE / "today.json").write_text(json.dumps({
         "date": today.isoformat(), "generated": now.isoformat(timespec="seconds"),
-        "towns": [{k: t[k] for k in ("name", "high", "low", "cond", "rain", "wind")} for t in towns],
+        "towns": [{k: t[k] for k in ("name", "high", "low", "cond", "rain", "qpf", "wind")} for t in towns],
+        "rain_last_24h": gauges, "sunrise": ctx["sunrise"], "sunset": ctx["sunset"],
     }, indent=2))
-    build_site(cfg, towns, outlook_days, now)
+    build_site(cfg, ctx, now)
     print(f"Rendered {png}")
 
     if args.sample or args.no_facebook:
