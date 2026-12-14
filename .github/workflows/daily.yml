@@ -2,11 +2,14 @@ name: Daily weather graphic
 
 on:
   schedule:
-    # GitHub cron runs in UTC and can start 5-20 min late. Two entries cover
-    # Daylight (CDT) and Standard (CST) time; the "gate" step keeps only the
-    # one that equals 5:55 AM in Texas, so it posts around 6:00 AM all year.
-    - cron: "55 10 * * *"   # 5:55 AM CDT (March-November)
-    - cron: "55 11 * * *"   # 5:55 AM CST (November-March)
+    # GitHub often starts scheduled runs late (30-90 min around the top of the hour).
+    # So this asks for several early, off-peak start times. A run that starts before
+    # 6:00 AM Central waits until 6:00; later ones post right away. Only the first
+    # run each day posts to Facebook (status/last_post.json); the rest only refresh the site.
+    - cron: "12 10 * * *"   # 5:12 AM CDT / 4:12 AM CST
+    - cron: "41 10 * * *"   # 5:41 AM CDT / 4:41 AM CST
+    - cron: "12 11 * * *"   # 6:12 AM CDT / 5:12 AM CST
+    - cron: "41 11 * * *"   # 6:41 AM CDT / 5:41 AM CST
   workflow_dispatch:
     inputs:
       post_to_facebook:
@@ -33,19 +36,24 @@ jobs:
     outputs:
       go: ${{ steps.gate.outputs.go }}
     steps:
-      - name: Is this the 6 AM run?
+      - name: Is it time for the morning post?
         id: gate
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          OFFSET=$(TZ=America/Chicago date +%z)
-          SCHED="${{ github.event.schedule }}"
-          if { [ "$OFFSET" = "-0500" ] && [ "$SCHED" = "55 10 * * *" ]; } || \
-             { [ "$OFFSET" = "-0600" ] && [ "$SCHED" = "55 11 * * *" ]; }; then
+          HOUR=$(TZ=America/Chicago date +%-H)
+          if [ "$HOUR" -ge 5 ] && [ "$HOUR" -le 10 ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Not the 6 AM slot for today's offset ($OFFSET); skipping."
+            echo "Too early ($(TZ=America/Chicago date +%H:%M) Central); a later run will post."
             echo "go=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Wait for 6:00 AM Central
+        if: steps.gate.outputs.go == 'true' && github.event_name == 'schedule'
+        run: |
+          NOW=$(date +%s)
+          SIX=$(TZ=America/Chicago date -d "$(TZ=America/Chicago date +%F) 06:00" +%s)
+          if [ "$NOW" -lt "$SIX" ]; then echo "Waiting $(( (SIX - NOW) / 60 )) minutes"; sleep $(( SIX - NOW )); fi
 
       - uses: actions/checkout@v4
         if: steps.gate.outputs.go == 'true'
