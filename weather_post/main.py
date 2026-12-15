@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 from datetime import datetime, date, timedelta
 from pathlib import Path
@@ -232,6 +233,25 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
         brand=cfg["brand"], site_url=site_url(cfg), logo=icons.LOGO, year=now.year), encoding="utf-8")
     (SITE / "favicon.svg").write_text(icons.LOGO, encoding="utf-8")
     (SITE / ".nojekyll").write_text("")
+    build_app()
+
+
+APP_ICON = """<!DOCTYPE html><html><head><style>*{{margin:0}}html,body{{width:{s}px;height:{s}px}}
+body{{display:grid;place-items:center;background:radial-gradient(circle at 70% 18%,#1E3A7A 0%,#0D1A3F 48%,#070D22 100%)}}
+svg{{width:{m}px;height:{m}px;filter:drop-shadow(0 {d}px {b}px rgba(61,220,255,.45))}}</style></head>
+<body>{logo}</body></html>"""
+
+
+def build_app() -> None:
+    """Copy the iPhone web app into the site and draw its home-screen icons."""
+    src = ROOT / "app"
+    if not src.exists():
+        return
+    dest = SITE / "app"
+    shutil.copytree(src, dest, dirs_exist_ok=True)
+    for name, size in (("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
+        html = APP_ICON.format(s=size, m=round(size * 0.62), d=round(size * 0.03), b=round(size * 0.08), logo=icons.LOGO)
+        render_html(html, dest / name, f"icon-{size}.html", size=(size, size))
 
 
 def _alert_colors() -> dict:
