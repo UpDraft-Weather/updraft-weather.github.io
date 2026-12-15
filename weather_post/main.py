@@ -293,7 +293,53 @@ def post_facebook(cfg: dict, png: Path, message: str) -> dict:
                           files={"source": (png.name, fh, "image/png")}, timeout=120)
     if r.status_code != 200:
         raise RuntimeError(f"Facebook post failed: HTTP {r.status_code}: {r.text[:500]}")
-    return r.json()
+    res = r.json()
+    if cfg.get("instagram", {}).get("enabled") and res.get("id"):
+        try:  # Instagram is a bonus: a problem there never stops the Facebook post or the rest of the run
+            print(f"Posted to Instagram: {post_instagram(cfg, res['id'], message)}")
+        except Exception as e:
+            print(f"Instagram post failed (Facebook post is fine): {e}")
+    return res
+
+
+_IG_USER: dict = {}
+
+
+def post_instagram(cfg: dict, fb_photo_id: str, caption: str) -> dict:
+    """Post the same graphic to the Instagram account linked to the Facebook page.
+
+    Instagram only accepts a public JPEG link, so this reuses the copy Facebook just made of the photo.
+    Needs the page token to include instagram_basic and instagram_content_publish."""
+    import time
+    api = f"https://graph.facebook.com/{cfg.get('graph_api_version', 'v25.0')}"
+    token = os.environ["FB_PAGE_TOKEN"]
+
+    def call(method: str, path: str, **params) -> dict:
+        r = requests.request(method, f"{api}/{path}", params={**params, "access_token": token}, timeout=60)
+        data = r.json() if r.content else {}
+        if r.status_code != 200 or "error" in data:
+            raise RuntimeError(f"{path}: HTTP {r.status_code}: {str(data)[:300]}")
+        return data
+
+    if "id" not in _IG_USER:
+        acct = call("GET", os.environ["FB_PAGE_ID"], fields="instagram_business_account").get("instagram_business_account")
+        if not acct:
+            raise RuntimeError("No Instagram professional account is linked to the Facebook page")
+        _IG_USER["id"] = acct["id"]
+    ig = _IG_USER["id"]
+    images = call("GET", fb_photo_id, fields="images").get("images") or []
+    if not images:
+        raise RuntimeError("Facebook did not return the photo's image link")
+    image_url = max(images, key=lambda i: i.get("width", 0))["source"]
+    container = call("POST", f"{ig}/media", image_url=image_url, caption=caption[:2150])["id"]
+    for _ in range(20):  # Instagram fetches the image first; wait until it is ready
+        status = call("GET", container, fields="status_code").get("status_code")
+        if status == "FINISHED":
+            break
+        if status == "ERROR":
+            raise RuntimeError("Instagram could not process the image")
+        time.sleep(3)
+    return call("POST", f"{ig}/media_publish", creation_id=container)
 
 
 # ---------------------------------------------------------------- sample data
