@@ -290,7 +290,8 @@ async function load() {
     let obs = null, station = null;
     for (const s of stations) {
       try { const o = (await getJSON(`https://api.weather.gov/stations/${s.stationIdentifier}/observations/latest`)).properties;
-        if (val(o.temperature) != null) { obs = o; station = s.name; break; } } catch (e) {}
+        // skip readings more than ~75 minutes old; fall back to the next station or the hourly forecast
+        if (val(o.temperature) != null && Date.now() - new Date(o.timestamp) < 75 * 60e3) { obs = o; station = s.name; break; } } catch (e) {}
     }
     const rl = pts.relativeLocation && pts.relativeLocation.properties;
     const data = { fc, hourly: hourly.slice(0, 24), grid: grid ? { quantitativePrecipitation: grid.quantitativePrecipitation, windGust: grid.windGust } : null,
