@@ -38,6 +38,8 @@
   .fb { font-weight: 600; font-size: 15px; text-decoration: none; padding: 9px 16px; border-radius: 999px;
         border: 1.5px solid rgba(61,220,255,.5); }
   .fb:hover { background: rgba(61,220,255,.12); }
+  .navlinks { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .fb.app { background: var(--cyan); color: var(--ink); border-color: var(--cyan); font-weight: 800; }
 
   .hero { padding: 28px 0 22px; }
   .eyebrow { color: var(--cyan); font-weight: 800; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; }
@@ -115,7 +117,7 @@
 <div class="wrap">
   <nav>
     <a class="logo" href="./">{{ logo|safe }}<span>{{ brand|upper }}</span></a>
-    {% if facebook_url %}<a class="fb" href="{{ facebook_url }}" target="_blank" rel="noopener">Follow on Facebook</a>{% endif %}
+    <div class="navlinks"><a class="fb app" href="app/">Get the app</a>{% if facebook_url %}<a class="fb" href="{{ facebook_url }}" target="_blank" rel="noopener">Follow on Facebook</a>{% endif %}</div>
   </nav>
 
   <section class="hero">
