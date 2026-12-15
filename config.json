@@ -96,7 +96,7 @@
   "graph_api_version": "v25.0",
   "push": {
     "enabled": true,
-    "onesignal_app_id": "",
+    "onesignal_app_id": "4cd8a4b2-71db-4d38-ad2a-777e5e45754d",
     "open_url": "https://updraft-weather.github.io/app/"
   }
 }
