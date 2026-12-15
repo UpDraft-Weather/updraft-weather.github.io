@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, nws
+from . import icons, notify, nws
 from .main import ROOT, PKG, FONT_CDN, post_facebook, render_html, site_url, display_url
 
 STATE = ROOT / "status" / "alerts.json"
@@ -238,6 +238,19 @@ def sample_alerts() -> list[dict]:
     ]
 
 
+def push_alert(v: dict, cfg: dict, p: dict, now: datetime) -> dict:
+    mark = {"warning": "🚨", "watch": "⚠️", "advisory": "ℹ️"}[v["tier"]]
+    when = f"from {v['starts']} " if v["starts"] else ""
+    body = f"{', '.join(v['towns'])} {when}until {v['until']}."
+    if v["headline"]:
+        body += " " + v["headline"]
+    ttl = 180
+    until = p.get("ends") or p.get("expires")
+    if until:  # no point delivering a warning after it has ended
+        ttl = max(15, min(1440, int((datetime.fromisoformat(until) - now).total_seconds() // 60)))
+    return notify.send(cfg, f"{mark} {v['event']}", body, towns=v["towns"], ttl_minutes=ttl)
+
+
 # ---------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -274,7 +287,10 @@ def main() -> int:
     room = acfg.get("max_posts_per_hour", 6) - len(
         [t for t in state["post_times"] if datetime.fromisoformat(t) > now - timedelta(hours=1)])
     todo = todo[: max(0, min(room, acfg.get("max_posts_per_run", 3)))]
-    can_post = not (args.sample or args.no_facebook) and os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN")
+    publish = not (args.sample or args.no_facebook)
+    can_fb = publish and bool(os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN"))
+    can_push = publish and notify.ready(cfg)
+    can_post = can_fb or can_push
 
     for i, a in enumerate(todo):
         v = view(a, cfg, tz, now)
@@ -284,11 +300,20 @@ def main() -> int:
         print(f"Rendered {png} for {v['event']} ({a['key']})")
         if not can_post:
             continue
-        res = post_facebook(cfg, png, text)
         p = a["props"]
+        res, pushed = {}, None
+        if can_push:  # phones first: it's the fastest way to reach people
+            try:
+                pushed = push_alert(v, cfg, p, now)
+                print(f"Sent notification for {v['event']}: {pushed}")
+            except Exception as e:
+                print(f"Notification failed for {v['event']}: {e}")
+        if can_fb:
+            res = post_facebook(cfg, png, text)
         state["posted"][a["key"]] = {"event": p["event"], "posted_at": now.isoformat(timespec="seconds"),
                                      "until_iso": p.get("ends") or p.get("expires"),
-                                     "post_id": res.get("post_id") or res.get("id"), "towns": a["towns"]}
+                                     "post_id": res.get("post_id") or res.get("id"), "towns": a["towns"],
+                                     "push_id": (pushed or {}).get("id")}
         state["post_times"].append(now.isoformat(timespec="seconds"))
         print(f"Posted {p['event']}: {res}")
 

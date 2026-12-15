@@ -19,6 +19,12 @@
 
 **Secrets** (Settings → Secrets and variables → Actions): `FB_PAGE_ID` and `FB_PAGE_TOKEN`.
 
+**Phone notifications:** people install the app from `/app/` (Share → Add to Home Screen), open it, and tap
+*Turn on notifications*, picking their towns and whether they want the 6 AM forecast. Storm alerts and the daily
+forecast are sent through OneSignal's free web push plan. Setup: put the OneSignal App ID in `config.json` under
+`push.onesignal_app_id`, and the REST API key in the `ONESIGNAL_REST_API_KEY` secret. Set `push.enabled` to
+`false` to stop sending.
+
 **Turn alerts off:** set `"enabled": false` under `alerts` in `config.json`, or disable the *Storm alerts* workflow in the Actions tab.
 
 **Run by hand:** Actions → pick the workflow → Run workflow. Untick *Post to Facebook* to test without posting.

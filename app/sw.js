@@ -1,6 +1,9 @@
 /* Updraft app: keep the app itself available offline. Weather data always comes fresh from the
    National Weather Service; the page saves the last forecast it showed for when there is no signal. */
-const CACHE = 'updraft-app-v1';
+// Phone notifications (OneSignal web push) are handled by this same worker.
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
+
+const CACHE = 'updraft-app-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

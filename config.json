@@ -8,16 +8,46 @@
   "contact_email": "https://updraft-weather.github.io",
   "outlook_town": "Angleton",
   "towns": [
-    { "name": "Angleton",      "lat": 29.1694, "lon": -95.4319 },
-    { "name": "Lake Jackson",  "lat": 29.0339, "lon": -95.4344 },
-    { "name": "Freeport",      "lat": 28.9541, "lon": -95.3597 },
-    { "name": "West Columbia", "lat": 29.1439, "lon": -95.6452 },
-    { "name": "Alvin",         "lat": 29.4238, "lon": -95.2441 },
-    { "name": "Pearland",      "lat": 29.5636, "lon": -95.2860 }
+    {
+      "name": "Angleton",
+      "lat": 29.1694,
+      "lon": -95.4319
+    },
+    {
+      "name": "Lake Jackson",
+      "lat": 29.0339,
+      "lon": -95.4344
+    },
+    {
+      "name": "Freeport",
+      "lat": 28.9541,
+      "lon": -95.3597
+    },
+    {
+      "name": "West Columbia",
+      "lat": 29.1439,
+      "lon": -95.6452
+    },
+    {
+      "name": "Alvin",
+      "lat": 29.4238,
+      "lon": -95.2441
+    },
+    {
+      "name": "Pearland",
+      "lat": 29.5636,
+      "lon": -95.286
+    }
   ],
   "rain_gauges": [
-    { "name": "Angleton", "station": "KLBX" },
-    { "name": "Pearland", "station": "KLVJ" }
+    {
+      "name": "Angleton",
+      "station": "KLBX"
+    },
+    {
+      "name": "Pearland",
+      "station": "KLVJ"
+    }
   ],
   "alerts": {
     "enabled": true,
@@ -63,5 +93,10 @@
     ]
   },
   "hashtags": "#Updraft #txwx #BrazoriaCounty",
-  "graph_api_version": "v25.0"
+  "graph_api_version": "v25.0",
+  "push": {
+    "enabled": true,
+    "onesignal_app_id": "",
+    "open_url": "https://updraft-weather.github.io/app/"
+  }
 }

@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, nws
+from . import icons, notify, nws
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = Path(__file__).resolve().parent
@@ -233,7 +233,7 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
         brand=cfg["brand"], site_url=site_url(cfg), logo=icons.LOGO, year=now.year), encoding="utf-8")
     (SITE / "favicon.svg").write_text(icons.LOGO, encoding="utf-8")
     (SITE / ".nojekyll").write_text("")
-    build_app()
+    build_app(cfg)
 
 
 APP_ICON = """<!DOCTYPE html><html><head><style>*{{margin:0}}html,body{{width:{s}px;height:{s}px}}
@@ -242,13 +242,16 @@ svg{{width:{m}px;height:{m}px;filter:drop-shadow(0 {d}px {b}px rgba(61,220,255,.
 <body>{logo}</body></html>"""
 
 
-def build_app() -> None:
+def build_app(cfg: dict | None = None) -> None:
     """Copy the iPhone web app into the site and draw its home-screen icons."""
     src = ROOT / "app"
     if not src.exists():
         return
     dest = SITE / "app"
     shutil.copytree(src, dest, dirs_exist_ok=True)
+    app_id = cfg.get("push", {}).get("onesignal_app_id", "") if cfg else ""
+    page = dest / "index.html"
+    page.write_text(page.read_text(encoding="utf-8").replace("__ONESIGNAL_APP_ID__", app_id), encoding="utf-8")
     for name, size in (("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
         html = APP_ICON.format(s=size, m=round(size * 0.62), d=round(size * 0.03), b=round(size * 0.08), logo=icons.LOGO)
         render_html(html, dest / name, f"icon-{size}.html", size=(size, size))
@@ -399,22 +402,46 @@ def main() -> int:
     print(f"Rendered {png}")
 
     if args.sample or args.no_facebook:
-        print("Skipping Facebook.")
+        print("Skipping Facebook and phone notifications.")
         return 0
-    if not (os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN")):
-        print("FB_PAGE_ID / FB_PAGE_TOKEN not set; skipping Facebook.")
+    can_fb = bool(os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN"))
+    can_push = notify.ready(cfg)
+    if not (can_fb or can_push):
+        print("No Facebook or OneSignal secrets set; nothing to post.")
         return 0
 
     last = json.loads(STATUS.read_text()) if STATUS.exists() else {}
     if last.get("date") == today.isoformat() and not args.force:
         print(f"Already posted today (post {last.get('post_id')}); use --force to post again.")
         return 0
-    res = post_facebook(cfg, png, text)
+    pushed = {}
+    if can_push:
+        try:
+            title, body = daily_push_text(cfg, ctx, now)
+            pushed = notify.send(cfg, title, body, daily=True, ttl_minutes=360)
+            print(f"Sent daily notification: {pushed}")
+        except Exception as e:
+            print(f"Daily notification failed: {e}")
+    res = post_facebook(cfg, png, text) if can_fb else {}
     STATUS.parent.mkdir(exist_ok=True)
     STATUS.write_text(json.dumps({"date": today.isoformat(), "post_id": res.get("post_id") or res.get("id"),
+                                  "push_id": pushed.get("id"),
                                   "posted_at": datetime.now(tz).isoformat(timespec="seconds")}, indent=2))
-    print(f"Posted to Facebook: {res}")
+    if res:
+        print(f"Posted to Facebook: {res}")
     return 0
+
+
+def daily_push_text(cfg: dict, ctx: dict, now: datetime) -> tuple[str, str]:
+    lead = next((t for t in ctx["towns"] if t["name"] == cfg["outlook_town"]), ctx["towns"][0])
+    temps = " / ".join(f"{v}°" for v in (lead["high"], lead["low"]) if v is not None)
+    body = f"{lead['name']}: {temps}, {lead['cond']}. Rain {lead['rain']}%"
+    if lead.get("qpf"):
+        body += f" ({fmt_in(lead['qpf'])})"
+    body += f", wind {lead['wind']}." if lead.get("wind") else "."
+    for b in ctx.get("banner", [])[:1]:
+        body = f"⚠️ {b['event']} until {b['until']}. " + body
+    return f"⬆️ {now.strftime('%A')} forecast", body
 
 
 if __name__ == "__main__":
