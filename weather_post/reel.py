@@ -1,4 +1,4 @@
-"""Daily forecast Reel: a ~15 second vertical video posted to Facebook Reels and Instagram Reels.
+"""Daily forecast Reel: a ~25 second vertical video with a spoken forecast and music, posted to Facebook Reels and Instagram Reels.
 
 Scenes: today's forecast card -> live radar loop -> the morning graphic -> "get the app" card.
 Built from the morning graphic the website already published (today.png / today.json) plus the
@@ -22,7 +22,7 @@ import requests
 from jinja2 import Environment, FileSystemLoader
 from PIL import Image, ImageSequence
 
-from . import icons
+from . import icons, nws, reelaudio
 from .main import FONT_CDN, PKG, ROOT, display_url, render_html, site_url
 
 W, H, FPS = 1080, 1920, 30
@@ -165,19 +165,59 @@ def build_video(cfg: dict, now: datetime, sample: bool = False) -> tuple[Path, s
     def outro_f(t: float, dur: float) -> Image.Image:
         return zoomed(outro, 1.0 + 0.03 * ease(t / dur))
 
-    scenes = [(intro_f, 3.2)] + ([(radar_f, 5.0)] if radar_tiles else []) + [(graphic_f, 4.6), (outro_f, 3.0)]
+    rconf = cfg.get("extras", {}).get("reel", {})
+    keys = ["intro"] + (["radar"] if radar_tiles else []) + ["graphic", "outro"]
+    fns = {"intro": intro_f, "radar": radar_f, "graphic": graphic_f, "outro": outro_f}
+    base = {"intro": 3.2, "radar": 5.0, "graphic": 4.6, "outro": 3.0}
+    lead_town = next((t for t in cfg["towns"] if t["name"] == lead["name"]), cfg["towns"][0])
+
+    # voice-over: one line per scene; each scene lasts as long as its line needs
+    voices = None
+    if rconf.get("voice", True):
+        periods = None
+        if not sample:
+            try:
+                periods = nws.forecast_periods(lead_town, UA["User-Agent"])
+            except Exception as e:
+                print(f"Outlook unavailable ({e})")
+        lines = reelaudio.script_lines(data, lead, others, periods, now, bool(radar_tiles))
+        for k in keys:
+            print(f"Voice [{k}]: {lines.get(k, '')}")
+        voices = reelaudio.speak(lines, rconf.get("voice_model", "en_US-ryan-high"), OUT, float(rconf.get("voice_speed", 1.05)))
+    lead_in = {"intro": 0.45}
+    durs = {}
+    for k in keys:
+        need = (len(voices[k]) / reelaudio.SR + lead_in.get(k, 0.25) + 0.55) if voices and k in voices else 0
+        durs[k] = round(max(base[k], need), 2)
+    scenes = [(fns[k], durs[k]) for k in keys]
     fade = 0.4
+    total = sum(durs.values())
+    if total > 88:
+        raise RuntimeError(f"Reel would be {total:.0f}s; Reels must be under 90s")
+
+    audio = None
+    if rconf.get("music", True) or voices:
+        try:
+            clips, t0 = [], 0.0
+            for k in keys:
+                if voices and k in voices:
+                    clips.append((t0 + lead_in.get(k, 0.25), voices[k]))
+                t0 += durs[k]
+            audio = reelaudio.soundtrack(total + 0.2, clips, OUT / "reel_audio.wav",
+                                         music_level=float(rconf.get("music_level", 0.5)) if rconf.get("music", True) else 0.0)
+        except Exception as e:
+            print(f"Soundtrack failed ({e}); the Reel will be silent")
 
     ffmpeg = _ffmpeg()
     out = OUT / "reel.mp4"
     OUT.mkdir(exist_ok=True)
     cmd = [ffmpeg, "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+           *(["-i", str(audio)] if audio else ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]),
            "-shortest", "-map", "0:v", "-map", "1:a",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-profile:v", "high",
            "-g", str(FPS * 2), "-keyint_min", str(FPS * 2), "-sc_threshold", "0", "-flags", "+cgop",
-           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", str(out)]
+           "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
         for si, (fn, dur) in enumerate(scenes):
@@ -198,7 +238,7 @@ def build_video(cfg: dict, now: datetime, sample: bool = False) -> tuple[Path, s
         if proc.wait() != 0:
             raise RuntimeError("ffmpeg failed to build the video")
 
-    lines = [f"⬆️ Today in 15 seconds | {date_label}", ""]
+    lines = [f"⬆️ Your morning forecast | {date_label} 🔊", ""]
     for t in towns:
         lines.append(f"{t['name']}: {t['high']}°/{t['low']}° {t['cond']}, rain {t['rain']}%")
     lines += ["", "📲 Free app, live radar + storm alerts for your town: link in bio",

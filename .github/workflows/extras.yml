@@ -36,6 +36,12 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
 
+      - name: Cache the Reel voice
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/updraft-voices
+          key: piper-voices-v1
+
       - name: Anything due?
         id: check
         run: python -m weather_post.extras --check --kind "${{ inputs.kind || 'auto' }}"

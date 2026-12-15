@@ -104,7 +104,12 @@
     "enabled": true,
     "reel": {
       "enabled": true,
-      "at": "07:30"
+      "at": "07:30",
+      "voice": true,
+      "voice_model": "en_US-ryan-high",
+      "voice_speed": 1.05,
+      "music": true,
+      "music_level": 0.5
     },
     "evening": {
       "enabled": true,
