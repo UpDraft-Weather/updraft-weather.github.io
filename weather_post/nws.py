@@ -105,7 +105,9 @@ def rain_last_24h(station: str, ua: str, now: datetime) -> float | None:
     data = get(f"{API}/stations/{station}/observations", ua,
                params={"start": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "end": end.strftime("%Y-%m-%dT%H:%M:%SZ")})
     windows: dict[datetime, float] = {}
-    reported = False
+    # A working ASOS leaves out the rain group when nothing fell, so a station that kept reporting
+    # but never logged rain had 0.00"; only a station with no reports at all counts as missing.
+    reported = any(f["properties"].get("temperature", {}).get("value") is not None for f in data.get("features", []))
     for f in data.get("features", []):
         p = f["properties"]
         val = (p.get("precipitationLastHour") or {}).get("value")
