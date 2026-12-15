@@ -581,10 +581,21 @@ function drawNotify(state, msg) {
     const t = b.dataset.t; prefs.towns = prefs.towns.includes(t) ? prefs.towns.filter(x => x !== t) : [...prefs.towns, t]; b.classList.toggle('on');
   });
   $('n-daily').onclick = () => { prefs.daily = !prefs.daily; $('n-daily').classList.toggle('on'); };
-  $('n-go').onclick = enablePush;
+  // iPhone only shows the permission prompt if it is asked for right inside the tap, so ask first
+  $('n-go').onclick = () => {
+    const ask = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+    enablePush(ask);
+  };
 }
-async function enablePush() {
+async function enablePush(ask) {
   $('n-go').disabled = true; $('n-state').textContent = 'Working…';
+  const perm = await ask.catch(() => Notification.permission);
+  if (perm !== 'granted') {
+    prefs.on = false; store.set('notify', prefs);
+    drawNotify('', perm === 'denied'
+      ? 'Notifications are blocked for Updraft. Turn them on in Settings › Notifications › Updraft, then try again.'
+      : 'Tap Turn on notifications again and choose Allow.'); return;
+  }
   const O = await loadOneSignal();
   if (!O) { drawNotify('', 'Could not reach the notification service. Try again in a minute.'); return; }
   try {
