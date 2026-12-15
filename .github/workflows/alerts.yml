@@ -1,12 +1,16 @@
 name: Storm alerts
 
+# GitHub starts scheduled runs late on small accounts (often every 60-90 minutes instead of every 10),
+# which is too slow for warnings. So each run stays on watch for about 4 hours and checks the National
+# Weather Service every 3 minutes. The schedule below keeps the next run queued behind it, so the
+# watch hands over without a gap. (Free: Actions minutes are unlimited for public repositories.)
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may start it a few minutes late)
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       post_to_facebook:
-        description: "Post new alerts to Facebook"
+        description: "Post new alerts to Facebook (untick for a one-time test check)"
         type: boolean
         default: true
 
@@ -20,7 +24,7 @@ concurrency:
 jobs:
   alerts:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@v4
 
@@ -30,40 +34,43 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
 
-      - name: Check for new alerts
-        id: check
-        run: python -m weather_post.alerts --check
-
-      - name: Install browser
-        if: steps.check.outputs.new == 'true'
-        run: python -m playwright install --with-deps chromium
-
-      - name: Make and post alert graphics
-        if: steps.check.outputs.new == 'true'
+      - name: Watch for alerts
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
         run: |
+          git config user.name "weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ARGS=""
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post_to_facebook }}" = "false" ]; then ARGS="--no-facebook"; fi
-          python -m weather_post.alerts $ARGS
+          WATCH=235   # minutes this run stays on watch
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post_to_facebook }}" = "false" ]; then
+            ARGS="--no-facebook"; WATCH=0   # test: one check, nothing posted
+          fi
+          END=$(( $(date +%s) + WATCH * 60 ))
+          while :; do
+            git pull --rebase --autostash --quiet || true          # pick up what other runs posted
+            rm -f /tmp/check.txt
+            if GITHUB_OUTPUT=/tmp/check.txt python -m weather_post.alerts --check && grep -q "new=true" /tmp/check.txt; then
+              python -m weather_post.alerts $ARGS || echo "Alert post failed; will retry next check"
+              git add status
+              if git commit -q -m "Alerts posted $(TZ=America/Chicago date '+%F %H:%M')"; then
+                for i in 1 2 3; do git pull --rebase --autostash --quiet && git push --quiet && break; sleep 5; done
+              fi
+            fi
+            [ "$(date +%s)" -ge "$END" ] && break
+            sleep 180
+          done
 
       - name: Keep the alert graphics
-        if: steps.check.outputs.new == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alert-graphics
           path: build/alert-*
           retention-days: 7
-
-      - name: Remember what was posted
-        if: steps.check.outputs.new == 'true'
-        run: |
-          git config user.name "weather-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add status
-          git commit -m "Alerts posted $(TZ=America/Chicago date '+%F %H:%M')" || exit 0
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          if-no-files-found: ignore

@@ -103,7 +103,34 @@
   .radar img { width: 100%; height: auto; display: block; }
   .radar p { font-size: 13px; opacity: .7; padding: 10px 14px; }
 
+
+  .fish-wrap[hidden] { display: none; }
+  .f-best { display: flex; align-items: center; gap: 16px; border-radius: 22px; padding: 16px 22px;
+            background: linear-gradient(120deg, rgba(52,211,153,.22), rgba(61,220,255,.08)); border: 1px solid rgba(52,211,153,.55); }
+  .f-best .m { font-size: 44px; line-height: 1; }
+  .f-best .k { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6EE7B7; }
+  .f-best .v { font-size: 30px; font-weight: 800; }
+  .f-best .s { font-size: 15px; opacity: .8; }
+  .f-best .go { margin-left: auto; }
+  .f-rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+  .f-rate { border-radius: 18px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--c); }
+  .f-rate .t { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 18px; }
+  .f-rate .t span { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+  .f-rate .f { display: flex; gap: 4px; margin: 8px 0 6px; }
+  .f-rate .f svg { width: 34px; height: 20px; }
+  .f-rate .w { font-size: 14px; opacity: .75; }
+  .f-week { margin-top: 14px; border-radius: 18px; background: rgba(5,15,35,.35); border: 1px solid var(--line); overflow-x: auto; }
+  .f-week table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 560px; }
+  .f-week th, .f-week td { padding: 10px 12px; text-align: center; border-top: 1px solid var(--line); white-space: nowrap; }
+  .f-week tr:first-child th { border-top: 0; }
+  .f-week th:first-child, .f-week td:first-child { text-align: left; font-weight: 800; }
+  .f-week th { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
+  .f-week td b { font-weight: 800; }
+  .f-note { font-size: 13px; opacity: .65; margin-top: 10px; }
+
   @media (max-width: 720px) {
+    .f-best { flex-wrap: wrap; }
+    .f-best .go { margin: 6px 0 0; width: 100%; text-align: center; }
     .alert .until { margin-left: 0; }
     .alert { flex-wrap: wrap; }
     .share { grid-template-columns: 1fr; }
@@ -117,7 +144,7 @@
 <div class="wrap">
   <nav>
     <a class="logo" href="./">{{ logo|safe }}<span>{{ brand|upper }}</span></a>
-    <div class="navlinks"><a class="fb app" href="app/">Get the app</a>{% if facebook_url %}<a class="fb" href="{{ facebook_url }}" target="_blank" rel="noopener">Follow on Facebook</a>{% endif %}</div>
+    <div class="navlinks"><a class="fb app" href="app/">Get the app</a><a class="fb" href="#fishing">Fishing</a>{% if facebook_url %}<a class="fb" href="{{ facebook_url }}" target="_blank" rel="noopener">Follow on Facebook</a>{% endif %}</div>
   </nav>
 
   <section class="hero">
@@ -169,6 +196,15 @@
     <img src="https://radar.weather.gov/ridge/standard/{{ radar_station }}_loop.gif" alt="Animated radar loop from the National Weather Service Houston/Galveston radar" loading="lazy">
     <p>National Weather Service {{ radar_station }} radar loop. Boxes show active warnings. Refresh for the latest.</p>
   </section>
+
+  <div class="fish-wrap" id="fishing" hidden>
+    <h2>Fishing · Christmas Bay, Freeport & Surfside</h2>
+    <section class="f-best" id="f-best"></section>
+    <section class="f-rates" id="f-rates"></section>
+    <section class="stats" id="f-stats" style="margin-top:14px"></section>
+    <section class="f-week" id="f-week"></section>
+    <p class="f-note" id="f-note"></p>
+  </div>
 
   {% if detailed %}
   <h2>Forecast Details</h2>
@@ -228,6 +264,40 @@
       a.append(ev, un); box.append(a);
     }
   } catch (e) { /* keep the banner from the morning build */ }
+})();
+
+/* Fishing outlook: the same data the app's Fishing tab uses (refreshed every few hours). */
+(async () => {
+  const host = location.hostname.endsWith('.github.io') ? location.hostname : 'updraft-weather.github.io';
+  const url = `https://raw.githubusercontent.com/${host.split('.')[0]}/${host}/main/status/fishing.json?t=${Math.floor(Date.now() / 3e5)}`;
+  const fishSvg = c => `<svg viewBox="0 0 40 24" style="fill:${c}"><path d="M2 12c6-8 16-10 25-6l9-5-3 11 3 11-9-5C18 22 8 20 2 12z"/><circle cx="10" cy="10.5" r="1.8" fill="#0A1430"/></svg>`;
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  try {
+    const r = await fetch(url, {cache: 'no-store'});
+    if (!r.ok) return;
+    const f = await r.json();
+    const today = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Chicago'});
+    const days = (f.days || []).filter(d => d.date >= today);
+    if (!days.length) return;
+    const d = days[0];
+    document.getElementById('f-best').innerHTML = `<div class="m">${d.moon.emoji}</div><div><div class="k">Best bite today</div><div class="v">${esc(d.best ? d.best.label : '—')}</div><div class="s">${esc(d.best ? d.best.why : '')} · ${esc(d.moon.name)}, ${d.moon.illum}% lit</div></div><a class="btn go" href="app/#fishing">Full outlook in the app</a>`;
+    document.getElementById('f-rates').innerHTML = f.waters.map(w => { const x = d.ratings[w.key];
+      return `<div class="f-rate" style="--c:${x.color}"><div class="t">${esc(w.name)}<span>${esc(x.label)}</span></div><div class="f">${[...Array(5)].map((_, i) => fishSvg(i < x.fish ? x.color : 'rgba(255,255,255,.14)')).join('')}</div><div class="w">${esc(x.why)}</div></div>`; }).join('');
+    const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const riv = (f.rivers || []).find(x => x.cfs != null);
+    document.getElementById('f-stats').innerHTML =
+      stat('Tides · ' + esc(f.tide_station), d.tides.map(t => `${t.kind} <b>${esc(t.time)}</b>`).join(' · ') || '—') +
+      stat('Solunar majors', d.solunar.major.map(w => `<b>${esc(w.label)}</b>`).join(' · ') || '—') +
+      stat('Water temp', f.water_temp_f != null ? `<b>${Math.round(f.water_temp_f)}°F</b>` : '—') +
+      stat(riv ? esc(riv.name) : 'Rivers', riv ? `<b>${riv.cfs.toLocaleString()}</b> cfs · ${esc(riv.trend)}` : '—');
+    const cell = x => `<td style="color:${x.color}"><b>${esc(x.label)}</b></td>`;
+    document.getElementById('f-week').innerHTML = `<table><tr><th>Day</th>${f.waters.map(w => `<th>${esc(w.name)}</th>`).join('')}<th>Wind</th><th>Seas</th></tr>` +
+      days.map(x => `<tr><td>${x.date === today ? 'Today' : esc(x.short_name)} ${x.moon.emoji}</td>${f.waters.map(w => cell(x.ratings[w.key])).join('')}<td>${esc(x.wind)}</td><td>${esc(x.seas_near)}</td></tr>`).join('') + '</table>';
+    const upd = new Date(f.generated).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago'});
+    document.getElementById('f-note').textContent = `${f.note} Updated ${upd}. Data: NWS, NOAA tides, USGS rivers.`;
+    document.getElementById('fishing').hidden = false;
+    if (location.hash === '#fishing') document.getElementById('fishing').scrollIntoView();
+  } catch (e) { /* leave the section hidden */ }
 })();
 </script>
 </body>
