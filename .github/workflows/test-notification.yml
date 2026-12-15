@@ -1,0 +1,26 @@
+name: Test notification
+
+# Sends one test notification to every phone that turned on notifications in the Updraft app.
+# Nothing is posted to Facebook.
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Message"
+        type: string
+        default: "Notifications are working. You'll get storm alerts for the towns you picked."
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Send
+        env:
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          MESSAGE: ${{ inputs.message }}
+        run: python -m weather_post.notify "$MESSAGE"
