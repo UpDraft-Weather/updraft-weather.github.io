@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15T11:08:37.996221-06:00",
+ "generated": "2026-12-15T11:14:57.759796-06:00",
  "date": "2026-12-15",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -39,8 +39,8 @@
    "cond": "Sunny",
    "wind": "NW 5\u201310 mph",
    "rain": 0,
-   "seas_near": "3\u20135 ft, subsiding to 2\u20133 ft this afternoon",
-   "seas_off": "5\u20138 ft, at times to 10 ft, subsiding to 3\u20135 ft this afternoon",
+   "seas_near": "3\u20135 ft",
+   "seas_off": "5\u20138 ft (to 10)",
    "advisory": false,
    "moon": {
     "name": "Waxing crescent",
@@ -113,18 +113,18 @@
      "why": "NW 5\u201310 mph, 1.2 ft tide swing"
     },
     "surf": {
-     "score": 40,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 3\u20135 ft, subsiding to 2\u20133 ft this afternoon, NW wind"
+     "score": 46,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 3\u20135 ft, NW wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20138 ft, at times to 10 ft, subsiding to 3\u20135 ft this afternoon offshore"
+     "why": "seas 5\u20138 ft (to 10) offshore"
     },
     "rivers": {
      "score": 74,
@@ -212,10 +212,10 @@
      "why": "S 5\u201315 mph, 0.8 ft tide swing"
     },
     "surf": {
-     "score": 44,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
+     "score": 50,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
      "why": "seas 2\u20133 ft, S wind"
     },
     "offshore": {
@@ -330,7 +330,7 @@
      "why": "N 10\u201315 mph, 0.6 ft tide swing"
     },
     "surf": {
-     "score": 46,
+     "score": 50,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
@@ -448,7 +448,7 @@
      "why": "E 10 mph, 0.8 ft tide swing"
     },
     "surf": {
-     "score": 48,
+     "score": 52,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
@@ -480,8 +480,8 @@
    "cond": "Slight Chance Rain Showers",
    "wind": "N 10\u201315 mph",
    "rain": 16,
-   "seas_near": "4\u20136 ft, at times to 8 ft",
-   "seas_off": "5\u20137 ft, at times to 9 ft",
+   "seas_near": "4\u20136 ft (to 8)",
+   "seas_off": "5\u20137 ft (to 9)",
    "advisory": false,
    "moon": {
     "name": "Waxing gibbous",
@@ -558,14 +558,14 @@
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20136 ft, at times to 8 ft, N wind"
+     "why": "seas 4\u20136 ft (to 8), N wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20137 ft, at times to 9 ft offshore"
+     "why": "seas 5\u20137 ft (to 9) offshore"
     },
     "rivers": {
      "score": 74,
@@ -660,18 +660,18 @@
      "why": "E 5\u201310 mph, 2.0 ft tide swing"
     },
     "surf": {
-     "score": 80,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "seas \u2014, E wind"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 92,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "seas \u2014 offshore"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
      "score": 78,
@@ -681,7 +681,7 @@
      "why": "normal flow"
     }
    },
-   "top": "offshore"
+   "top": "bay"
   }
  ],
  "waters": [
