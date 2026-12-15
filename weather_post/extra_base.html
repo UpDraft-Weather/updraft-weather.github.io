@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("{{ font_dir }}/inter-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("{{ font_dir }}/inter-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url("{{ font_dir }}/inter-latin-800-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; }
+  body {
+    font-family: "Inter", "DejaVu Sans", sans-serif; color: #fff;
+    background: {{ background or "linear-gradient(165deg, #13265A 0%, #0D1A3F 50%, #070D22 100%)" }};
+    padding: 46px 52px 36px; display: flex; flex-direction: column; gap: 20px;
+    -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
+  }
+  body::before {
+    content: ""; position: absolute; width: 900px; height: 900px; right: -380px; top: -420px;
+    background: radial-gradient(circle, {{ glow or "rgba(61,220,255,.20)" }}, rgba(0,0,0,0) 65%); pointer-events: none;
+  }
+  header { display: flex; flex-direction: column; gap: 12px; position: relative; }
+  .topline { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .mark { width: 50px; height: 50px; filter: drop-shadow(0 6px 18px rgba(61,220,255,.35)); }
+  .brand .word { font-weight: 800; font-size: 36px; letter-spacing: .14em; text-transform: uppercase; }
+  .brand .tag { font-size: 16px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+                color: {{ accent or "#3DDCFF" }}; border: 1.5px solid {{ accent or "#3DDCFF" }}88; padding: 6px 12px; border-radius: 999px; margin-left: 4px; }
+  .date { font-size: 23px; font-weight: 600; opacity: .85; }
+  h1 { font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
+  .sub { font-size: 25px; font-weight: 600; opacity: .8; margin-top: -4px; }
+  .rule { height: 5px; width: 120px; border-radius: 3px; background: linear-gradient(90deg, {{ accent or "#3DDCFF" }}, #FF8A3D); }
+
+  .panel { background: rgba(5,15,35,.30); border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 18px 22px; }
+  .label { font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: {{ accent or "#3DDCFF" }}; margin-bottom: 10px; }
+  .card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.12);
+          border-radius: 22px; padding: 16px 20px; position: relative; overflow: hidden; }
+  .card.accent::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--accent, #3DDCFF); }
+  .muted { opacity: .7; }
+  .cyan { color: #8FE3FF; }
+  svg.g { width: 22px; height: 22px; vertical-align: -4px; }
+
+  footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 20px; opacity: .8; position: relative; }
+  footer b { font-weight: 800; opacity: 1; }
+  {% block css %}{% endblock %}
+</style>
+</head>
+<body>
+  <header>
+    <div class="topline">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="13" fill="#3DDCFF"/>
+          <path d="M13 31 L24 20 L35 31" fill="none" stroke="#0A1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16 39 L24 31 L32 39" fill="none" stroke="#0A1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+          <path d="M18 14 L24 8 L30 14" fill="none" stroke="#0A1430" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+        </svg>
+        <span class="word">{{ brand }}</span>
+        <span class="tag">{{ tag }}</span>
+      </div>
+      <div class="date">{{ date_label }}</div>
+    </div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<div class="sub">{{ subtitle }}</div>{% endif %}
+    <div class="rule"></div>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    <span><b>{{ brand }}</b> · {{ website }}</span>
+    <span>{{ source or "Data: National Weather Service" }} · {{ updated }}</span>
+  </footer>
+</body>
+</html>

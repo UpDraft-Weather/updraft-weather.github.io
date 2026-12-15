@@ -36,11 +36,12 @@ def _or(filters: list[dict]) -> list[dict]:
 
 
 def send(cfg: dict, title: str, body: str, *, towns: list[str] | None = None, daily: bool = False,
-         url: str | None = None, ttl_minutes: int = 180) -> dict:
-    """Send one notification to phones that follow any of `towns` (or that want the daily forecast)."""
+         tag: str | None = None, url: str | None = None, ttl_minutes: int = 180) -> dict:
+    """Send one notification to phones that follow any of `towns`, want the daily forecast, or opted in to `tag`
+    (evening, marine, tropical)."""
     key = os.environ["ONESIGNAL_REST_API_KEY"]
-    if daily:
-        filters = [{"field": "tag", "key": "daily", "relation": "=", "value": "1"}]
+    if daily or tag:
+        filters = [{"field": "tag", "key": "daily" if daily else tag, "relation": "=", "value": "1"}]
     else:
         filters = _or([{"field": "tag", "key": town_tag(t), "relation": "=", "value": "1"} for t in towns or []])
     if not filters:

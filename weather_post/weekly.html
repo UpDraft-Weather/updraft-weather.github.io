@@ -1,0 +1,66 @@
+{% extends "extra_base.html" %}
+{% block css %}
+  .highlights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .hl .k { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; }
+  .hl .v { font-size: 40px; font-weight: 800; margin-top: 2px; letter-spacing: -.02em; }
+  .hl .s { font-size: 18px; font-weight: 600; opacity: .7; }
+  .grow { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .past { display: grid; grid-template-columns: repeat({{ past|length }}, 1fr); align-items: end; flex: 1; min-height: 0; gap: 10px; padding-top: 6px; }
+  .col { display: flex; flex-direction: column; align-items: center; height: 100%; }
+  .col .area { flex: 1; width: 100%; position: relative; }
+  .col .bar { position: absolute; left: 22%; right: 22%; border-radius: 12px; background: linear-gradient(180deg, #FF8A3D, #3DDCFF); }
+  .col .hi { position: absolute; left: 0; right: 0; text-align: center; font-size: 26px; font-weight: 800; transform: translateY(-110%); }
+  .col .lo { position: absolute; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 600; opacity: .7; transform: translateY(8%); }
+  .col .dn { font-size: 22px; font-weight: 600; opacity: .85; margin-top: 34px; }
+  .col .rn { font-size: 19px; font-weight: 800; color: #8FE3FF; min-height: 22px; }
+  .next { display: grid; grid-template-columns: repeat({{ outlook|length }}, 1fr); }
+  .d { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .d + .d { border-left: 1px solid rgba(255,255,255,.12); }
+  .d .dn { font-size: 20px; font-weight: 600; opacity: .85; }
+  .d .di { width: 58px; height: 58px; }
+  .d .dh { font-size: 27px; font-weight: 800; }
+  .d .dl { font-size: 19px; opacity: .65; font-weight: 600; }
+  .d .dp { font-size: 16px; font-weight: 600; color: #3DDCFF; min-height: 20px; }
+{% endblock %}
+{% block content %}
+  <section class="highlights">
+    <div class="card hl"><div class="k">Warmest</div><div class="v">{{ hl.warm.v }}</div><div class="s">{{ hl.warm.s }}</div></div>
+    <div class="card hl"><div class="k">Coolest</div><div class="v">{{ hl.cool.v }}</div><div class="s">{{ hl.cool.s }}</div></div>
+    <div class="card hl"><div class="k">Week's rain</div><div class="v cyan">{{ hl.rain.v }}</div><div class="s">{{ hl.rain.s }}</div></div>
+    <div class="card hl"><div class="k">Windiest</div><div class="v">{{ hl.wind.v }}</div><div class="s">{{ hl.wind.s }}</div></div>
+  </section>
+
+  <section class="panel grow">
+    <div class="label">The past 7 days · {{ station_name }}</div>
+    <div class="past">
+      {% for d in past %}
+      <div class="col">
+        <div class="area">
+          {% if d.hi is not none and d.lo is not none %}
+          <div class="bar" style="top: {{ d.top }}%; bottom: {{ d.bottom }}%"></div>
+          <div class="hi" style="top: {{ d.top }}%">{{ d.hi }}°</div>
+          <div class="lo" style="top: {{ 100 - d.bottom }}%">{{ d.lo }}°</div>
+          {% endif %}
+        </div>
+        <div class="dn">{{ d.label }}</div>
+        <div class="rn">{% if d.rain is not none and d.rain >= 0.01 %}{{ '%.2f'|format(d.rain) }}"{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="label">The week ahead · {{ outlook_town }}</div>
+    <div class="next">
+      {% for d in outlook %}
+      <div class="d">
+        <div class="dn">{{ d.label }}</div>
+        <div class="di">{{ d.icon_svg|safe }}</div>
+        <div class="dh">{% if d.high is not none %}{{ d.high }}°{% else %}&nbsp;{% endif %}</div>
+        <div class="dl">{% if d.low is not none %}{{ d.low }}°{% else %}&nbsp;{% endif %}</div>
+        <div class="dp">{% if d.rain >= 20 %}{{ d.rain }}%{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

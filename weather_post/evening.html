@@ -1,0 +1,50 @@
+{% extends "extra_base.html" %}
+{% block css %}
+  .grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 14px; flex: 1; min-height: 0; }
+  .t { display: flex; flex-direction: column; padding: 20px 22px; }
+  .t .town { font-size: 28px; font-weight: 600; }
+  .t .icon { position: absolute; right: 16px; top: 14px; width: 104px; height: 104px; }
+  .t .temps { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
+  .t .hi { font-size: 76px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .t .lo { font-size: 26px; font-weight: 600; opacity: .7; }
+  .t .cond { font-size: 23px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t .meta { margin-top: auto; display: flex; gap: 18px; font-size: 20px; font-weight: 600; white-space: nowrap; }
+  .t .meta svg { width: 20px; height: 20px; vertical-align: -3px; }
+  .detail { font-size: 26px; line-height: 1.42; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .stat { padding: 0 14px; }
+  .stat + .stat { border-left: 1px solid rgba(255,255,255,.12); }
+  .stat .k { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; }
+  .stat .v { font-size: 26px; font-weight: 800; margin-top: 2px; white-space: nowrap; }
+{% endblock %}
+{% block content %}
+  <section class="grid">
+    {% for t in towns %}
+    <div class="card accent t" style="--accent: {{ t.accent }}">
+      <div class="town">{{ t.name }}</div>
+      <div class="icon">{{ t.icon_svg|safe }}</div>
+      <div class="temps">
+        <span class="hi">{% if t.high is not none %}{{ t.high }}°{% else %}—{% endif %}</span>
+        {% if t.low is not none %}<span class="lo">low tonight {{ t.low }}°</span>{% endif %}
+      </div>
+      <div class="cond">{{ t.cond }}</div>
+      <div class="meta">
+        <span>{{ drop|safe }} {{ t.rain }}%{% if t.qpf is not none and t.qpf >= 0.01 %} · <span class="cyan">{{ t.qpf|inch }}</span>{% endif %}</span>
+        <span>{{ wind|safe }} {{ t.wind }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="label">Tomorrow in {{ lead.name }}</div>
+    <div class="detail">{{ lead.detail }}</div>
+  </section>
+
+  <section class="panel stats">
+    <div class="stat"><div class="k">Sunrise</div><div class="v">{{ sunrise }}</div></div>
+    <div class="stat"><div class="k">Sunset</div><div class="v">{{ sunset }}</div></div>
+    <div class="stat"><div class="k">Coolest tonight</div><div class="v">{{ coolest }}</div></div>
+    <div class="stat"><div class="k">Gusts</div><div class="v">{{ gust or "—" }}{% if gust %} mph{% endif %}</div></div>
+  </section>
+{% endblock %}

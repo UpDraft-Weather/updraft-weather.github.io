@@ -541,6 +541,8 @@ const pushConfigured = ONESIGNAL_APP_ID && !ONESIGNAL_APP_ID.startsWith('__');
 const townTag = n => 'town_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let OS = null, osLoading = null;
 let prefs = store.get('notify', { towns: [current === '@gps' ? 'Angleton' : current], daily: true, on: false });
+const EXTRA_TOPICS = [['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates']];
+if (prefs.tropical === undefined) prefs.tropical = true;
 
 function loadOneSignal() {
   if (osLoading) return osLoading;
@@ -574,13 +576,14 @@ function drawNotify(state, msg) {
   const picks = places.map(p => `<button class="pick${prefs.towns.includes(p.name) ? ' on' : ''}" data-t="${p.name}">${p.name}</button>`).join('');
   $('notify-tag').textContent = prefs.on ? 'On' : '';
   body.innerHTML = `<p>Warnings and watches for:</p><div class="row2" id="n-towns">${picks}</div>
-    <div class="row2"><button class="pick${prefs.daily ? ' on' : ''}" id="n-daily">Daily 6 AM forecast</button></div>
+    <p style="margin-top:12px">Also send me:</p>
+    <div class="row2" id="n-topics">${EXTRA_TOPICS.map(([k, label]) => `<button class="pick${prefs[k] ? ' on' : ''}" data-k="${k}">${label}</button>`).join('')}</div>
     <button class="act${prefs.on ? ' ghost' : ''}" id="n-go">${prefs.on ? 'Save alert choices' : 'Turn on notifications'}</button>
     <div class="state${state === 'ok' ? ' ok' : ''}" id="n-state">${msg || (prefs.on ? 'Notifications are on for this phone.' : 'You can change these any time.')}</div>`;
   body.querySelectorAll('#n-towns .pick').forEach(b => b.onclick = () => {
     const t = b.dataset.t; prefs.towns = prefs.towns.includes(t) ? prefs.towns.filter(x => x !== t) : [...prefs.towns, t]; b.classList.toggle('on');
   });
-  $('n-daily').onclick = () => { prefs.daily = !prefs.daily; $('n-daily').classList.toggle('on'); };
+  body.querySelectorAll('#n-topics .pick').forEach(b => b.onclick = () => { const k = b.dataset.k; prefs[k] = !prefs[k]; b.classList.toggle('on'); });
   // iPhone only shows the permission prompt if it is asked for right inside the tap, so ask first
   $('n-go').onclick = () => {
     const ask = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
@@ -607,7 +610,7 @@ async function enablePush(ask) {
     await O.User.PushSubscription.optIn();
     const tags = {}, drop = [];
     places.forEach(p => (prefs.towns.includes(p.name) ? (tags[townTag(p.name)] = '1') : drop.push(townTag(p.name))));
-    prefs.daily ? (tags.daily = '1') : drop.push('daily');
+    EXTRA_TOPICS.forEach(([k]) => prefs[k] ? (tags[k] = '1') : drop.push(k));
     if (Object.keys(tags).length) await O.User.addTags(tags);
     if (drop.length) await O.User.removeTags(drop);
     prefs.on = true; store.set('notify', prefs);

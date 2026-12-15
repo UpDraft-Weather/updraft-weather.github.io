@@ -32,3 +32,11 @@ forecast are sent through OneSignal's free web push plan. Setup: put the OneSign
 **Preview locally:** `pip install -r requirements.txt && python -m playwright install chromium`, then `python -m weather_post.main --sample --sample-alerts` and `python -m weather_post.alerts --sample` (graphics land in `site/` and `build/`).
 
 Updraft is an independent page. For official warnings, always follow the National Weather Service (weather.gov/hgx), NOAA Weather Radio and local emergency officials.
+
+**Extra posts** (`weather_post/extras.py`, runs hourly from `.github/workflows/extras.yml`):
+evening "tomorrow" forecast (7:30 PM), rain recap after a day with 0.25"+ at a Brazoria County gauge (7 PM),
+weekend marine forecast for Freeport (Fridays 3 PM), week in review (Sundays 5:30 PM), and tropical updates
+when the National Hurricane Center is watching the Gulf (once a day, plus right away for a new storm).
+Change times or turn any of them off in `config.json` under `extras`. To test one without posting:
+Actions → Extra posts → Run workflow → pick the post and untick "Post"; the graphic lands in `preview/`.
+Storm alerts also post an **all clear** when an alert we posted ends (`alerts.all_clear` in `config.json`).

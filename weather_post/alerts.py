@@ -216,6 +216,67 @@ def new_alerts(alerts: list[dict], cfg: dict, state: dict) -> list[dict]:
     return sorted(fresh, key=lambda a: wanted.index(a["props"]["event"]))
 
 
+# ---------------------------------------------------------------- all clear
+def _phen(key: str) -> str | None:
+    parts = key.split(".")
+    return parts[1] if len(parts) == 4 and len(parts[1]) == 2 else None
+
+
+def ended_alerts(state: dict, alerts: list[dict], now: datetime) -> list[tuple[str, dict, datetime]]:
+    """Alerts we posted that are no longer in effect. An alert replaced by a related one (a watch upgraded
+    to a warning, a warning reissued for the same towns) is marked done quietly instead."""
+    active = {a["key"] for a in alerts}
+    hazards = [(_phen(a["key"]) or a["props"]["event"], set(a["towns"])) for a in alerts]
+    out = []
+    for key, rec in state["posted"].items():
+        if rec.get("cleared") or key in active:
+            continue
+        ph = _phen(key) or rec.get("event")
+        if any(p == ph and towns & set(rec.get("towns", [])) for p, towns in hazards):
+            rec["cleared"] = "replaced"
+            continue
+        until = datetime.fromisoformat(rec["until_iso"]) if rec.get("until_iso") else now
+        ended_at = min(now, until)
+        if now - ended_at > timedelta(hours=3):  # missed it (e.g. GitHub paused); too late to be useful
+            rec["cleared"] = "stale"
+            continue
+        out.append((key, rec, ended_at))
+    return out
+
+
+def render_all_clear(ended: list, alerts: list[dict], cfg: dict, tz, now: datetime) -> tuple[Path, str, tuple[str, str], list[str]]:
+    from .extras import base_ctx, render
+    towns = []
+    for _, rec, _ in ended:
+        towns += [t for t in rec.get("towns", []) if t not in towns]
+    events = [rec["event"] for _, rec, _ in ended]
+    wanted = cfg.get("alerts", {}).get("post_events", [])
+    still = [{"event": a["props"]["event"], "towns": ", ".join(a["towns"]),
+              "until": _when(a["props"].get("ends") or a["props"].get("expires"), tz, now)}
+             for a in alerts if a["props"]["event"] in wanted]
+    one = len(events) == 1
+    headline = f"The {events[0]} is over" if one else f"{len(events)} alerts are over"
+    msg = (f"The National Weather Service {'alert is' if one else 'alerts are'} no longer in effect. "
+           + ("Other alerts are still active, so stay weather-aware. " if still else "")
+           + ("Watch for flooded roads and downed power lines. " if any(w in " ".join(events) for w in RADAR_WORDS) else "")
+           + "Keep the Updraft app handy for the next one.")
+    ctx = base_ctx(cfg, now, tag="All clear", title=headline, date_label=now.strftime("%A, %B %-d"), headline=headline,
+                   for_towns="No longer in effect for " + ", ".join(towns),
+                   ended=[{"event": rec["event"], "towns": ", ".join(rec.get("towns", [])), "color": color_for(rec["event"]),
+                           "at": "Ended " + ended_at.astimezone(tz).strftime("%-I:%M %p")} for _, rec, ended_at in ended],
+                   still=still, message=msg, background="linear-gradient(165deg, #0E3B34 0%, #0B2430 50%, #061320 100%)",
+                   glow="rgba(52,211,153,.22)", accent="#34D399")
+    png = render("allclear.html", ctx, "allclear")
+    lines = [f"✅ ALL CLEAR | {headline}", ""]
+    lines += [f"{rec['event']} for {', '.join(rec.get('towns', []))}: ended {e.astimezone(tz).strftime('%-I:%M %p')}"
+              for _, rec, e in ended]
+    if still:
+        lines += ["", "Still in effect:"] + [f"⚠️ {s['event']} for {s['towns']} until {s['until']}" for s in still]
+    lines += ["", msg, "", f"Official alerts: weather.gov/hgx · Updates: {site_url(cfg)}", cfg.get("hashtags", "#Updraft #txwx")]
+    push = ("✅ All clear", f"{' and '.join(events) if len(events) <= 2 else 'Alerts'} no longer in effect for {', '.join(towns)}.")
+    return png, "\n".join(lines), push, towns
+
+
 # ---------------------------------------------------------------- sample data
 def sample_alerts() -> list[dict]:
     return [
@@ -268,20 +329,37 @@ def main() -> int:
         print("Alerts are turned off in config.json.")
         return 0
 
+    nws_ok = True
     try:
         alerts = sample_alerts() if args.sample else nws.active_alerts(cfg["towns"], ua)
     except Exception as e:  # a brief NWS outage should not fail the run (and email) every 10 minutes
         print(f"Could not reach the NWS alerts service this time: {e}")
-        alerts = []
+        alerts, nws_ok = [], False
     state = {"posted": {}, "post_times": []} if args.sample else load_state()
     todo = new_alerts(alerts, cfg, state)
     print(f"{len(alerts)} active alert(s); {len(todo)} new to post: {[a['props']['event'] for a in todo]}")
+
+    ended = []
+    if nws_ok and not args.sample and acfg.get("all_clear", True):
+        ended = ended_alerts(state, alerts, now)
+        if ended:  # the NWS feed occasionally drops an alert for a minute; look again before calling it over
+            import time
+            time.sleep(60)
+            try:
+                again = nws.active_alerts(cfg["towns"], ua)
+                still_active = {a["key"] for a in again}
+                ended = [e for e in ended if e[0] not in still_active]
+                alerts = again
+            except Exception as e:
+                print(f"Recheck failed, holding the all-clear: {e}")
+                ended = []
+        print(f"{len(ended)} posted alert(s) have ended: {[e[1]['event'] for e in ended]}")
 
     if args.check:
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a") as fh:
-                fh.write(f"new={'true' if todo else 'false'}\n")
+                fh.write(f"new={'true' if (todo or ended) else 'false'}\n")
         return 0
 
     room = acfg.get("max_posts_per_hour", 6) - len(
@@ -316,6 +394,22 @@ def main() -> int:
                                      "push_id": (pushed or {}).get("id")}
         state["post_times"].append(now.isoformat(timespec="seconds"))
         print(f"Posted {p['event']}: {res}")
+
+    if ended:
+        png, text, push, towns = render_all_clear(ended, alerts, cfg, tz, now)
+        (ROOT / "build" / "allclear.txt").write_text(text, encoding="utf-8")
+        print(f"Rendered {png} (all clear)")
+        if can_post:
+            if can_push:
+                try:
+                    print(f"Sent all-clear notification: {notify.send(cfg, push[0], push[1], towns=towns, ttl_minutes=120)}")
+                except Exception as e:
+                    print(f"All-clear notification failed: {e}")
+            if can_fb:
+                print(f"Posted all clear: {post_facebook(cfg, png, text)}")
+            for key, rec, _ in ended:
+                state["posted"][key]["cleared"] = now.isoformat(timespec="seconds")
+            state["post_times"].append(now.isoformat(timespec="seconds"))
 
     if can_post:
         save_state(state, now)

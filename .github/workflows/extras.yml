@@ -1,0 +1,74 @@
+name: Extra posts
+
+# Every hour, posts whatever is due: evening "tomorrow" forecast, rain recap after a rainy day,
+# Friday marine forecast, Sunday week in review, and tropical updates when the Gulf is active.
+# Times and on/off switches are in config.json under "extras".
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "Which post (auto = whatever is due now)"
+        type: choice
+        options: [auto, evening, rainrecap, marine, weekly, tropical]
+        default: auto
+      post:
+        description: "Post to Facebook and send notifications (untick to only make the graphic)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extra-posts
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Anything due?
+        id: check
+        run: python -m weather_post.extras --check --kind "${{ inputs.kind || 'auto' }}"
+
+      - name: Install browser
+        if: steps.check.outputs.due != ''
+        run: python -m playwright install --with-deps chromium
+
+      - name: Build and post
+        if: steps.check.outputs.due != ''
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+        run: |
+          ARGS="--kind ${{ inputs.kind || 'auto' }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post }}" = "false" ]; then ARGS="$ARGS --no-post"; fi
+          python -m weather_post.extras $ARGS
+
+      - name: Keep the graphics from this run
+        if: steps.check.outputs.due != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: extra-posts
+          path: build/*.png
+          if-no-files-found: ignore
+
+      - name: Save status
+        if: steps.check.outputs.due != ''
+        run: |
+          git config user.name "weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status || true
+          git add preview 2>/dev/null || true
+          git commit -m "Extra posts $(TZ=America/Chicago date '+%F %H:%M')" || echo "Nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

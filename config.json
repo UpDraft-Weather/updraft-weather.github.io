@@ -90,7 +90,8 @@
       "Coastal Flood Advisory",
       "Cold Weather Advisory",
       "Special Weather Statement"
-    ]
+    ],
+    "all_clear": true
   },
   "hashtags": "#Updraft #txwx #BrazoriaCounty",
   "graph_api_version": "v25.0",
@@ -98,5 +99,33 @@
     "enabled": true,
     "onesignal_app_id": "4cd8a4b2-71db-4d38-ad2a-777e5e45754d",
     "open_url": "https://updraft-weather.github.io/app/"
+  },
+  "extras": {
+    "enabled": true,
+    "evening": {
+      "enabled": true,
+      "at": "19:30"
+    },
+    "rainrecap": {
+      "enabled": true,
+      "at": "19:00",
+      "min_inches": 0.25
+    },
+    "marine": {
+      "enabled": true,
+      "day": "Friday",
+      "at": "15:00"
+    },
+    "weekly": {
+      "enabled": true,
+      "day": "Sunday",
+      "at": "17:30"
+    },
+    "tropical": {
+      "enabled": true,
+      "at": "09:00",
+      "until": "21:00",
+      "min_chance": 20
+    }
   }
 }

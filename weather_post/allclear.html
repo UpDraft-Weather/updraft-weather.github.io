@@ -1,0 +1,44 @@
+{% extends "extra_base.html" %}
+{% block css %}
+  .ok { display: flex; align-items: center; justify-content: center; gap: 34px; padding: 30px 36px; flex: 1; min-height: 0; max-height: 520px; border-radius: 26px;
+        background: linear-gradient(135deg, #1FBF75, #0E8F57); box-shadow: 0 16px 40px rgba(31,191,117,.25); }
+  .ok svg { width: 170px; height: 170px; flex-shrink: 0; }
+  .ok .w { font-size: 120px; font-weight: 800; letter-spacing: -.02em; line-height: .95; text-transform: uppercase; }
+  .ok .s { font-size: 30px; font-weight: 600; opacity: .92; margin-top: 8px; }
+  .ended { display: flex; flex-direction: column; gap: 14px; }
+  .e { display: grid; grid-template-columns: 14px 1fr auto; gap: 18px; align-items: center; }
+  .e .sw { width: 14px; align-self: stretch; border-radius: 7px; }
+  .e .ev { font-size: 32px; font-weight: 800; }
+  .e .tw { font-size: 22px; font-weight: 600; opacity: .8; margin-top: 2px; }
+  .e .at { font-size: 22px; font-weight: 800; color: #7CF0B5; white-space: nowrap; }
+  .still .s { display: flex; justify-content: space-between; font-size: 24px; font-weight: 600; padding: 8px 0; }
+  .still .s + .s { border-top: 1px solid rgba(255,255,255,.12); }
+  .still .s b { font-weight: 800; }
+  .msg { font-size: 25px; line-height: 1.45; opacity: .9; }
+{% endblock %}
+{% block content %}
+  <section class="ok">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+    <div><div class="w">All clear</div><div class="s">{{ for_towns }}</div></div>
+  </section>
+
+  <section class="card ended">
+    <div class="label" style="margin-bottom:0">Ended</div>
+    {% for e in ended %}
+    <div class="e">
+      <div class="sw" style="background: {{ e.color }}"></div>
+      <div><div class="ev">{{ e.event }}</div><div class="tw">{{ e.towns }}</div></div>
+      <div class="at">{{ e.at }}</div>
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if still %}
+  <section class="panel still">
+    <div class="label">Still in effect</div>
+    {% for s in still %}<div class="s"><span><b>{{ s.event }}</b> · {{ s.towns }}</span><span>until {{ s.until }}</span></div>{% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="msg">{{ message }}</section>
+{% endblock %}

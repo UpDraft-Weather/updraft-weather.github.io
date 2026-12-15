@@ -1,0 +1,40 @@
+{% extends "extra_base.html" %}
+{% block css %}
+  .hero { display: flex; align-items: center; gap: 28px; }
+  .hero .big { font-size: 170px; font-weight: 800; letter-spacing: -.04em; line-height: .9; color: #8FE3FF; }
+  .hero .big small { font-size: 70px; }
+  .hero .what { font-size: 30px; font-weight: 600; line-height: 1.25; }
+  .hero .what b { font-weight: 800; }
+  .grow { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .bars { display: flex; flex-direction: column; justify-content: space-evenly; flex: 1; }
+  .row { display: grid; grid-template-columns: 340px 1fr 120px; align-items: center; gap: 16px; }
+  .row .n { font-size: 27px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .n small { display: block; font-size: 16px; opacity: .6; font-weight: 600; }
+  .row .track { height: 42px; border-radius: 10px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .row .fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #2B7FFF, #3DDCFF); min-width: 6px; }
+  .row.local .fill { background: linear-gradient(90deg, #3DDCFF, #8FFFE0); }
+  .row .v { font-size: 30px; font-weight: 800; text-align: right; }
+  .row .v.none { opacity: .45; font-size: 22px; }
+  .note { font-size: 21px; line-height: 1.4; opacity: .8; }
+{% endblock %}
+{% block content %}
+  <section class="card hero">
+    <div class="big">{{ '%.2f'|format(top.inches) }}<small>"</small></div>
+    <div class="what">Most rain: <b>{{ top.name }}</b><br>{{ top.sub }}{% if local_total is not none %}<br><span class="cyan">Brazoria County gauges averaged {{ '%.2f'|format(local_total) }}"</span>{% endif %}</div>
+  </section>
+
+  <section class="panel grow">
+    <div class="label">Rain in the last 24 hours · official airport gauges</div>
+    <div class="bars">
+      {% for g in gauges %}
+      <div class="row{% if g.local %} local{% endif %}">
+        <div class="n">{{ g.name }}<small>{{ g.sub }}</small></div>
+        <div class="track">{% if g.inches is not none %}<div class="fill" style="width: {{ g.pct }}%"></div>{% endif %}</div>
+        <div class="v{% if g.inches is none %} none{% endif %}">{% if g.inches is none %}no data{% else %}{{ '%.2f'|format(g.inches) }}"{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="note">{{ note }}</section>
+{% endblock %}

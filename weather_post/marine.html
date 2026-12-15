@@ -1,0 +1,53 @@
+{% extends "extra_base.html" %}
+{% block css %}
+  .verdict { display: flex; align-items: center; gap: 22px; padding: 18px 24px; border-radius: 22px;
+             background: {{ verdict.color }}22; border: 2px solid {{ verdict.color }}; }
+  .verdict .word { font-size: 48px; font-weight: 800; color: {{ verdict.color }}; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+  .verdict .why { font-size: 23px; line-height: 1.35; font-weight: 600; }
+  .verdict .why small { display: block; font-size: 16px; opacity: .6; margin-top: 4px; }
+  .days { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+  .day { padding: 22px 24px; }
+  .day h3 { font-size: 36px; font-weight: 800; margin-bottom: 16px; }
+  .day h3 span { font-size: 22px; font-weight: 600; opacity: .7; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; row-gap: 16px; font-size: 23px; line-height: 1.25; }
+  .kv dt { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; padding-top: 4px; }
+  .kv dd b { font-weight: 800; font-size: 30px; }
+  .tides { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tide { font-size: 21px; font-weight: 600; padding: 4px 10px; border-radius: 9px; background: rgba(255,255,255,.08); white-space: nowrap; }
+  .tide b { font-weight: 800; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .stat { padding: 0 14px; }
+  .stat + .stat { border-left: 1px solid rgba(255,255,255,.12); }
+  .stat .k { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; }
+  .stat .v { font-size: 26px; font-weight: 800; margin-top: 2px; white-space: nowrap; }
+  .adv { font-size: 22px; font-weight: 800; padding: 12px 18px; border-radius: 14px; background: #FFB02022; border: 2px solid #FFB020; color: #FFD27A; }
+{% endblock %}
+{% block content %}
+  <section class="verdict">
+    <div class="word">{{ verdict.word }}</div>
+    <div class="why">{{ verdict.why }}<small>Our quick read of the NWS marine forecast for small boats. Always check conditions before heading out.</small></div>
+  </section>
+  {% for a in advisories %}<div class="adv">⚠ {{ a }}</div>{% endfor %}
+
+  <section class="days">
+    {% for d in days %}
+    <div class="card day">
+      <h3>{{ d.name }} <span>{{ d.date }}</span></h3>
+      <dl class="kv">
+        <dt>Wind</dt><dd><b>{{ d.wind }}</b></dd>
+        <dt>Seas</dt><dd><b>{{ d.seas }}</b></dd>
+        <dt>Night</dt><dd>{{ d.night }}</dd>
+        <dt>Land</dt><dd>{{ d.land }}</dd>
+        <dt>Tides</dt><dd><div class="tides">{% for t in d.tides %}<span class="tide">{{ t.kind }} <b>{{ t.time }}</b> {{ t.ft }}</span>{% else %}—{% endfor %}</div></dd>
+      </dl>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="panel stats">
+    <div class="stat"><div class="k">Water temp</div><div class="v">{{ water or "—" }}</div></div>
+    <div class="stat"><div class="k">Sunrise</div><div class="v">{{ sunrise }}</div></div>
+    <div class="stat"><div class="k">Sunset</div><div class="v">{{ sunset }}</div></div>
+    <div class="stat"><div class="k">Tonight</div><div class="v" style="font-size:21px;white-space:normal">{{ tonight }}</div></div>
+  </section>
+{% endblock %}
