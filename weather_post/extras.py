@@ -469,6 +469,8 @@ def weekly_data(cfg: dict, conf: dict, ua: str, now: datetime, sample: bool = Fa
     lead = next(t for t in cfg["towns"] if t["name"] == cfg["outlook_town"])
     periods = _sample_periods(0, now) if sample else nws.forecast_periods(lead, ua)
     ahead = outlook(periods, now.date() + timedelta(days=1), 7)
+    for x in ahead:
+        x["label"] = x["date"].strftime("%a")
     return {"past": past, "hl": hl, "outlook": ahead, "station_name": conf["station_name"],
             "outlook_town": cfg["outlook_town"], "total": total}
 
