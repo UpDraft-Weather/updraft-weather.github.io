@@ -1,6 +1,7 @@
 name: Extra posts
 
-# Every hour, posts whatever is due: the 7:30 AM forecast Reel, evening "tomorrow" forecast, rain recap after a rainy day,
+# Every hour: refreshes the fishing outlook the app reads (and sends good-fishing alerts), then posts whatever is due:
+# the 5 AM fishing report, the 7:30 AM forecast Reel, evening "tomorrow" forecast, rain recap after a rainy day,
 # Friday marine forecast, Sunday week in review, and tropical updates when the Gulf is active.
 # Times and on/off switches are in config.json under "extras".
 on:
@@ -11,7 +12,7 @@ on:
       kind:
         description: "Which post (auto = whatever is due now)"
         type: choice
-        options: [auto, reel, evening, rainrecap, marine, weekly, tropical]
+        options: [auto, fishing, reel, evening, rainrecap, marine, weekly, tropical, fishweekend]
         default: auto
       post:
         description: "Post to Facebook and send notifications (untick to only make the graphic)"
@@ -42,6 +43,14 @@ jobs:
           path: ~/.cache/updraft-voices
           key: piper-voices-v1
 
+      - name: Fishing outlook + good-fishing alerts
+        env:
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+        run: |
+          ARGS="--fishdata"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post }}" = "false" ]; then ARGS="$ARGS --no-post"; fi
+          python -m weather_post.extras $ARGS
+
       - name: Anything due?
         id: check
         run: python -m weather_post.extras --check --kind "${{ inputs.kind || 'auto' }}"
@@ -70,7 +79,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Save status
-        if: steps.check.outputs.due != ''
+        if: always()
         run: |
           git config user.name "weather-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

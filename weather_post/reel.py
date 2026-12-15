@@ -183,7 +183,7 @@ def build_video(cfg: dict, now: datetime, sample: bool = False) -> tuple[Path, s
         lines = reelaudio.script_lines(data, lead, others, periods, now, bool(radar_tiles))
         for k in keys:
             print(f"Voice [{k}]: {lines.get(k, '')}")
-        voices = reelaudio.speak(lines, rconf.get("voice_model", "en_US-ryan-high"), OUT, float(rconf.get("voice_speed", 1.05)))
+        voices = reelaudio.speak(lines, rconf.get("voice_model", "en_US-ryan-high"), OUT, float(rconf.get("voice_speed", 1.05)), rconf.get("pronounce"))
     lead_in = {"intro": 0.45}
     durs = {}
     for k in keys:
@@ -217,6 +217,7 @@ def build_video(cfg: dict, now: datetime, sample: bool = False) -> tuple[Path, s
            "-shortest", "-map", "0:v", "-map", "1:a",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-profile:v", "high",
            "-g", str(FPS * 2), "-keyint_min", str(FPS * 2), "-sc_threshold", "0", "-flags", "+cgop",
+           *(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"] if audio else []),
            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:

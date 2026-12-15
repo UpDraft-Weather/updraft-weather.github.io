@@ -102,6 +102,10 @@
   },
   "extras": {
     "enabled": true,
+    "fishing": {
+      "enabled": true,
+      "at": "05:00"
+    },
     "reel": {
       "enabled": true,
       "at": "07:30",
@@ -135,6 +139,22 @@
       "at": "09:00",
       "until": "21:00",
       "min_chance": 20
+    },
+    "fishweekend": {
+      "enabled": true,
+      "day": "Thursday",
+      "at": "18:00"
+    },
+    "fishalerts": {
+      "enabled": true,
+      "morning": [
+        "05:00",
+        "08:00"
+      ],
+      "evening": [
+        "17:00",
+        "20:00"
+      ]
     }
   },
   "instagram": {

@@ -1,0 +1,54 @@
+{% extends "extra_base.html" %}
+{% macro fishes(n, color) -%}
+<span class="fishes">{% for i in range(5) %}<svg viewBox="0 0 40 24" class="{{ 'on' if i < n else 'off' }}" style="{{ 'fill:' ~ color if i < n else '' }}"><path d="M2 12c6-8 16-10 25-6l9-5-3 11 3 11-9-5C18 22 8 20 2 12z"/><circle cx="10" cy="10.5" r="1.8" fill="#0A1430"/></svg>{% endfor %}</span>
+{%- endmacro %}
+{% block css %}
+  .pick { display: flex; align-items: center; gap: 18px; padding: 16px 22px; border-radius: 22px;
+          background: linear-gradient(120deg, rgba(52,211,153,.22), rgba(61,220,255,.10)); border: 2px solid rgba(52,211,153,.7); }
+  .pick .k { font-size: 16px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6EE7B7; }
+  .pick .v { font-size: 34px; font-weight: 800; }
+  .pick .s { font-size: 20px; font-weight: 600; opacity: .8; }
+  .days { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+  .day { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; }
+  .day h3 { font-size: 36px; font-weight: 800; display: flex; justify-content: space-between; align-items: baseline; }
+  .day h3 span { font-size: 21px; font-weight: 600; opacity: .7; }
+  .r { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.10); }
+  .r .n { font-size: 22px; font-weight: 800; }
+  .r .lab { font-size: 18px; font-weight: 800; text-transform: uppercase; text-align: right; }
+  .r .why { grid-column: 1 / -1; font-size: 17px; opacity: .72; font-weight: 600; }
+  .fishes { display: flex; gap: 4px; grid-column: 1 / -1; }
+  .fishes svg { width: 42px; height: 25px; }
+  .fishes svg.off { fill: rgba(255,255,255,.14); }
+  .kv { font-size: 19px; line-height: 1.5; }
+  .kv b { color: #8FE3FF; font-weight: 800; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; margin-right: 6px; }
+{% endblock %}
+{% block content %}
+  <section class="pick">
+    <div style="font-size:54px">{{ pick.emoji }}</div>
+    <div>
+      <div class="k">Our pick</div>
+      <div class="v">{{ pick.title }}</div>
+      <div class="s">{{ pick.why }}</div>
+    </div>
+  </section>
+
+  <section class="days">
+    {% for d in days %}
+    <div class="card day">
+      <h3>{{ d.name }} <span>{{ d.label.split(' ', 1)[1] }} · {{ d.moon.emoji }}</span></h3>
+      {% for key, name in waters %}{% set r = d.ratings[key] %}
+      <div class="r">
+        <span class="n">{{ name }}</span><span class="lab" style="color: {{ r.color }}">{{ r.label }}</span>
+        {{ fishes(r.fish, r.color) }}
+        <span class="why">{{ r.why }}</span>
+      </div>
+      {% endfor %}
+      <div class="kv">
+        <div><b>Wind</b>{{ d.wind }} · <b>Seas</b>{{ d.seas_near }}</div>
+        <div><b>Best bite</b>{{ d.best.label if d.best else "—" }}</div>
+        <div><b>Tides</b>{% for t in d.tides %}{{ t.kind[0] }} {{ t.time }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+{% endblock %}

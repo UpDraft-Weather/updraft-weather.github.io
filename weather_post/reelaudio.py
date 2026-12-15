@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import wave
 from datetime import datetime
 from pathlib import Path
@@ -102,6 +103,16 @@ def script_lines(data: dict, lead: dict, others: list[dict], periods: list[dict]
 
 
 # ---------------------------------------------------------------- voice
+# Spellings the voice reads instead of the real word, so local names sound right (captions are not affected).
+PRONOUNCE = {"Brazoria": "Brozoria", "Pearland": "Pairland", "Updraft": "Uppdraft"}  # bruh-ZOR-ee-uh, PAIR-lund, UP-draft
+
+
+def say(text: str, extra: dict | None = None) -> str:
+    for word, spoken in {**PRONOUNCE, **(extra or {})}.items():
+        text = re.sub(rf"\b{re.escape(word)}\b", spoken, text)
+    return text
+
+
 def _voice_model(name: str) -> Path:
     loc, who, quality = name.split("-")
     VOICE_DIR.mkdir(parents=True, exist_ok=True)
@@ -128,7 +139,7 @@ def _read_wav(path: Path) -> np.ndarray:
     return x
 
 
-def speak(lines: dict[str, str], voice: str, out_dir: Path, speed: float = 1.0) -> dict[str, np.ndarray] | None:
+def speak(lines: dict[str, str], voice: str, out_dir: Path, speed: float = 1.0, pronounce: dict | None = None) -> dict[str, np.ndarray] | None:
     """Mono 48 kHz audio for each line, or None if the voice can't be loaded."""
     try:
         try:
@@ -141,7 +152,7 @@ def speak(lines: dict[str, str], voice: str, out_dir: Path, speed: float = 1.0) 
         for key, text in lines.items():
             path = out_dir / f"voice_{key}.wav"
             with wave.open(str(path), "wb") as w:
-                pv.synthesize_wav(text, w, syn_config=cfg)
+                pv.synthesize_wav(say(text, pronounce), w, syn_config=cfg)
             out[key] = _trim(_read_wav(path))
         return out
     except Exception as e:

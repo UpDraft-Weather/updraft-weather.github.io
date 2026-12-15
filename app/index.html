@@ -149,6 +149,40 @@
   .status a { color: var(--cyan); }
   .err { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255,59,48,.15); border: 1px solid rgba(255,59,48,.4); font-size: 14px; display: none; }
   .skeleton { opacity: .45; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 6px 0 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  .tabs button { padding: 9px 0; border-radius: 10px; font-weight: 800; font-size: 14.5px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .tabs button svg { width: 18px; height: 18px; }
+  .tabs button.on { background: var(--cyan); color: var(--ink); }
+  body.fishing { background: radial-gradient(900px 600px at 90% -10%, rgba(52,211,153,.16), transparent 60%),
+                 linear-gradient(180deg, #0D3B44 0, #0B2236 520px, var(--ink) 1100px) no-repeat, var(--ink); }
+  .fdays { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 4px; margin: 0 -16px; scrollbar-width: none; }
+  .fdays::-webkit-scrollbar { display: none; }
+  .best { margin-top: 12px; border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+          background: linear-gradient(120deg, rgba(52,211,153,.22), rgba(61,220,255,.08)); border: 1px solid rgba(52,211,153,.55); }
+  .best .m { font-size: 40px; line-height: 1; }
+  .best .k { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6EE7B7; }
+  .best .v { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+  .best .s { font-size: 13px; color: var(--muted); }
+  .rates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .rate { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 16px; padding: 11px 12px; }
+  .rate .t { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 15px; }
+  .rate .t span { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+  .rate .f { display: flex; gap: 3px; margin: 7px 0 5px; }
+  .rate .f svg { width: 26px; height: 16px; }
+  .rate .w { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .tidechart svg { width: 100%; height: auto; display: block; }
+  .tlist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tlist span, .sol span { font-size: 13px; font-weight: 600; padding: 4px 9px; border-radius: 9px; background: rgba(255,255,255,.07); }
+  .tlist b, .sol b { font-weight: 800; }
+  .sol { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sol span.maj { background: rgba(52,211,153,.18); }
+  .river { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .river:first-of-type { border-top: 0; }
+  .river b { font-size: 15px; }
+  .river small { display: block; color: var(--muted); font-size: 12px; }
+  .river .tr { font-weight: 800; font-size: 13px; text-transform: capitalize; }
+  .fnote { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 14px; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -161,7 +195,10 @@
     <button class="refresh" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
   </header>
 
-  <nav class="places" id="places"></nav>
+  <div class="tabs" id="tabs">
+    <button data-v="weather" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="9" r="3.5"/><path d="M9 2.5v1.2M2.5 9h1.2M4.4 4.4l.9.9M13.6 4.4l-.9.9"/><path d="M9 20h9a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.6A3.3 3.3 0 0 0 9 20z" fill="currentColor" stroke="none" opacity=".9"/></svg>Weather</button>
+    <button data-v="fishing"><svg viewBox="0 0 40 24" fill="currentColor"><path d="M2 12c6-8 16-10 25-6l9-5-3 11 3 11-9-5C18 22 8 20 2 12z"/></svg>Fishing</button>
+  </div>
 
   <button class="getapp" id="getapp">
     <img src="apple-touch-icon.png" alt="">
@@ -170,6 +207,9 @@
   </button>
 
   <div class="err" id="err"></div>
+
+  <div id="v-weather">
+  <nav class="places" id="places"></nav>
 
   <section class="hero skeleton" id="hero">
     <div class="place" id="place">Loading…</div>
@@ -197,6 +237,19 @@
   <section class="grid" id="tiles"></section>
 
   <section class="card"><div class="label">Radar <span id="radarname"></span></div><div class="radar"><img id="radar" alt="Animated National Weather Service radar loop"></div></section>
+  </div>
+
+  <div id="v-fishing" hidden>
+    <nav class="fdays" id="fdays"></nav>
+    <div id="fadv"></div>
+    <section class="best" id="fbest"><div class="m">🎣</div><div><div class="k">Best bite</div><div class="v">Loading…</div></div></section>
+    <section class="rates" id="frates"></section>
+    <section class="card"><div class="label">Tides <span id="ftidename"></span></div><div class="tidechart" id="ftide"></div><div class="tlist" id="ftlist"></div></section>
+    <section class="card"><div class="label">Solunar <span id="fmoon"></span></div><div class="sol" id="fsol"></div></section>
+    <section class="grid" id="ftiles"></section>
+    <section class="card"><div class="label">Rivers <span>USGS gauges</span></div><div id="frivers"></div></section>
+    <div class="fnote" id="fnote"></div>
+  </div>
 
   <div class="status" id="status">Data: National Weather Service · <a href="../">updraft-weather.github.io</a></div>
 </div>
@@ -478,7 +531,7 @@ function render(d, loc, stale) {
 }
 
 /* ---------- start ---------- */
-$('refresh').onclick = () => (current === '@gps' ? locate() : load());
+$('refresh').onclick = () => (store.get('view', 'weather') === 'fishing' ? loadFishing() : current === '@gps' ? locate() : load());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 10 * 60e3) load(); });
 
 /* ---------- install prompt ---------- */
@@ -535,13 +588,85 @@ if (!standalone) {
   if ((ios || /android/i.test(ua)) && Date.now() - seen > 3 * 864e5) setTimeout(openSheet, 1200);
 }
 
+
+/* ---------- fishing ---------- */
+const OWNER = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'updraft-weather';
+const REPO = location.hostname.endsWith('.github.io') ? location.hostname : 'updraft-weather.github.io';
+const FISH_URL = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/status/fishing.json`;
+const FISH_SVG = c => `<svg viewBox="0 0 40 24" style="fill:${c}"><path d="M2 12c6-8 16-10 25-6l9-5-3 11 3 11-9-5C18 22 8 20 2 12z"/><circle cx="10" cy="10.5" r="1.8" fill="#0A1430"/></svg>`;
+let fish = store.get('fishing', null), fishDay = 0, fishLoading = false, fishAt = 0;
+
+async function loadFishing() {
+  if (fishLoading) return; fishLoading = true; spin(true); showErr('');
+  if (fish) renderFishing();
+  try {
+    const r = await fetch(FISH_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    fish = await r.json(); store.set('fishing', fish); fishAt = Date.now();
+    renderFishing();
+  } catch (e) { if (!fish) showErr('The fishing outlook could not be loaded. Pull to refresh in a minute.'); }
+  finally { fishLoading = false; spin(false); }
+}
+function tideCurve(day, all) {
+  const W = 340, H = 120, P = 6;
+  const t0 = new Date(day.date + 'T00:00:00-06:00').getTime(), t1 = t0 + 864e5;
+  const pts = all.map(t => ({ t: new Date(t.t).getTime(), h: t.ft, kind: t.kind, time: t.time })).sort((a, b) => a.t - b.t);
+  if (pts.length < 2) return '';
+  const hAt = x => { let i = pts.findIndex(p => p.t > x); if (i <= 0) i = i === 0 ? 1 : pts.length - 1;
+    const a = pts[i - 1], b = pts[i], f = Math.min(1, Math.max(0, (x - a.t) / (b.t - a.t)));
+    return a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * f)) / 2; };
+  const vals = []; for (let x = t0; x <= t1; x += 9e5) vals.push([x, hAt(x)]);
+  const hs = vals.map(v => v[1]), lo = Math.min(...hs) - .15, hi = Math.max(...hs) + .25;
+  const X = x => P + (x - t0) / (t1 - t0) * (W - 2 * P), Y = h => H - 18 - (h - lo) / (hi - lo) * (H - 34);
+  const line = vals.map(([x, h], i) => (i ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(h).toFixed(1)).join(' ');
+  const area = line + ` L${X(t1).toFixed(1)} ${H - 18} L${X(t0).toFixed(1)} ${H - 18} Z`;
+  const marks = pts.filter(p => p.t >= t0 && p.t < t1).map(p => `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.h).toFixed(1)}" r="3.2" fill="#fff"/><text x="${X(p.t).toFixed(1)}" y="${(p.kind === 'High' ? Y(p.h) - 7 : Y(p.h) + 14).toFixed(1)}" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">${p.time}</text>`).join('');
+  const now = Date.now(); const nowMark = now > t0 && now < t1 ? `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="4" y2="${H - 18}" stroke="#FF8A3D" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${X(now).toFixed(1)}" cy="${Y(hAt(now)).toFixed(1)}" r="4.5" fill="#FF8A3D"/>` : '';
+  const ticks = [6, 12, 18].map(hh => `<text x="${X(t0 + hh * 36e5).toFixed(1)}" y="${H - 4}" fill="rgba(255,255,255,.55)" font-size="9.5" text-anchor="middle">${hh === 12 ? 'noon' : (hh % 12) + (hh < 12 ? 'a' : 'p')}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3DDCFF" stop-opacity=".45"/><stop offset="1" stop-color="#3DDCFF" stop-opacity=".02"/></linearGradient></defs><path d="${area}" fill="url(#tg)"/><path d="${line}" fill="none" stroke="#3DDCFF" stroke-width="2.2"/>${marks}${nowMark}${ticks}</svg>`;
+}
+function renderFishing() {
+  const f = fish; if (!f || !f.days || !f.days.length) return;
+  const today = dayKey(new Date());
+  const days = f.days.filter(d => d.date >= today); if (!days.length) return;
+  if (fishDay >= days.length) fishDay = 0;
+  const d = days[fishDay];
+  $('fdays').innerHTML = days.map((x, i) => `<button class="chip${i === fishDay ? ' on' : ''}" data-i="${i}">${x.date === today ? 'Today' : x.short_name} · ${x.moon.emoji}</button>`).join('');
+  $('fdays').querySelectorAll('button').forEach(b => b.onclick = () => { fishDay = +b.dataset.i; renderFishing(); });
+  $('fadv').innerHTML = fishDay === 0 ? (f.advisories || []).map(a => `<div class="alert" style="background:#FFB02033;border:1px solid #FFB020"><div class="row"><span class="ev">⚠ ${a.event}</span>${a.ends ? `<span class="until">until ${fmtTime(new Date(a.ends), { weekday: 'short', hour: 'numeric' })}</span>` : ''}</div></div>`).join('') : '';
+  $('fbest').innerHTML = `<div class="m">${d.moon.emoji}</div><div><div class="k">Best bite ${d.date === today ? 'today' : d.name}</div><div class="v">${d.best ? d.best.label : '—'}</div><div class="s">${d.best ? d.best.why : ''} · ${d.moon.name}, ${d.moon.illum}% lit</div></div>`;
+  $('frates').innerHTML = f.waters.map(w => { const r = d.ratings[w.key];
+    return `<div class="rate" style="--c:${r.color}"><div class="t">${w.name}<span>${r.label}</span></div><div class="f">${[...Array(5)].map((_, i) => FISH_SVG(i < r.fish ? r.color : 'rgba(255,255,255,.14)')).join('')}</div><div class="w">${r.why}</div></div>`; }).join('');
+  const allTides = f.days.flatMap(x => x.tides);
+  $('ftidename').textContent = f.tide_station + (d.tide_range ? ` · ${d.tide_range} ft swing` : '');
+  $('ftide').innerHTML = tideCurve(d, allTides);
+  $('ftlist').innerHTML = d.tides.map(t => `<span>${t.kind} <b>${t.time}</b> ${t.ft} ft</span>`).join('') || '<span>No tide data</span>';
+  $('fmoon').textContent = `${d.moon.emoji} ${d.moon.name}`;
+  $('fsol').innerHTML = d.solunar.major.map(w => `<span class="maj">Major <b>${w.label}</b></span>`).join('') + d.solunar.minor.map(w => `<span>Minor <b>${w.label}</b></span>`).join('')
+    + `<span>Sunrise <b>${d.sunrise}</b></span><span>Sunset <b>${d.sunset}</b></span>`;
+  const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:20px">${v}</div><div class="s">${s || ''}</div></div>`;
+  $('ftiles').innerHTML = tile('Wind', d.wind, d.cond) + tile('Seas', d.seas_near, 'nearshore (0–20 nm)') + tile('Offshore', d.seas_off, '20–60 nm' + (d.advisory ? ' · advisory' : ''))
+    + tile('Water', f.water_temp_f != null ? Math.round(f.water_temp_f) + '°F' : '—', f.tide_station + (d.air_high != null ? ` · air ${d.air_high}°` : ''));
+  $('frivers').innerHTML = (f.rivers || []).map(r => `<div class="river"><div><b>${r.name}</b><small>${r.place}${r.stage_ft != null ? ' · ' + r.stage_ft + ' ft' : ''}</small></div><div style="text-align:right"><b>${r.cfs != null ? r.cfs.toLocaleString() + ' cfs' : '—'}</b><small class="tr" style="color:${r.trend === 'rising' ? '#FB923C' : r.trend === 'falling' ? '#7DD3FC' : 'rgba(255,255,255,.62)'}">${r.trend}${r.change_pct ? ` (${r.change_pct > 0 ? '+' : ''}${r.change_pct}% 24h)` : ''}</small></div></div>`).join('') || '<div class="river">River data unavailable</div>';
+  $('fnote').innerHTML = `${f.note}<br>Updated ${clock(new Date(f.generated))} · Data: NWS, NOAA, USGS`;
+}
+function showView(v) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('v-weather').hidden = v !== 'weather'; $('v-fishing').hidden = v !== 'fishing';
+  document.body.classList.toggle('fishing', v === 'fishing'); showErr('');
+  store.set('view', v);
+  if (v === 'fishing' && Date.now() - fishAt > 10 * 6e4) loadFishing();
+  if (v === 'fishing') history.replaceState(null, '', '#fishing'); else if (location.hash) history.replaceState(null, '', location.pathname);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showView(b.dataset.v));
+
 /* ---------- notifications (OneSignal web push) ---------- */
 const ONESIGNAL_APP_ID = '__ONESIGNAL_APP_ID__';
 const pushConfigured = ONESIGNAL_APP_ID && !ONESIGNAL_APP_ID.startsWith('__');
 const townTag = n => 'town_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let OS = null, osLoading = null;
 let prefs = store.get('notify', { towns: [current === '@gps' ? 'Angleton' : current], daily: true, on: false });
-const EXTRA_TOPICS = [['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates']];
+const EXTRA_TOPICS = [['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates'], ['fishing', 'Daily fishing report'], ['fishgood', 'Good fishing alerts']];
 if (prefs.tropical === undefined) prefs.tropical = true;
 
 function loadOneSignal() {
@@ -629,6 +754,7 @@ setupNotify();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 drawPlaces();
 if (current === '@gps' && gps) load(); else { if (current === '@gps') current = 'Angleton'; load(); }
+showView(location.hash === '#fishing' ? 'fishing' : store.get('view', 'weather'));
 </script>
 </body>
 </html>

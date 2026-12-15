@@ -37,13 +37,16 @@ from .main import (ROOT, PKG, FONT_CDN, _accent, _pop, _short, _wind, display_ur
 
 STATE = ROOT / "status" / "extras.json"
 OUT = ROOT / "build"
-KINDS = ("reel", "evening", "rainrecap", "marine", "weekly", "tropical")
+KINDS = ("fishing", "reel", "evening", "rainrecap", "marine", "weekly", "tropical", "fishweekend")
 COOPS = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
 NHC_TWO = "https://www.nhc.noaa.gov/xml/TWOAT.xml"
 NHC_STORMS = "https://www.nhc.noaa.gov/CurrentStorms.json"
 NHC_OUTLOOK_MAP = "https://www.nhc.noaa.gov/xgtwo/two_atl_7d0.png"
 
 DEFAULTS = {
+    "fishing": {"enabled": True, "at": "05:00"},
+    "fishweekend": {"enabled": True, "day": "Thursday", "at": "18:00"},
+    "fishalerts": {"enabled": True, "morning": ["05:00", "08:00"], "evening": ["17:00", "20:00"]},
     "reel": {"enabled": True, "at": "07:30"},
     "evening": {"enabled": True, "at": "19:30"},
     "rainrecap": {"enabled": True, "at": "19:00", "min_inches": 0.25, "stations": [
@@ -686,6 +689,127 @@ $$
 """
 
 
+# ================================================================ fishing
+def _fishing_data(cfg: dict, now: datetime, sample: bool, fresh: bool = False) -> dict:
+    from . import fishing
+    data = None if fresh else fishing.load()
+    if sample or fresh or fishing.stale(data, now):
+        data = fishing.build(cfg, now, sample=sample)
+        if not sample:
+            fishing.save(data)
+    return data
+
+
+def _river_line(data: dict) -> dict:
+    r = next((x for x in data.get("rivers", []) if x.get("cfs") is not None), None)
+    if not r:
+        return {"name": "Brazos River", "flow": "—"}
+    return {"name": r["name"], "flow": f"{r['cfs']:,} cfs · {r['trend']}"}
+
+
+def _adv_lines(data: dict, tz) -> list[str]:
+    out = []
+    for a in data.get("advisories", []):
+        if a.get("ends"):
+            out.append(f"{a['event']} until {datetime.fromisoformat(a['ends']).astimezone(tz).strftime('%a %-I %p')}")
+        else:
+            out.append(a["event"])
+    return out
+
+
+def fishing_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple[str, str], str]:
+    from . import fishing
+    day = data["days"][0]
+    wt = f"{data['water_temp_f']:.0f}°F" if data.get("water_temp_f") is not None else "—"
+    ctx = base_ctx(cfg, now, tag="Fishing", title="Fishing Report", date_label=now.strftime("%A, %B %-d"),
+                   subtitle="Christmas Bay · Freeport jetties · Surfside · Brazos & San Bernard",
+                   background="linear-gradient(165deg, #0B4A4A 0%, #0A2A43 52%, #061325 100%)",
+                   glow="rgba(52,211,153,.22)", source="Data: NWS · NOAA tides · USGS rivers",
+                   day=day, waters=fishing.WATERS, water_temp=wt, river=_river_line(data),
+                   advisories=_adv_lines(data, now.tzinfo), tide_name=data["tide_station"])
+    png = render("fishing.html", ctx, "fishing")
+    r = day["ratings"]
+    lines = [f"🎣 FISHING REPORT | {now.strftime('%a %b %-d')}", ""]
+    if day.get("best"):
+        lines.append(f"⏰ Best bite: {day['best']['label']} ({day['best']['why']})")
+    lines.append(f"{day['moon']['emoji']} {day['moon']['name']}, {day['moon']['illum']}% lit")
+    lines += [f"⚠️ {a}" for a in _adv_lines(data, now.tzinfo)]
+    lines.append("")
+    for key, name in fishing.WATERS:
+        lines.append(f"{'🐟' * r[key]['fish']} {name}: {r[key]['label']} ({r[key]['why']})")
+    tides = ", ".join(f"{t['kind'].lower()} {t['time']}" for t in day["tides"])
+    majors = ", ".join(w["label"] for w in day["solunar"]["major"])
+    minors = ", ".join(w["label"] for w in day["solunar"]["minor"])
+    lines += ["", f"🌊 Tides ({data['tide_station']}): {tides or 'n/a'}", f"🌙 Major: {majors or '—'} · Minor: {minors or '—'}",
+              f"🌬️ Wind {day['wind']} · Seas {day['seas_near']} nearshore, {day['seas_off']} offshore",
+              f"🌡️ Water {wt} · {_river_line(data)['name']} {_river_line(data)['flow']}",
+              "", "Updraft's read of NWS, NOAA and USGS data. Check conditions and TPWD regulations before you go.",
+              "", app_line(cfg) + " (Fishing tab: 5-day outlook)", tags_line(cfg) + " #TexasFishing #FreeportTX #Surfside"]
+    top = sorted(fishing.WATERS, key=lambda w: -r[w[0]]["score"])[:2]
+    push = ("🎣 Today's fishing report",
+            " · ".join(f"{n}: {r[k]['label']}" for k, n in top) + (f". Best bite {day['best']['label']}." if day.get("best") else "."))
+    return png, "\n".join(lines), push, "fishing"
+
+
+def fishweekend_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple[str, str], str]:
+    from . import fishing
+    days = [d for d in data["days"] if d["name"] in ("Saturday", "Sunday")] or data["days"][1:3]
+    if not days:
+        raise RuntimeError("Weekend days are not in the forecast yet")
+    best = max(((d, k) for d in days for k, _ in fishing.WATERS), key=lambda dk: dk[0]["ratings"][dk[1]]["score"])
+    bd, bk = best
+    bname = dict(fishing.WATERS)[bk]
+    r = bd["ratings"][bk]
+    pick = {"emoji": "🎣", "title": f"{bd['name']}: {bname} ({r['label']})", "why": r["why"] + (f" · best bite {bd['best']['label']}" if bd.get("best") else "")}
+    ctx = base_ctx(cfg, now, tag="Fishing", title="Weekend Fishing Outlook", date_label=now.strftime("%A, %B %-d"),
+                   subtitle="Bay & jetty · Surf · Offshore · Rivers",
+                   background="linear-gradient(165deg, #0B4A4A 0%, #0A2A43 52%, #061325 100%)",
+                   glow="rgba(52,211,153,.22)", source="Data: NWS · NOAA tides · USGS rivers",
+                   days=days[:2], waters=fishing.WATERS, pick=pick)
+    png = render("fishweekend.html", ctx, "fishweekend")
+    lines = ["🎣 WEEKEND FISHING OUTLOOK", "", f"⭐ Our pick: {pick['title']}, {r['why']}", ""]
+    for d in days[:2]:
+        lines.append(f"{d['name'].upper()} ({d['label'].split(' ', 1)[1]}) {d['moon']['emoji']}")
+        for key, name in fishing.WATERS:
+            lines.append(f"{'🐟' * d['ratings'][key]['fish']} {name}: {d['ratings'][key]['label']}")
+        lines.append(f"🌬️ {d['wind']} · 🌊 seas {d['seas_near']}" + (f" · ⏰ best bite {d['best']['label']}" if d.get("best") else ""))
+        lines.append("")
+    lines += ["The outlook updates daily in the app. Check conditions and TPWD regulations before you go.", "",
+              app_line(cfg) + " (Fishing tab)", tags_line(cfg) + " #TexasFishing #WeekendFishing"]
+    push = ("🎣 Weekend fishing outlook", f"Our pick: {pick['title']}.")
+    return png, "\n".join(lines), push, "fishing"
+
+
+def fishing_alerts(cfg: dict, conf: dict, state: dict, data: dict, now: datetime, send: bool) -> None:
+    """Heads-up notifications for standout days (sent at most once per day and type of fishing)."""
+    from . import fishing
+    c = conf["fishalerts"]
+    if not c.get("enabled", True):
+        return
+    in_m = _at(now, c["morning"][0]) <= now < _at(now, c["morning"][1])
+    in_e = _at(now, c["evening"][0]) <= now < _at(now, c["evening"][1])
+    if not (in_m or in_e):
+        return
+    sent = state.setdefault("fishalerts", {})
+    for k in [k for k in sent if k < (now.date() - timedelta(days=3)).isoformat()]:
+        sent.pop(k)
+    for cand in fishing.alert_candidates(data, now):
+        key = cand["date"]
+        if cand["water"] in sent.get(key, []):
+            continue
+        title, body = fishing.alert_text(cand)
+        print(f"fishing alert: {title} | {body}")
+        if send:
+            try:
+                print(notify.send(cfg, title, body, tag="fishgood", ttl_minutes=360,
+                                  url=cfg.get("push", {}).get("open_url", "") + "#fishing"))
+            except Exception as e:
+                print(f"fishing alert failed: {e}")
+                continue
+            sent.setdefault(key, []).append(cand["water"])
+        break  # one alert per run at most
+
+
 # ================================================================ run
 def due_kinds(cfg: dict, conf: dict, state: dict, now: datetime) -> list[str]:
     today = now.date().isoformat()
@@ -707,6 +831,7 @@ def main() -> int:
     ap.add_argument("--kind", default="auto", help="auto, all, or one of: " + ", ".join(KINDS))
     ap.add_argument("--no-post", action="store_true")
     ap.add_argument("--sample", action="store_true")
+    ap.add_argument("--fishdata", action="store_true", help="refresh the fishing outlook (if stale) and send good-fishing alerts")
     args = ap.parse_args()
 
     cfg = json.loads((ROOT / "config.json").read_text())
@@ -716,6 +841,16 @@ def main() -> int:
     ua = f"({cfg['brand']} extras, {cfg.get('contact_email', 'contact@example.com')})"
     state = load_state()
     forced = args.kind not in ("auto", "")
+    if args.fishdata:
+        try:
+            data = _fishing_data(cfg, now, args.sample)
+            print(f"fishing data: {data['generated']} ({len(data['days'])} days)")
+            fishing_alerts(cfg, conf, state, data, now, send=not (args.no_post or args.sample) and notify.ready(cfg))
+            if not (args.no_post or args.sample):
+                save_state(state)
+        except Exception as e:
+            print(f"fishing data failed: {e}")
+        return 0
     if not conf["enabled"] and not forced:
         print("Extra posts are turned off in config.json.")
         return 0
@@ -785,6 +920,10 @@ def main() -> int:
                 png, text, push, tag = marine_post(cfg, conf[k], marine_data(cfg, conf[k], ua, now, args.sample), now)
             elif k == "weekly":
                 png, text, push, tag = weekly_post(cfg, weekly_data(cfg, conf[k], ua, now, args.sample), now)
+            elif k == "fishing":
+                png, text, push, tag = fishing_post(cfg, _fishing_data(cfg, now, args.sample, fresh=True), now)
+            elif k == "fishweekend":
+                png, text, push, tag = fishweekend_post(cfg, _fishing_data(cfg, now, args.sample, fresh=True), now)
             else:
                 png, text, push, tag = tropical_post(cfg, cache[k], now, state)
             png.with_suffix(".txt").write_text(text, encoding="utf-8")
