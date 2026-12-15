@@ -102,6 +102,10 @@
   },
   "extras": {
     "enabled": true,
+    "reel": {
+      "enabled": true,
+      "at": "07:30"
+    },
     "evening": {
       "enabled": true,
       "at": "19:30"

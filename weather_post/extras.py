@@ -37,13 +37,14 @@ from .main import (ROOT, PKG, FONT_CDN, _accent, _pop, _short, _wind, display_ur
 
 STATE = ROOT / "status" / "extras.json"
 OUT = ROOT / "build"
-KINDS = ("evening", "rainrecap", "marine", "weekly", "tropical")
+KINDS = ("reel", "evening", "rainrecap", "marine", "weekly", "tropical")
 COOPS = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
 NHC_TWO = "https://www.nhc.noaa.gov/xml/TWOAT.xml"
 NHC_STORMS = "https://www.nhc.noaa.gov/CurrentStorms.json"
 NHC_OUTLOOK_MAP = "https://www.nhc.noaa.gov/xgtwo/two_atl_7d0.png"
 
 DEFAULTS = {
+    "reel": {"enabled": True, "at": "07:30"},
     "evening": {"enabled": True, "at": "19:30"},
     "rainrecap": {"enabled": True, "at": "19:00", "min_inches": 0.25, "stations": [
         {"station": "KLBX", "name": "Angleton / Lake Jackson", "sub": "Brazoria County Airport", "local": True},
@@ -760,6 +761,22 @@ def main() -> int:
     failed = False
     for k in ready:
         try:
+            if k == "reel":
+                from . import reel
+                mp4, text = reel.build_video(cfg, now, args.sample)
+                print(f"reel: rendered {mp4} ({mp4.stat().st_size // 1024} KB)")
+                if not publish:
+                    if args.no_post:
+                        prev = ROOT / "preview"
+                        prev.mkdir(exist_ok=True)
+                        (prev / "reel.mp4").write_bytes(mp4.read_bytes())
+                        (prev / "reel.txt").write_text(text, encoding="utf-8")
+                    continue
+                if can_fb:
+                    print(f"reel: posted {reel.publish(cfg, mp4, text)}")
+                state["done"][k] = now.date().isoformat()
+                save_state(state)
+                continue
             if k == "evening":
                 png, text, push, tag = evening_post(cfg, evening_data(cfg, ua, now, args.sample), now)
             elif k == "rainrecap":

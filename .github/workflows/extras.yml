@@ -1,6 +1,6 @@
 name: Extra posts
 
-# Every hour, posts whatever is due: evening "tomorrow" forecast, rain recap after a rainy day,
+# Every hour, posts whatever is due: the 7:30 AM forecast Reel, evening "tomorrow" forecast, rain recap after a rainy day,
 # Friday marine forecast, Sunday week in review, and tropical updates when the Gulf is active.
 # Times and on/off switches are in config.json under "extras".
 on:
@@ -11,7 +11,7 @@ on:
       kind:
         description: "Which post (auto = whatever is due now)"
         type: choice
-        options: [auto, evening, rainrecap, marine, weekly, tropical]
+        options: [auto, reel, evening, rainrecap, marine, weekly, tropical]
         default: auto
       post:
         description: "Post to Facebook and send notifications (untick to only make the graphic)"
