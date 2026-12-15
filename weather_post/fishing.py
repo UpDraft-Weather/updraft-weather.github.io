@@ -260,6 +260,15 @@ def _offshore_wind(direction: str) -> bool:
     return direction in ("N", "NNW", "NW", "NNE", "NE", "WNW")
 
 
+def _short_seas(t: str) -> str:
+    """'5–8 ft, at times to 10 ft, subsiding to 3–5 ft this afternoon' -> '5–8 ft (to 10)'."""
+    if not t or t == "—":
+        return "—"
+    first = t.split(",")[0].strip()
+    m = re.search(r"at times to (\d+) ft", t)
+    return f"{first} (to {m.group(1)})" if m else first
+
+
 def tide_range(day_tides: list[dict]) -> float:
     hs = [t["ft"] for t in day_tides]
     return round(max(hs) - min(hs), 1) if len(hs) >= 2 else 0.0
@@ -285,9 +294,9 @@ def score_day(d: dict, water_f: float | None, river_info: list[dict], is_today: 
     bay = (s, why)
 
     # surf: needs light or offshore winds and small seas
-    s = 76 - max(0, d["seas_near"] - 2) * 14 - max(0, hi - 12) * 2.5
+    s = 76 - max(0, d["seas_near"] - 2) * 12 - max(0, hi - 12) * 2.5
     if _onshore(wd) and hi >= 15:
-        s -= 10
+        s -= 6
     if _offshore_wind(wd) and hi <= 15:
         s += 6  # north winds flatten the surf
     s += moon_bonus - rain_pen - (12 if storms else 0)
@@ -330,6 +339,10 @@ def score_day(d: dict, water_f: float | None, river_info: list[dict], is_today: 
 
     out = {}
     for key, (sc, w) in zip(("bay", "surf", "offshore", "rivers"), (bay, surf, off, riv)):
+        if key in ("surf", "offshore") and not d.get("has_marine", True):
+            out[key] = {"score": 0, "fish": 0, "label": "No forecast", "color": "#94A3B8",
+                        "why": "marine forecast not out yet"}
+            continue
         sc = max(5, min(98, round(sc)))
         word, color = label(sc)
         out[key] = {"score": sc, "fish": fish(sc), "label": word, "color": color, "why": ", ".join(w)}
@@ -414,6 +427,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         nt, ot = near.get(d, ""), off.get(d, "")
         sn_txt, sn = marine_seas(nt) if nt else ("—", 2)
         so_txt, so = marine_seas(ot) if ot else (sn_txt, sn)
+        sn_txt, so_txt = _short_seas(sn_txt), _short_seas(so_txt)
         _, kt_off, _ = marine_wind(ot or nt) if (ot or nt) else ("", int(hi * 0.87), 0)
         adv_today = bool(re.search(r"small craft|gale|storm warning|hurricane|tropical storm", (nt + ot), re.I)) or \
             (i == 0 and any(re.search(r"Small Craft|Gale|Storm|Hurricane|Tropical", a["event"]) for a in advisories))
@@ -424,7 +438,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         rise, sett = nws.sun_times(d, spot["lat"], spot["lon"], tz)
         info = {"wind_lo": lo, "wind_hi": hi, "wind_dir": dp.get("windDirection", ""), "rain": rain,
                 "short": dp.get("shortForecast", ""), "seas_near": sn, "seas_near_txt": sn_txt, "seas_off": so,
-                "seas_off_txt": so_txt, "wind_kt_off": kt_off, "adv": adv_today, "tide_range": tide_range(day_tides),
+                "seas_off_txt": so_txt, "wind_kt_off": kt_off, "adv": adv_today, "has_marine": bool(nt.strip()), "tide_range": tide_range(day_tides),
                 "moon": moon}
         ratings = score_day(info, wt, river_info, i == 0)
         out_days.append({
