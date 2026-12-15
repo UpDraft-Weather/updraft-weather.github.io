@@ -736,7 +736,7 @@ def fishing_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple
     lines += [f"⚠️ {a}" for a in _adv_lines(data, now.tzinfo)]
     lines.append("")
     for key, name in fishing.WATERS:
-        lines.append(f"{'🐟' * r[key]['fish']} {name}: {r[key]['label']} ({r[key]['why']})")
+        lines.append(f"{('🐟' * r[key]['fish']) or '➖'} {name}: {r[key]['label']} ({r[key]['why']})")
     tides = ", ".join(f"{t['kind'].lower()} {t['time']}" for t in day["tides"])
     majors = ", ".join(w["label"] for w in day["solunar"]["major"])
     minors = ", ".join(w["label"] for w in day["solunar"]["minor"])
@@ -771,7 +771,7 @@ def fishweekend_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, t
     for d in days[:2]:
         lines.append(f"{d['name'].upper()} ({d['label'].split(' ', 1)[1]}) {d['moon']['emoji']}")
         for key, name in fishing.WATERS:
-            lines.append(f"{'🐟' * d['ratings'][key]['fish']} {name}: {d['ratings'][key]['label']}")
+            lines.append(f"{('🐟' * d['ratings'][key]['fish']) or '➖'} {name}: {d['ratings'][key]['label']}")
         lines.append(f"🌬️ {d['wind']} · 🌊 seas {d['seas_near']}" + (f" · ⏰ best bite {d['best']['label']}" if d.get("best") else ""))
         lines.append("")
     lines += ["The outlook updates daily in the app. Check conditions and TPWD regulations before you go.", "",
