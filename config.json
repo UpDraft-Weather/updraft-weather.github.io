@@ -127,5 +127,9 @@
       "until": "21:00",
       "min_chance": 20
     }
+  },
+  "instagram": {
+    "enabled": true,
+    "username": "UpDraftWeather1"
   }
 }
