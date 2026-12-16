@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-15T19:26:53.561955-06:00",
+ "generated": "2026-12-15T22:56:16.020494-06:00",
  "date": "2026-12-15",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.7,
+ "water_temp_f": 60.6,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 522,
-   "stage_ft": 4.69,
+   "cfs": 517,
+   "stage_ft": 4.68,
    "trend": "steady",
-   "change_pct": -5,
+   "change_pct": -8,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 84,
-   "stage_ft": 3.95,
+   "cfs": 74,
+   "stage_ft": 3.82,
    "trend": "falling",
-   "change_pct": -49,
+   "change_pct": -52,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -39,8 +39,8 @@
    "cond": "Clear",
    "wind": "W 0\u20135 mph",
    "rain": 0,
-   "seas_near": "2\u20133 ft",
-   "seas_off": "3\u20135 ft",
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
    "advisory": false,
    "moon": {
     "name": "Waxing crescent",
@@ -113,18 +113,18 @@
      "why": "W 0\u20135 mph, 1.2 ft tide swing"
     },
     "surf": {
-     "score": 64,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft, W wind"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 30,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 3\u20135 ft offshore"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
      "score": 74,
@@ -586,8 +586,8 @@
    "cond": "Mostly Sunny",
    "wind": "E 5\u201310 mph",
    "rain": 13,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "2\u20133 ft",
+   "seas_off": "3\u20134 ft",
    "advisory": false,
    "moon": {
     "name": "Waxing gibbous",
@@ -660,18 +660,18 @@
      "why": "E 5\u201310 mph, 2.0 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 68,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 2\u20133 ft, E wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 3\u20134 ft offshore"
     },
     "rivers": {
      "score": 78,
