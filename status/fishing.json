@@ -1,10 +1,33 @@
 {
- "generated": "2026-12-16T14:54:11.214635-06:00",
+ "generated": "2026-12-16T19:15:51.334542-06:00",
  "date": "2026-12-16",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
  "water_temp_f": 61.7,
- "rivers": [],
+ "rivers": [
+  {
+   "name": "Brazos River",
+   "place": "near Rosharon",
+   "site": "08116650",
+   "cfs": 469,
+   "stage_ft": 4.56,
+   "trend": "steady",
+   "change_pct": -10,
+   "high_cfs": 12000,
+   "low_cfs": 250
+  },
+  {
+   "name": "San Bernard River",
+   "place": "near Boling",
+   "site": "08117500",
+   "cfs": 44,
+   "stage_ft": 3.36,
+   "trend": "falling",
+   "change_pct": -47,
+   "high_cfs": 2500,
+   "low_cfs": 25
+  }
+ ],
  "advisories": [],
  "days": [
   {
@@ -12,12 +35,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Wed Dec 16",
-   "air_high": 65,
-   "cond": "Sunny",
-   "wind": "S 10\u201315 mph",
+   "air_high": 48,
+   "cond": "Mostly Clear",
+   "wind": "W 5\u201315 mph",
    "rain": 0,
-   "seas_near": "~2 ft",
-   "seas_off": "2\u20133 ft",
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
    "advisory": false,
    "moon": {
     "name": "First quarter",
@@ -80,28 +103,28 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "S 10\u201315 mph, 0.8 ft tide swing"
+     "why": "W 5\u201315 mph, 0.8 ft tide swing"
     },
     "surf": {
-     "score": 62,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas ~2 ft, S wind"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 64,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft offshore"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
-     "score": 66,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "normal flow"
     }
    },
    "top": "rivers"
@@ -215,11 +238,11 @@
      "why": "seas 3\u20135 ft offshore"
     },
     "rivers": {
-     "score": 66,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "normal flow"
     }
    },
    "top": "rivers"
@@ -333,11 +356,11 @@
      "why": "seas ~2 ft offshore"
     },
     "rivers": {
-     "score": 66,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "normal flow"
     }
    },
    "top": "offshore"
@@ -432,18 +455,18 @@
      "why": "seas 2\u20133 ft, NE wind"
     },
     "offshore": {
-     "score": 49,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 2\u20133 ft offshore"
-    },
-    "rivers": {
-     "score": 66,
+     "score": 64,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "seas 2\u20133 ft offshore"
+    },
+    "rivers": {
+     "score": 74,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow"
     }
    },
    "top": "bay"
@@ -545,11 +568,11 @@
      "why": "seas 2\u20133 ft offshore"
     },
     "rivers": {
-     "score": 70,
+     "score": 78,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "normal flow"
     }
    },
    "top": "bay"
@@ -563,8 +586,8 @@
    "cond": "Chance Rain Showers",
    "wind": "SE 10\u201315 mph",
    "rain": 27,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "2\u20133 ft",
+   "seas_off": "~3 ft",
    "advisory": false,
    "moon": {
     "name": "Waxing gibbous",
@@ -637,28 +660,28 @@
      "why": "SE 10\u201315 mph, 2.5 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 54,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 2\u20133 ft, SE wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
-    },
-    "rivers": {
-     "score": 70,
+     "score": 66,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "river data unavailable"
+     "why": "seas ~3 ft offshore"
+    },
+    "rivers": {
+     "score": 78,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow"
     }
    },
-   "top": "bay"
+   "top": "rivers"
   }
  ],
  "waters": [
