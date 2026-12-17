@@ -1,0 +1,351 @@
+/* Updraft website — shared code: header, location search, data helpers, icons. */
+(function () {
+'use strict';
+const UD = window.UD = {};
+
+UD.LOGO = '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#3DDCFF"/><g fill="none" stroke="#0A1430" stroke-linecap="round" stroke-linejoin="round"><path d="M13 31 L24 20 L35 31" stroke-width="5"/><path d="M16 39 L24 31 L32 39" stroke-width="5" opacity=".55"/><path d="M18 14 L24 8 L30 14" stroke-width="4" opacity=".8"/></g></svg>';
+UD.HOME = {lat: 29.1694, lon: -95.4319, name: 'Angleton', region: 'TX', county: 'Brazoria County'};
+UD.TZ_HOME = 'America/Chicago';
+UD.REPO = 'UpDraft-Weather/updraft-weather.github.io';
+UD.RAW = 'https://raw.githubusercontent.com/' + UD.REPO + '/main/';
+UD.UA = {Accept: 'application/geo+json'};
+
+const PAGES = [
+  ['index.html', 'Forecast'], ['radar.html', 'Radar & maps'], ['severe.html', 'Severe'], ['hurricane.html', 'Hurricanes'],
+  ['fishing.html', 'Fishing & marine'], ['discussion.html', 'Discussion'], ['climate.html', 'Climate'], ['report.html', 'Report card'],
+];
+
+/* ---------------------------------------------------------------- small helpers */
+UD.$ = (s, r = document) => r.querySelector(s);
+UD.$$ = (s, r = document) => [...r.querySelectorAll(s)];
+UD.esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+UD.round = v => v == null || isNaN(v) ? null : Math.round(v);
+UD.deg = v => v == null || isNaN(v) ? '—' : Math.round(v) + '°';
+UD.store = {
+  get(k, d) { try { const v = localStorage.getItem('ud_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ud_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+UD.compass = d => d == null ? '' : ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(d / 22.5) % 16];
+UD.time = (d, tz, o = {}) => new Date(d).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', timeZone: tz || UD.tz, ...o});
+UD.hour = (d, tz) => new Date(d).toLocaleTimeString('en-US', {hour: 'numeric', timeZone: tz || UD.tz}).replace(':00', '').replace(' ', '');
+UD.dayName = (d, tz, o = {weekday: 'short'}) => new Date(d).toLocaleDateString('en-US', {timeZone: tz || UD.tz, ...o});
+UD.ymd = (d, tz) => new Date(d).toLocaleDateString('en-CA', {timeZone: tz || UD.tz});
+
+const memo = {};
+/* fetch JSON with a timeout and a short session cache */
+UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
+  const key = 'c_' + url;
+  if (ttl) {
+    if (memo[key] && memo[key].t > Date.now() - ttl * 1000) return memo[key].v;
+    try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && c.t > Date.now() - ttl * 1000) return (memo[key] = c).v; } catch (e) {}
+  }
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(url, {headers, signal: ctl.signal});
+    if (!r.ok) throw new Error(r.status + ' ' + url);
+    const v = await r.json();
+    if (ttl) { memo[key] = {t: Date.now(), v}; try { sessionStorage.setItem(key, JSON.stringify(memo[key])); } catch (e) {} }
+    return v;
+  } finally { clearTimeout(tm); }
+};
+UD.safe = async (p, d = null) => { try { return await p; } catch (e) { console.warn(e); return d; } };
+
+/* ---------------------------------------------------------------- location */
+UD.loc = (() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('lat') && q.get('lon')) {
+    const l = {lat: +q.get('lat'), lon: +q.get('lon'), name: q.get('name') || 'This location', region: q.get('region') || ''};
+    UD.store.set('loc', l); return l;
+  }
+  return UD.store.get('loc', UD.HOME);
+})();
+UD.isHome = l => Math.abs(l.lat - UD.HOME.lat) < .001 && Math.abs(l.lon - UD.HOME.lon) < .001;
+UD.label = l => l.name + (l.region ? ', ' + l.region : '');
+UD.locQuery = l => `lat=${l.lat.toFixed(4)}&lon=${l.lon.toFixed(4)}&name=${encodeURIComponent(l.name)}&region=${encodeURIComponent(l.region || '')}`;
+UD.go = (l, page) => { UD.store.set('loc', l); recent(l); location.href = (page || location.pathname.split('/').pop() || 'index.html') + '?' + UD.locQuery(l); };
+function recent(l) {
+  const r = UD.store.get('recent', []).filter(x => UD.label(x) !== UD.label(l));
+  r.unshift(l); UD.store.set('recent', r.slice(0, 6));
+}
+UD.saved = () => UD.store.get('saved', []);
+UD.toggleSave = l => {
+  let s = UD.saved(); const i = s.findIndex(x => UD.label(x) === UD.label(l));
+  if (i >= 0) s.splice(i, 1); else s.push(l);
+  UD.store.set('saved', s.slice(0, 12)); return i < 0;
+};
+UD.isSaved = l => UD.saved().some(x => UD.label(x) === UD.label(l));
+const ST = {Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY', 'District of Columbia': 'DC', 'Puerto Rico': 'PR'};
+
+UD.geocode = async q => {
+  q = q.trim(); if (!q) return [];
+  if (/^\d{5}$/.test(q)) {
+    const z = await UD.safe(UD.json('https://api.zippopotam.us/us/' + q, {ttl: 86400}));
+    if (z && z.places) return z.places.map(p => ({lat: +p.latitude, lon: +p.longitude, name: p['place name'], region: p['state abbreviation'], sub: 'ZIP ' + q}));
+  }
+  const parts = q.split(',').map(s => s.trim());
+  const j = await UD.json('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(parts[0]), {ttl: 86400});
+  let res = (j.results || []).map(r => ({lat: r.latitude, lon: r.longitude, name: r.name,
+    region: r.country_code === 'US' ? (ST[r.admin1] || r.admin1 || '') : (r.country || ''),
+    sub: [r.admin2, r.admin1, r.country].filter(Boolean).join(' · '), us: r.country_code === 'US', pop: r.population || 0}));
+  if (parts[1]) { const f = parts[1].toLowerCase(); const m = res.filter(r => (r.region + ' ' + r.sub).toLowerCase().includes(f)); if (m.length) res = m; }
+  res.sort((a, b) => (b.us - a.us) || (b.pop - a.pop));
+  return res.slice(0, 8);
+};
+
+/* ---------------------------------------------------------------- header + footer */
+UD.chrome = (active) => {
+  const top = document.createElement('header'); top.className = 'top';
+  top.innerHTML = `<div class="wrap">
+    <a class="brand" href="index.html">${UD.LOGO}<span>Updraft</span></a>
+    <button class="menu-btn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" aria-label="Sections">${PAGES.map(([h, t]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}>${UD.esc(t)}</a>`).join('')}</nav>
+    <div class="search" role="search">
+      <label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span class="sr">Search a location</span><input id="q" type="search" autocomplete="off" placeholder="Search city, ZIP or place" aria-controls="qres"></label>
+      <div class="results" id="qres" hidden></div>
+    </div>
+    <a class="btn app" href="../app/">Get the app</a></div>`;
+  document.body.prepend(top);
+  const mb = UD.$('.menu-btn', top);
+  mb.onclick = () => { const o = top.classList.toggle('open'); mb.setAttribute('aria-expanded', o); };
+  searchBox(UD.$('#q', top), UD.$('#qres', top));
+
+  const f = document.createElement('footer');
+  f.innerHTML = `<div class="wrap"><span style="display:flex;align-items:center;gap:8px;color:#fff;font-weight:800">${UD.LOGO.replace('<svg', '<svg width="22" height="22"')} Updraft</span>
+    <a href="index.html">Forecast</a><a href="radar.html">Radar</a><a href="../app/">iPhone app</a>
+    <a href="https://www.facebook.com/UpDraftWeather1">Facebook</a><a href="../privacy.html">Privacy</a>
+    <span style="margin-left:auto">Data: National Weather Service, NOAA, NHC, USGS, Iowa Environmental Mesonet, Open-Meteo. Not an official warning source — always follow the NWS and local officials.</span></div>`;
+  document.body.append(f);
+};
+
+function searchBox(inp, box) {
+  let t, items = [], act = -1;
+  const show = html => { box.innerHTML = html; box.hidden = !html; };
+  const pick = l => UD.go(l);
+  const render = (list, head) => {
+    items = list; act = -1;
+    show((head ? `<div class="hd">${head}</div>` : '') + list.map((l, i) => `<button data-i="${i}" type="button"><span>📍</span><span>${UD.esc(UD.label(l))}<small>${UD.esc(l.sub || '')}</small></span></button>`).join('')
+      + (head === 'Saved & recent' || !list.length ? `<button data-gps type="button"><span>🎯</span><span>Use my current location</span></button>` : ''));
+  };
+  const idle = () => {
+    const s = UD.saved(), r = UD.store.get('recent', []);
+    const seen = new Set(); const list = [...s.map(x => ({...x, sub: '★ Saved'})), ...r].filter(x => { const k = UD.label(x); if (seen.has(k)) return false; seen.add(k); return true; });
+    render(list.slice(0, 7), 'Saved & recent');
+  };
+  inp.addEventListener('focus', () => { if (!inp.value) idle(); });
+  inp.addEventListener('input', () => {
+    clearTimeout(t); const q = inp.value;
+    if (q.trim().length < 2) { idle(); return; }
+    t = setTimeout(async () => {
+      try { const r = await UD.geocode(q); if (inp.value !== q) return; r.length ? render(r) : show('<div class="hd">No places found</div>'); }
+      catch (e) { show('<div class="hd">Search is unavailable right now</div>'); }
+    }, 220);
+  });
+  inp.addEventListener('keydown', e => {
+    const b = UD.$$('button[data-i]', box);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); act = (act + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b.forEach((x, i) => x.classList.toggle('act', i === act)); }
+    else if (e.key === 'Enter') { e.preventDefault(); const i = act >= 0 ? act : 0; if (items[i]) pick(items[i]); }
+    else if (e.key === 'Escape') { show(''); inp.blur(); }
+  });
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.gps != null) return UD.useGPS(b);
+    pick(items[+b.dataset.i]);
+  });
+  inp.addEventListener('blur', () => setTimeout(() => show(''), 150));
+}
+
+UD.useGPS = btn => {
+  if (!navigator.geolocation) return alert('Location is not available in this browser.');
+  if (btn) btn.innerHTML = '<span>🎯</span><span>Finding you…</span>';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = p.coords.latitude, lon = p.coords.longitude;
+    const pt = await UD.safe(UD.point({lat, lon}));
+    const rl = pt && pt.relativeLocation && pt.relativeLocation.properties;
+    UD.go({lat, lon, name: rl ? rl.city : 'My location', region: rl ? rl.state : ''});
+  }, () => { if (btn) btn.innerHTML = '<span>🎯</span><span>Location permission was declined</span>'; }, {timeout: 12000});
+};
+
+/* ---------------------------------------------------------------- NWS + Open-Meteo */
+UD.point = l => UD.json(`https://api.weather.gov/points/${(+l.lat).toFixed(4)},${(+l.lon).toFixed(4)}`, {ttl: 86400, headers: UD.UA}).then(j => j.properties);
+
+UD.om = l => UD.json('https://api.open-meteo.com/v1/forecast?latitude=' + l.lat + '&longitude=' + l.lon +
+  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility' +
+  '&hourly=temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_direction_10m' +
+  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max,wind_direction_10m_dominant' +
+  '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=8', {ttl: 600});
+
+const WMO = {0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Freezing fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
+  56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow',
+  77: 'Snow grains', 80: 'Showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers', 95: 'Thunderstorms', 96: 'Storms with hail', 99: 'Storms with hail'};
+UD.wmoText = (c, day = true) => (!day && c <= 1) ? (c ? 'Mostly clear' : 'Clear') : (WMO[c] || '—');
+UD.wmoIcon = (c, day = true) => c >= 95 ? 'storm' : c >= 71 && c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 45 ? 'fog' : c === 3 ? 'cloud' : c === 2 || c === 1 ? (day ? 'pcloud' : 'pcloudn') : (day ? 'sun' : 'moon');
+UD.textIcon = (t, day = true) => {
+  t = (t || '').toLowerCase();
+  if (/thunder|t-storm|tstm/.test(t)) return 'storm';
+  if (/snow|sleet|flurr|wintry|ice/.test(t)) return 'snow';
+  if (/rain|shower|drizzle/.test(t)) return 'rain';
+  if (/fog|haze|mist|smoke/.test(t)) return 'fog';
+  if (/partly|mostly sunny|mostly clear|few clouds|scattered clouds/.test(t)) return day ? 'pcloud' : 'pcloudn';
+  if (/cloud|overcast/.test(t)) return 'cloud';
+  if (/wind|breezy|blustery/.test(t)) return 'wind';
+  return day ? 'sun' : 'moon';
+};
+const SUN = '<circle cx="32" cy="32" r="12" fill="#FFC94D"/><g stroke="#FFC94D" stroke-width="3.5" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/></g>';
+const CLOUD = (y = 0, c = '#DCE7F7') => `<path transform="translate(0 ${y})" d="M20 48h26a10 10 0 0 0 0-20 14 14 0 0 0-27-3A11.5 11.5 0 0 0 20 48z" fill="${c}"/>`;
+const MOON = '<path d="M40 10a20 20 0 1 0 14 30A17 17 0 0 1 40 10z" fill="#C9D6FF"/>';
+const ICONS = {
+  sun: SUN, moon: MOON,
+  pcloud: '<g transform="translate(-6 -8) scale(.8)">' + SUN + '</g>' + CLOUD(4),
+  pcloudn: '<g transform="translate(-4 -6) scale(.75)">' + MOON + '</g>' + CLOUD(4),
+  cloud: '<path d="M14 36h20a8 8 0 0 0 0-16 11 11 0 0 0-21-2A9 9 0 0 0 14 36z" fill="#8FA3C7"/>' + CLOUD(4),
+  rain: CLOUD(-6, '#B8C6E0') + '<g stroke="#3DDCFF" stroke-width="3.5" stroke-linecap="round"><path d="M24 48l-3 8M34 48l-3 8M44 48l-3 8"/></g>',
+  storm: CLOUD(-6, '#9AA9C7') + '<path d="M33 40l-8 12h7l-4 10 11-14h-7l4-8z" fill="#FFC94D"/>',
+  snow: CLOUD(-6, '#DCE7F7') + '<g fill="#fff"><circle cx="24" cy="52" r="2.6"/><circle cx="34" cy="56" r="2.6"/><circle cx="44" cy="52" r="2.6"/></g>',
+  fog: CLOUD(-8, '#B8C6E0') + '<g stroke="#B8C6E0" stroke-width="3.5" stroke-linecap="round"><path d="M12 48h40M18 56h30"/></g>',
+  wind: '<g fill="none" stroke="#DCE7F7" stroke-width="4" stroke-linecap="round"><path d="M8 26h30a7 7 0 1 0-7-7M8 36h40a7 7 0 1 1-7 7M8 46h22"/></g>',
+};
+UD.icon = k => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[k] || ICONS.cloud}</svg>`;
+
+const mph = (v, unit) => v == null ? null : unit && unit.includes('km_h') ? v / 1.609 : unit && unit.includes('m_s') ? v * 2.237 : v;
+const cToF = (v, unit) => v == null ? null : unit && unit.includes('degC') ? v * 9 / 5 + 32 : v;
+
+/* One forecast model for any location: NWS text forecast in the US, Open-Meteo everywhere as backup and for "current". */
+UD.forecast = async (l) => {
+  const [pt, om] = await Promise.all([UD.safe(UD.point(l)), UD.safe(UD.om(l))]);
+  const tz = (pt && pt.timeZone) || (om && om.timezone) || UD.TZ_HOME;
+  UD.tz = tz;
+  const out = {loc: l, tz, point: pt, om, office: pt && pt.gridId, county: null, current: null, hourly: [], daily: [], source: pt ? 'National Weather Service' : 'Open-Meteo'};
+  const jobs = [];
+  if (pt) {
+    jobs.push(UD.safe(UD.json(pt.forecast, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsDaily = j.properties.periods; }));
+    jobs.push(UD.safe(UD.json(pt.forecastHourly, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsHourly = j.properties.periods; }));
+    jobs.push(UD.safe(UD.json(pt.observationStations + '?limit=3', {ttl: 86400, headers: UD.UA})).then(async j => {
+      for (const st of (j && j.features || []).slice(0, 2)) {
+        const o = await UD.safe(UD.json(st.id + '/observations/latest', {ttl: 300, headers: UD.UA}));
+        const p = o && o.properties;
+        if (p && p.temperature && p.temperature.value != null && Date.now() - new Date(p.timestamp) < 2 * 3600e3) {
+          out.obs = {...p, stationName: st.properties.name, stationId: st.properties.stationIdentifier}; break;
+        }
+      }
+    }));
+    if (pt.county) jobs.push(UD.safe(UD.json(pt.county, {ttl: 86400, headers: UD.UA})).then(j => { if (j) out.county = j.properties.name + ' County'; }));
+  }
+  await Promise.all(jobs);
+
+  /* current */
+  const c = om && om.current, o = out.obs;
+  if (o) {
+    const tu = o.temperature.unitCode;
+    out.current = {
+      temp: cToF(o.temperature.value, tu), feels: cToF((o.heatIndex && o.heatIndex.value) ?? (o.windChill && o.windChill.value) ?? o.temperature.value, tu),
+      cond: o.textDescription || (c && UD.wmoText(c.weather_code, c.is_day)),
+      humidity: o.relativeHumidity && o.relativeHumidity.value, dew: cToF(o.dewpoint && o.dewpoint.value, o.dewpoint && o.dewpoint.unitCode),
+      wind: mph(o.windSpeed && o.windSpeed.value, o.windSpeed && o.windSpeed.unitCode), dir: o.windDirection && o.windDirection.value,
+      gust: mph(o.windGust && o.windGust.value, o.windGust && o.windGust.unitCode),
+      pressure: o.barometricPressure && o.barometricPressure.value ? o.barometricPressure.value / 3386.39 : (c ? c.pressure_msl / 33.8639 : null),
+      vis: o.visibility && o.visibility.value != null ? o.visibility.value / 1609 : null,
+      time: o.timestamp, where: `${o.stationName}`, isDay: c ? !!c.is_day : true,
+    };
+    if (!out.current.cond && c) out.current.cond = UD.wmoText(c.weather_code, c.is_day);
+    if (out.current.wind == null && c) out.current.wind = c.wind_speed_10m;
+    out.current.icon = o.textDescription ? UD.textIcon(o.textDescription, out.current.isDay) : UD.wmoIcon(c ? c.weather_code : 3, out.current.isDay);
+  } else if (c) {
+    out.current = {temp: c.temperature_2m, feels: c.apparent_temperature, cond: UD.wmoText(c.weather_code, c.is_day), humidity: c.relative_humidity_2m,
+      dew: c.dew_point_2m, wind: c.wind_speed_10m, dir: c.wind_direction_10m, gust: c.wind_gusts_10m, pressure: c.pressure_msl / 33.8639,
+      vis: c.visibility != null ? c.visibility / 1609 : null, time: c.time ? new Date().toISOString() : null, where: 'model analysis', isDay: !!c.is_day,
+      icon: UD.wmoIcon(c.weather_code, c.is_day)};
+  }
+
+  /* hourly (next 24) */
+  if (out.nwsHourly) {
+    out.hourly = out.nwsHourly.slice(0, 24).map(h => ({t: h.startTime, temp: h.temperature, pop: h.probabilityOfPrecipitation ? h.probabilityOfPrecipitation.value : null,
+      cond: h.shortForecast, icon: UD.textIcon(h.shortForecast, h.isDaytime), wind: h.windSpeed, dir: h.windDirection}));
+  } else if (om) {
+    const H = om.hourly, now = Date.now(); let k = H.time.findIndex(t => new Date(t + 'Z').getTime() - om.utc_offset_seconds * 1000 >= now - 3600e3);
+    if (k < 0) k = 0;
+    for (let i = k; i < k + 24 && i < H.time.length; i++) {
+      const t = new Date(new Date(H.time[i] + 'Z').getTime() - om.utc_offset_seconds * 1000).toISOString();
+      out.hourly.push({t, temp: H.temperature_2m[i], pop: H.precipitation_probability[i], cond: UD.wmoText(H.weather_code[i], H.is_day[i]),
+        icon: UD.wmoIcon(H.weather_code[i], H.is_day[i]), wind: Math.round(H.wind_speed_10m[i]) + ' mph', dir: UD.compass(H.wind_direction_10m[i])});
+    }
+  }
+
+  /* daily (7) */
+  if (out.nwsDaily && out.nwsDaily.length) {
+    const P = out.nwsDaily; let i = 0;
+    if (!P[0].isDaytime) { // tonight first
+      out.daily.push({date: P[0].startTime, name: P[0].name, hi: null, lo: P[0].temperature, pop: P[0].probabilityOfPrecipitation && P[0].probabilityOfPrecipitation.value,
+        cond: P[0].shortForecast, icon: UD.textIcon(P[0].shortForecast, false), detail: P[0].detailedForecast, night: P[0].detailedForecast, wind: P[0].windSpeed + ' ' + P[0].windDirection});
+      i = 1;
+    }
+    for (; i < P.length && out.daily.length < 7; i += 2) {
+      const d = P[i], n = P[i + 1];
+      const pops = [d, n].filter(Boolean).map(x => x.probabilityOfPrecipitation && x.probabilityOfPrecipitation.value || 0);
+      out.daily.push({date: d.startTime, name: d.name, hi: d.temperature, lo: n ? n.temperature : null, pop: Math.max(...pops),
+        cond: d.shortForecast, icon: UD.textIcon(d.shortForecast, true), detail: d.detailedForecast, night: n && n.detailedForecast, nightName: n && n.name,
+        wind: d.windSpeed + ' ' + d.windDirection});
+    }
+  } else if (om) {
+    const D = om.daily;
+    for (let i = 0; i < 7; i++) out.daily.push({date: D.time[i] + 'T12:00:00', name: i ? UD.dayName(D.time[i] + 'T12:00:00Z', 'UTC', {weekday: 'long'}) : 'Today',
+      hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], pop: D.precipitation_probability_max[i], cond: UD.wmoText(D.weather_code[i]), icon: UD.wmoIcon(D.weather_code[i]),
+      detail: `${UD.wmoText(D.weather_code[i])}. High ${Math.round(D.temperature_2m_max[i])}°, low ${Math.round(D.temperature_2m_min[i])}°. Wind ${UD.compass(D.wind_direction_10m_dominant[i])} up to ${Math.round(D.wind_speed_10m_max[i])} mph. Rain chance ${D.precipitation_probability_max[i] ?? 0}%.`});
+  }
+  if (om) { out.sunrise = om.daily.sunrise[0]; out.sunset = om.daily.sunset[0]; out.uv = om.daily.uv_index_max[0]; out.utcOffset = om.utc_offset_seconds; }
+  return out;
+};
+/* Open-Meteo gives local wall-clock strings; turn one into a real instant. */
+UD.omTime = (s, off) => new Date(new Date(s + 'Z').getTime() - off * 1000);
+
+/* ---------------------------------------------------------------- alerts */
+UD.ALERT_COLORS = [
+  [/tornado warning/i, '#F43F5E'], [/tornado watch/i, '#FB7185'], [/severe thunderstorm warning/i, '#FF8A3D'], [/severe thunderstorm watch/i, '#FDBA74'],
+  [/flash flood warning/i, '#22C55E'], [/flood warning/i, '#4ADE80'], [/flood watch|flood advisory/i, '#86EFAC'], [/hurricane warning/i, '#E11D48'],
+  [/hurricane watch|storm surge/i, '#F472B6'], [/tropical storm warning/i, '#A855F7'], [/tropical storm watch/i, '#C084FC'], [/heat/i, '#F97316'],
+  [/freeze|frost|cold|wind chill|winter|ice/i, '#60A5FA'], [/wind/i, '#FACC15'], [/rip current|beach|coastal|marine|small craft|gale/i, '#38BDF8'],
+  [/fog/i, '#94A3B8'], [/special weather|statement/i, '#3DDCFF']];
+UD.alertColor = ev => (UD.ALERT_COLORS.find(([r]) => r.test(ev)) || [0, '#FFC94D'])[1];
+UD.alertLevel = ev => /warning|emergency/i.test(ev) ? (/tornado|extreme|hurricane|flash flood|emergency/i.test(ev) ? 'danger' : 'warn') : 'warn';
+UD.alerts = async l => {
+  const j = await UD.json(`https://api.weather.gov/alerts/active?point=${(+l.lat).toFixed(4)},${(+l.lon).toFixed(4)}`, {ttl: 120, headers: UD.UA});
+  const order = {Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4};
+  return (j.features || []).map(f => f.properties).filter(p => p.status === 'Actual')
+    .sort((a, b) => (order[a.severity] ?? 5) - (order[b.severity] ?? 5));
+};
+UD.strip = async (l, el) => {
+  el.innerHTML = `<div class="wrap"><span class="st"><span class="dot"></span>Checking alerts for ${UD.esc(UD.label(l))}…</span></div>`;
+  const a = await UD.safe(UD.alerts(l));
+  const when = UD.time(Date.now(), undefined);
+  if (a == null) { el.querySelector('.st').innerHTML = '<span class="dot"></span>Alerts are unavailable right now'; return a; }
+  if (!a.length) {
+    el.className = 'strip';
+    el.innerHTML = `<div class="wrap"><span class="st"><span class="dot"></span>No active alerts for ${UD.esc(UD.label(l))}</span><span class="muted">Checked ${when}</span><a class="more" href="severe.html">Severe weather hub →</a></div>`;
+  } else {
+    const lvl = a.some(x => UD.alertLevel(x.event) === 'danger') ? 'danger' : 'warn';
+    el.className = 'strip ' + lvl;
+    el.innerHTML = `<div class="wrap"><span class="st"><span class="dot"></span>${UD.esc(a[0].event)}${a.length > 1 ? ` + ${a.length - 1} more` : ''}</span><span class="muted">until ${UD.esc(UD.dayName(a[0].ends || a[0].expires, undefined, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</span><a class="more" href="severe.html">See ${a.length > 1 ? 'all alerts' : 'details'} →</a></div>`;
+  }
+  return a;
+};
+
+/* ---------------------------------------------------------------- maps */
+UD.BASE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+UD.BASE_LABELS = 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png';
+UD.ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a> · Radar: <a href="https://mesonet.agron.iastate.edu/">IEM</a>/NWS';
+UD.IEM = layer => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
+UD.radarFrames = () => { const f = []; for (let m = 50; m >= 0; m -= 5) f.push(m); return f; }; // minutes ago
+UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '');
+
+/* ---------------------------------------------------------------- page boot */
+UD.boot = (active, fn) => {
+  UD.chrome(active);
+  document.title = document.title || 'Updraft';
+  const run = () => fn(UD.loc);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+};
+UD.fishing = () => UD.json(UD.RAW + 'status/fishing.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300});
+UD.today = () => UD.json('../today.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300});
+UD.fishSvg = c => `<svg viewBox="0 0 40 24" width="26" height="16" style="fill:${c}" aria-hidden="true"><path d="M2 12c6-8 16-10 25-6l9-5-3 11 3 11-9-5C18 22 8 20 2 12z"/><circle cx="10" cy="10.5" r="1.8" fill="#0A1430"/></svg>`;
+})();

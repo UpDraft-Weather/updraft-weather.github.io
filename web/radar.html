@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live radar &amp; maps — Updraft</title>
+<meta name="description" content="Live animated radar, warnings, rain totals, satellite and temperatures.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body>footer{display:none}
+.rw{flex:1;display:grid;grid-template-columns:320px 1fr;min-height:0}
+.side{border-right:1px solid var(--line);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:18px;background:rgba(7,13,34,.6)}
+.lay{display:flex;flex-direction:column;gap:6px}
+.lay button{display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lay button .sw{width:34px;height:34px;border-radius:9px;flex:0 0 34px;display:grid;place-items:center;font-size:17px}
+.lay button b{display:block;font-size:14px}.lay button small{color:var(--dim);font-size:12px}
+.lay button.on{border-color:var(--cyan);background:rgba(61,220,255,.12)}
+.mapbox{position:relative;min-height:0}
+#map{position:absolute;inset:0}
+.ctl{position:absolute;z-index:600;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(7,13,34,.86);backdrop-filter:blur(10px);
+  border:1px solid var(--line2);border-radius:16px;padding:10px 14px;max-width:760px;margin:0 auto}
+.ctl .play{width:44px;height:44px;border-radius:12px;border:0;background:var(--cyan);color:var(--ink);font-size:16px;font-weight:900;flex:0 0 44px}
+.ctl input{flex:1;accent-color:#3DDCFF;min-width:60px}
+.ctl .tm{font-weight:800;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.legend{position:absolute;z-index:600;right:16px;top:16px;background:rgba(7,13,34,.86);border:1px solid var(--line2);border-radius:14px;padding:10px 12px;font-size:12px;min-width:200px}
+.legend .g{height:10px;border-radius:5px;margin:6px 0 4px}
+.legend .r{display:flex;justify-content:space-between;color:var(--muted)}
+.al{display:flex;flex-direction:column;gap:8px}
+.al a{display:block;border-left:4px solid var(--c);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 11px;color:#fff;font-size:13px}
+.al a b{display:block;font-size:14px}
+.op{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}.op input{flex:1;accent-color:#3DDCFF}
+.tempm{background:rgba(7,13,34,.85);border:1px solid rgba(255,255,255,.25);border-radius:8px;color:#fff;font-weight:800;font-size:12px;padding:2px 5px;white-space:nowrap;text-align:center}
+@media (max-width:900px){
+  body{height:auto;overflow:auto}
+  .rw{grid-template-columns:1fr;grid-template-rows:70vh auto}
+  .mapbox{order:1;height:70vh}.side{order:2;border-right:0}
+  .legend{left:10px;right:auto;top:10px;min-width:160px}
+  .ctl{left:10px;right:10px;bottom:10px}
+}
+</style>
+</head>
+<body>
+<div class="rw">
+  <aside class="side">
+    <div><span class="kicker">Map layers</span><h1 style="font-size:22px;margin-top:4px" id="ttl">Radar &amp; maps</h1><p class="muted" style="margin:6px 0 0;font-size:14px" id="lexp"></p></div>
+    <div class="lay" id="layers"></div>
+    <label class="op">Opacity <input type="range" id="op" min="20" max="100" value="80" aria-label="Layer opacity"></label>
+    <div><div class="card-h" style="margin-bottom:8px"><h3>Active alerts nearby</h3><a href="severe.html">All →</a></div><div class="al" id="al"><span class="dim" style="font-size:13px">Loading…</span></div></div>
+  </aside>
+  <div class="mapbox">
+    <div id="map" role="application" aria-label="Weather map"></div>
+    <div class="legend" id="legend"></div>
+    <div class="ctl" id="ctl"><button class="play" id="play" aria-label="Play animation">▶</button><input type="range" id="tl" min="0" max="10" value="10" aria-label="Time"><span class="tm" id="tm">—</span></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('radar.html', async LOC => {
+  const $ = UD.$, esc = UD.esc, Lf = window.L;
+  const map = Lf.map('map', {zoomControl: true, preferCanvas: true}).setView([LOC.lat, LOC.lon], 8);
+  Lf.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 13}).addTo(map);
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
+  Lf.tileLayer(UD.BASE_LABELS, {subdomains: 'abcd', pane: 'labels', maxZoom: 13}).addTo(map);
+  Lf.circleMarker([LOC.lat, LOC.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1, pane: 'labels'}).addTo(map).bindTooltip(UD.label(LOC));
+  let opacity = .8;
+
+  const LAYERS = {
+    radar: {name: 'Radar', sub: 'Last 50 minutes, animated', sw: '#3DDCFF', em: '📡', exp: 'Rain and storms right now. Greens are light rain, yellows and reds are heavy rain or storms. Press play to see where it is moving.',
+      legend: ['Light', 'linear-gradient(90deg,#04e9e7,#019ff4,#0300f4,#02fd02,#01c501,#008e00,#fdf802,#e5bc00,#fd9500,#fd0000,#d40000,#bc0000,#f800fd)', 'Extreme']},
+    rain: {name: 'Rain totals', sub: 'Past 24 hours (MRMS)', sw: '#22C55E', em: '💧', exp: 'How much rain fell over the last day, estimated from radar and rain gauges.',
+      legend: ['0.01"', 'linear-gradient(90deg,#99ff99,#00cc00,#006600,#ffff00,#ff9900,#ff0000,#cc00cc)', '10"+'], opts: [['24 hr', 'q2-p24h-900913'], ['48 hr', 'q2-p48h-900913'], ['72 hr', 'q2-p72h-900913'], ['1 hr', 'q2-n1p-900913']]},
+    sat: {name: 'Satellite', sub: 'GOES-East infrared', sw: '#94A3B8', em: '🛰️', exp: 'Cloud tops seen from space. Brighter and colder clouds are taller — the tallest are often thunderstorms.',
+      legend: ['Warm', 'linear-gradient(90deg,#111,#666,#ccc,#fff,#4bf,#f80,#f00)', 'Cold tops']},
+    warn: {name: 'Warnings', sub: 'NWS watches & warnings', sw: '#F43F5E', em: '⚠️', exp: 'Every active watch, warning and advisory with a drawn area. Tap a shape for details.', legend: null},
+    temp: {name: 'Temperature', sub: 'Right now, across the region', sw: '#FF8A3D', em: '🌡️', exp: 'Current temperatures around the map view. Move or zoom the map and they refresh.', legend: null},
+  };
+  const on = new Set(['radar', 'warn']);
+  let rainLayer = 'q2-p24h-900913';
+
+  /* radar frames */
+  const frames = UD.radarFrames().map(m => ({m, layer: Lf.tileLayer(UD.IEM(UD.radarLayer(m)), {opacity: 0, maxNativeZoom: 10, maxZoom: 13, zIndex: 300})}));
+  let idx = frames.length - 1, timer = null;
+  const stamp = m => { const d = new Date(Date.now() - m * 60e3); d.setMinutes(Math.floor(d.getMinutes() / 5) * 5); return UD.time(d, UD.TZ_HOME); };
+  function show(i) { idx = i; frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === i ? opacity : 0)); $('#tl').value = i; $('#tm').textContent = (frames[i].m ? frames[i].m + ' min ago' : 'Now') ; $('#tm').title = stamp(frames[i].m); }
+  frames.forEach(f => f.layer.addTo(map));
+  $('#tl').max = frames.length - 1;
+  $('#tl').oninput = e => { stop(); show(+e.target.value); };
+  function play() { $('#play').textContent = '❚❚'; $('#play').setAttribute('aria-label', 'Pause'); timer = setInterval(() => show((idx + 1) % frames.length), idx === frames.length - 1 ? 700 : 500); }
+  function stop() { clearInterval(timer); timer = null; $('#play').textContent = '▶'; $('#play').setAttribute('aria-label', 'Play animation'); }
+  $('#play').onclick = () => timer ? stop() : play();
+  show(idx);
+  setInterval(() => frames.forEach(f => f.layer.redraw()), 5 * 60e3);
+
+  /* other layers */
+  const rainTL = Lf.tileLayer(UD.IEM(rainLayer), {opacity, maxNativeZoom: 10, maxZoom: 13, zIndex: 290});
+  const satTL = Lf.tileLayer(UD.IEM('goes-east-ir-4km-900913'), {opacity, maxNativeZoom: 9, maxZoom: 13, zIndex: 280});
+  const warnG = Lf.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .18}),
+    onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 180)}<br><span style="opacity:.7">Until ${esc(new Date(f.properties.ends || f.properties.expires).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: UD.TZ_HOME}))}</span>`)});
+  const tempG = Lf.layerGroup();
+  async function loadWarn() {
+    const j = await UD.safe(UD.json('https://api.weather.gov/alerts/active?status=actual&message_type=alert,update', {headers: UD.UA, ttl: 120, timeout: 25000}));
+    if (!j) return; warnG.clearLayers(); warnG.addData({type: 'FeatureCollection', features: j.features.filter(f => f.geometry)});
+  }
+  let tempBusy = false;
+  async function loadTemps() {
+    if (!on.has('temp') || tempBusy) return; tempBusy = true;
+    const b = map.getBounds(), n = 6, lats = [], lons = [];
+    for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { lats.push((b.getSouth() + (i + .5) * (b.getNorth() - b.getSouth()) / n).toFixed(3)); lons.push((b.getWest() + (k + .5) * (b.getEast() - b.getWest()) / n).toFixed(3)); }
+    const j = await UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m&temperature_unit=fahrenheit`, {ttl: 600}));
+    tempBusy = false; if (!j) return;
+    tempG.clearLayers();
+    (Array.isArray(j) ? j : [j]).forEach((p, i) => {
+      const t = p.current && p.current.temperature_2m; if (t == null) return;
+      const hue = Math.max(0, Math.min(240, 240 - (t - 20) * 3.4));
+      tempG.addLayer(Lf.marker([+lats[i], +lons[i]], {icon: Lf.divIcon({className: '', html: `<div class="tempm" style="border-color:hsl(${hue} 90% 60%)">${Math.round(t)}°</div>`, iconSize: [40, 20], iconAnchor: [20, 10]})}));
+    });
+  }
+  map.on('moveend', () => { clearTimeout(map._t); map._t = setTimeout(loadTemps, 400); });
+
+  function apply() {
+    frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === idx ? opacity : 0));
+    $('#ctl').style.display = on.has('radar') ? '' : 'none'; if (!on.has('radar')) stop();
+    [[rainTL, 'rain'], [satTL, 'sat'], [warnG, 'warn'], [tempG, 'temp']].forEach(([l, k]) => { if (on.has(k)) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+    rainTL.setOpacity(opacity); satTL.setOpacity(opacity);
+    if (on.has('warn') && !warnG.getLayers().length) loadWarn();
+    if (on.has('temp')) loadTemps();
+    const last = [...on].reverse().find(k => LAYERS[k]) || 'radar', L0 = LAYERS[last];
+    $('#lexp').textContent = L0.exp;
+    const lg = [...on].map(k => LAYERS[k]).filter(x => x.legend);
+    $('#legend').innerHTML = lg.map(x => `<b>${x.name}</b><div class="g" style="background:${x.legend[1]}"></div><div class="r"><span>${x.legend[0]}</span><span>${x.legend[2]}</span></div>`).join('<div style="height:8px"></div>')
+      + (on.has('rain') ? `<div class="tabs" style="margin-top:8px">${LAYERS.rain.opts.map(([t, v]) => `<button data-r="${v}" class="${v === rainLayer ? 'on' : ''}" style="padding:4px 8px;font-size:12px">${t}</button>`).join('')}</div>` : '');
+    $('#legend').hidden = !$('#legend').innerHTML;
+    UD.$$('#legend [data-r]').forEach(b => b.onclick = () => { rainLayer = b.dataset.r; rainTL.setUrl(UD.IEM(rainLayer)); apply(); });
+    $('#layers').innerHTML = Object.entries(LAYERS).map(([k, x]) => `<button data-k="${k}" class="${on.has(k) ? 'on' : ''}" aria-pressed="${on.has(k)}"><span class="sw" style="background:${x.sw}26;border:1px solid ${x.sw}66">${x.em}</span><span><b>${x.name}</b><small>${x.sub}</small></span></button>`).join('');
+    UD.$$('#layers button').forEach(b => b.onclick = () => { const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); if (k === 'rain' && on.has('rain')) on.delete('sat'); if (k === 'sat' && on.has('sat')) on.delete('rain'); apply(); });
+  }
+  $('#op').oninput = e => { opacity = e.target.value / 100; apply(); };
+  apply();
+  if (new URLSearchParams(location.search).get('play') !== '0') setTimeout(play, 1500);
+
+  /* nearby alerts list */
+  const a = await UD.safe(UD.alerts(LOC));
+  $('#al').innerHTML = a == null ? '<span class="dim" style="font-size:13px">Alerts are unavailable right now.</span>' : a.length
+    ? a.map(x => `<a href="severe.html" style="--c:${UD.alertColor(x.event)}"><b>${esc(x.event)}</b>until ${esc(UD.dayName(x.ends || x.expires, UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</a>`).join('')
+    : `<span class="dim" style="font-size:13px">None for ${esc(UD.label(LOC))}. ✔</span>`;
+});
+</script>
+</body>
+</html>

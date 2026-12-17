@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updraft Weather — Forecast, radar &amp; alerts</title>
+<meta name="description" content="Live forecast, radar, severe weather, hurricanes and fishing outlook for Brazoria County and anywhere you search.">
+<meta name="theme-color" content="#070D22">
+<meta property="og:title" content="Updraft Weather">
+<meta property="og:description" content="Live forecast, radar, alerts, hurricanes and fishing.">
+<meta property="og:image" content="../today.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.hero-alerts{display:flex;flex-direction:column;gap:10px}
+.dtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.post img{width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
+.chart{width:100%;height:120px;display:block}
+.today-txt{font-size:15px;color:rgba(255,255,255,.86)}
+.loc-chips{display:flex;gap:8px;flex-wrap:wrap}
+.loc-chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff}
+.loc-chips a.on{background:rgba(61,220,255,.16);border-color:rgba(61,220,255,.5)}
+@media (max-width:900px){.dtl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+
+<div class="loc-chips" id="chips" aria-label="Your places"></div>
+
+<section class="hero">
+  <div class="now" id="now">
+    <div class="now-top">
+      <div><h1 id="place">—</h1><div class="muted" id="obs" style="font-size:14px;margin-top:4px">Loading the latest conditions…</div></div>
+      <button class="btn ghost sm" id="save" type="button">☆ Save</button>
+    </div>
+    <div class="now-main"><div class="ic" id="nic"></div>
+      <div><div class="temp skeleton" id="ntemp">00°</div><div class="cond" id="ncond"></div><div class="muted" id="nhl" style="font-size:15px"></div></div></div>
+    <div class="stats" id="nstats"></div>
+    <div class="sun" id="nsun"></div>
+  </div>
+  <div class="mini-map"><div class="map" id="map"></div>
+    <div class="map-tag"><span class="pill">● Live radar</span><span class="pill" id="rtime"></span></div>
+    <a class="btn map-go" href="radar.html">Open full radar</a></div>
+</section>
+
+<section class="card">
+  <div class="card-h"><h2>Next 24 hours</h2><span class="dim" id="hsrc" style="font-size:13px"></span></div>
+  <svg class="chart" id="hchart" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="hours" id="hours"></div>
+</section>
+
+<section class="two">
+  <div class="card">
+    <div class="card-h"><h2>7-day forecast</h2><span class="dim" style="font-size:13px">Tap a day for details</span></div>
+    <div class="days" id="days"></div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="card-h"><h2>Today in detail</h2></div><p class="today-txt" id="tdet" style="margin:0"></p>
+      <div class="dtl" id="tmore" style="margin-top:14px"></div></div>
+    <div class="card post" id="post" hidden><div class="card-h"><h2>This morning's graphic</h2><a href="https://www.facebook.com/UpDraftWeather1">On Facebook →</a></div>
+      <img id="postimg" alt="Updraft daily forecast graphic for Brazoria County" loading="lazy"></div>
+  </div>
+</section>
+
+<section>
+  <div class="card-h"><h2>More from Updraft</h2></div>
+  <div class="tiles" id="tiles">
+    <a class="tile" href="discussion.html"><span class="kicker">Forecast discussion</span><span class="big" id="t-disc">Read the reasoning</span><span class="s" id="t-disc-s">What forecasters are thinking, in plain English.</span><span class="go">Read →</span></a>
+    <a class="tile" href="fishing.html"><span class="kicker">Fishing today</span><span class="big" id="t-fish">—</span><span class="s" id="t-fish-s">Bay, surf, offshore and river outlook.</span><span class="go">Fishing &amp; marine →</span></a>
+    <a class="tile" href="report.html"><span class="kicker">Report card</span><span class="big" id="t-rep">How we did</span><span class="s" id="t-rep-s">Every forecast checked against what happened.</span><span class="go">See grades →</span></a>
+    <a class="tile" href="hurricane.html"><span class="kicker">Tropics</span><span class="big" id="t-trop">—</span><span class="s" id="t-trop-s">Atlantic and Gulf from the NHC.</span><span class="go">Hurricane center →</span></a>
+  </div>
+</section>
+
+</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('index.html', async L => {
+  const $ = UD.$, esc = UD.esc;
+  document.title = `${UD.label(L)} weather — Updraft`;
+  $('#place').textContent = UD.label(L);
+
+  /* place chips */
+  const chips = [UD.HOME, ...UD.saved()].filter((x, i, a) => a.findIndex(y => UD.label(y) === UD.label(x)) === i);
+  if (chips.length > 1 || !UD.isHome(L)) $('#chips').innerHTML = chips.map(c => `<a href="index.html?${UD.locQuery(c)}" class="${UD.label(c) === UD.label(L) ? 'on' : ''}">${esc(c.name)}</a>`).join('') + `<a href="#" id="gps">🎯 Near me</a>`;
+  const g = $('#gps'); if (g) g.onclick = e => { e.preventDefault(); UD.useGPS(); };
+  const saveBtn = $('#save');
+  const paintSave = () => saveBtn.textContent = UD.isSaved(L) || UD.isHome(L) ? '★ Saved' : '☆ Save';
+  paintSave(); saveBtn.onclick = () => { if (!UD.isHome(L)) { UD.toggleSave(L); paintSave(); } };
+
+  UD.strip(L, $('#strip'));
+
+  /* radar preview */
+  const map = L_map();
+  function L_map() {
+    const m = window.L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer:coarse)').matches})
+      .setView([L.lat, L.lon], 8);
+    window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 12}).addTo(m);
+    window.L.tileLayer(UD.IEM(UD.radarLayer(0)), {opacity: .75, maxNativeZoom: 10}).addTo(m);
+    window.L.tileLayer(UD.BASE_LABELS, {subdomains: 'abcd', pane: 'markerPane'}).addTo(m);
+    window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
+    $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);
+    return m;
+  }
+
+  const F = await UD.forecast(L);
+  const tz = F.tz, c = F.current;
+  if (F.county && !L.region) {}
+  const sub = [F.county, c && c.time ? `observed ${UD.time(c.time, tz)}${c.where === 'model analysis' ? ' (model analysis)' : ' at ' + c.where}` : ''].filter(Boolean).join(' · ');
+  $('#obs').textContent = sub || F.source;
+  if (c) {
+    $('#nic').innerHTML = UD.icon(c.icon);
+    $('#ntemp').textContent = UD.deg(c.temp); $('#ntemp').classList.remove('skeleton');
+    $('#ncond').textContent = c.cond || '';
+    const d0 = F.daily[0];
+    $('#nhl').textContent = d0 ? [d0.hi != null ? 'High ' + UD.deg(d0.hi) : null, d0.lo != null ? 'Low ' + UD.deg(d0.lo) : null, c.feels != null && Math.abs(c.feels - c.temp) >= 2 ? 'Feels like ' + UD.deg(c.feels) : null].filter(Boolean).join(' · ') : '';
+    const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    $('#nstats').innerHTML = st('Wind', c.wind != null ? `${UD.compass(c.dir)} ${Math.round(c.wind)} mph${c.gust ? `<span class="dim" style="font-weight:600;font-size:13px"> g${Math.round(c.gust)}</span>` : ''}` : 'Calm')
+      + st('Humidity', c.humidity != null ? Math.round(c.humidity) + '%' : '—') + st('Dew point', UD.deg(c.dew)) + st('Pressure', c.pressure ? c.pressure.toFixed(2) + ' in' : '—');
+  } else { $('#ntemp').textContent = '—'; $('#ntemp').classList.remove('skeleton'); $('#obs').textContent = 'Current conditions are unavailable right now.'; }
+  if (F.sunrise) $('#nsun').innerHTML = `<span>Sunrise <b>${UD.time(UD.omTime(F.sunrise, F.utcOffset), tz)}</b></span><span>Sunset <b>${UD.time(UD.omTime(F.sunset, F.utcOffset), tz)}</b></span>` + (F.uv != null ? `<span>UV index <b>${Math.round(F.uv)}</b></span>` : '') + (c && c.vis != null ? `<span>Visibility <b>${Math.min(10, Math.round(c.vis))} mi</b></span>` : '');
+
+  /* hourly + chart */
+  const H = F.hourly;
+  $('#hsrc').textContent = 'Source: ' + F.source;
+  $('#hours').innerHTML = H.map((h, i) => `<div class="hr"><div class="t">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon)}<div class="v">${UD.deg(h.temp)}</div><div class="p">${h.pop >= 10 ? '💧' + h.pop + '%' : ''}</div></div>`).join('');
+  if (H.length > 2) {
+    const W = H.length * 80, Hh = 120, ts = H.map(h => h.temp), mn = Math.min(...ts) - 2, mx = Math.max(...ts) + 2;
+    const x = i => i * 80 + 37, y = v => 18 + (1 - (v - mn) / (mx - mn || 1)) * 70;
+    const path = H.map((h, i) => `${i ? 'L' : 'M'}${x(i)},${y(h.temp).toFixed(1)}`).join('');
+    const bars = H.map((h, i) => h.pop ? `<rect x="${x(i) - 14}" y="${Hh - h.pop * .28}" width="28" height="${h.pop * .28}" rx="3" fill="rgba(61,220,255,.35)"/>` : '').join('');
+    $('#hchart').setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    $('#hchart').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".35"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></linearGradient></defs>${bars}<path d="${path}L${x(H.length - 1)},${Hh}L${x(0)},${Hh}Z" fill="url(#tg)"/><path d="${path}" fill="none" stroke="#FF8A3D" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    const sc = $('#hours'); sc.addEventListener('scroll', () => $('#hchart').style.transform = `translateX(${-sc.scrollLeft}px)`);
+    $('#hchart').style.width = W + 'px'; $('#hchart').parentElement.style.overflow = 'hidden';
+  }
+
+  /* daily */
+  const D = F.daily, all = D.flatMap(d => [d.hi, d.lo]).filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all);
+  $('#days').innerHTML = D.map((d, i) => {
+    const a = d.lo ?? d.hi, b = d.hi ?? d.lo, l = (a - lo) / (hi - lo || 1) * 100, w = Math.max(4, (b - a) / (hi - lo || 1) * 100);
+    const nm = i === 0 ? (d.hi == null ? 'Tonight' : 'Today') : UD.dayName(d.date, tz, {weekday: 'long'});
+    return `<button class="day" type="button" aria-expanded="false"><span class="n">${esc(nm)}<small>${UD.dayName(d.date, tz, {month: 'short', day: 'numeric'})}</small></span>${UD.icon(d.icon)}<span class="c">${esc(d.cond)}</span>
+      <span class="p">${d.pop ? '💧' + d.pop + '%' : ''}</span><span class="lo">${d.lo != null ? UD.deg(d.lo) : ''}</span><span class="bar"><i style="left:${l}%;width:${w}%"></i></span><span class="hi">${d.hi != null ? UD.deg(d.hi) : ''}</span>
+      <span class="day-x">${esc(d.detail || '')}${d.night ? `<br><b style="color:#fff">${esc(d.nightName || 'Night')}:</b> ${esc(d.night)}` : ''}</span></button>`;
+  }).join('');
+  UD.$$('.day').forEach(b => b.onclick = () => b.setAttribute('aria-expanded', b.classList.toggle('open')));
+  const d0 = D[0];
+  if (d0) {
+    $('#tdet').textContent = d0.detail || '';
+    const m = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    $('#tmore').innerHTML = m('Rain chance', (d0.pop || 0) + '%') + m('Wind', esc(d0.wind || '—')) + m(d0.hi != null ? 'High' : 'Low', UD.deg(d0.hi ?? d0.lo));
+  }
+
+  /* morning graphic (home area only) */
+  if (UD.isHome(L) || /Brazoria/.test(F.county || '')) {
+    const img = $('#postimg'); img.onload = () => $('#post').hidden = false; img.src = '../today.png?d=' + UD.ymd(Date.now(), UD.TZ_HOME);
+  }
+
+  /* tiles */
+  if (F.office) UD.safe(UD.json(`https://api.weather.gov/products/types/AFD/locations/${F.office}`, {headers: UD.UA, ttl: 900})).then(j => {
+    const p = j && j['@graph'] && j['@graph'][0]; if (!p) return;
+    $('#t-disc').textContent = 'Issued ' + UD.time(p.issuanceTime, tz);
+    $('#t-disc-s').textContent = `Latest from the NWS ${F.point.cwa} office, with key points pulled to the top.`;
+  });
+  UD.safe(UD.fishing()).then(f => {
+    if (!f) return; const today = UD.ymd(Date.now(), UD.TZ_HOME), d = (f.days || []).find(x => x.date >= today); if (!d) return;
+    const best = f.waters.map(w => ({w, r: d.ratings[w.key]})).sort((a, b) => (b.r.score ?? b.r.fish) - (a.r.score ?? a.r.fish))[0];
+    $('#t-fish').innerHTML = `<span style="color:${best.r.color}">${esc(best.r.label)}</span>`;
+    $('#t-fish-s').textContent = `Best today: ${best.w.name}. Bite window ${d.best ? d.best.label : '—'}.`;
+  });
+  UD.safe(UD.json(UD.RAW + 'status/forecast_log.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 600})).then(j => {
+    const g = j && j.days && j.days.filter(d => d.grade); if (!g || !g.length) return;
+    const avg = g.slice(-30).reduce((s, d) => s + Math.abs(d.high_err ?? 0), 0) / Math.min(30, g.length);
+    $('#t-rep').textContent = `±${avg.toFixed(1)}° highs`; $('#t-rep-s').textContent = `Average miss on our posted high, last ${Math.min(30, g.length)} days.`;
+  });
+  UD.safe(UD.json('https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer/6/query?where=1%3D1&outFields=stormname,stormtype,basin&returnGeometry=false&f=json', {ttl: 900})).then(j => {
+    const n = new Set((j && j.features || []).filter(f => /^AL/i.test(f.attributes.basin || 'AL')).map(f => f.attributes.stormname)).size;
+    const md = UD.ymd(Date.now(), UD.TZ_HOME).slice(5), season = md >= '06-01' && md <= '11-30';
+    $('#t-trop').textContent = n ? `${n} active storm${n > 1 ? 's' : ''}` : 'All quiet';
+    $('#t-trop-s').textContent = n ? 'Tap for the forecast cone and local impacts.' : season ? 'No active Atlantic storms right now.' : 'Off season. Next season starts June 1.';
+  });
+});
+</script>
+</body>
+</html>

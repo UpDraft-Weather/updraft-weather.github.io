@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Severe weather hub — Updraft</title>
+<meta name="description" content="Active warnings, watches and advisories, plus what to do when storms hit.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.storm{border-radius:24px;padding:26px;background:linear-gradient(135deg,rgba(244,63,94,.35),rgba(244,63,94,.08));border:1px solid rgba(244,63,94,.6)}
+.storm h1{font-size:34px}.storm .act{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.storm .act div{background:rgba(7,13,34,.55);border-radius:14px;padding:14px;font-weight:600}
+.calm{border-radius:24px;padding:26px;background:linear-gradient(135deg,rgba(52,211,153,.18),rgba(52,211,153,.04));border:1px solid rgba(52,211,153,.4)}
+.amap{height:420px;border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.tips div{background:rgba(7,13,34,.45);border-radius:14px;padding:14px;font-size:14.5px}
+.tips b{display:block;margin-bottom:4px;color:#fff}
+.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.terms .card{border-top:4px solid var(--c)}
+.alist{display:flex;flex-direction:column;gap:12px}
+.counts{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:900px){.storm .act,.terms,.tips{grid-template-columns:1fr}.amap{height:320px}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Severe weather hub</span><h1 style="margin-top:4px">Alerts for <span id="pl">—</span></h1>
+    <p>Watches, warnings and advisories straight from the National Weather Service, checked every two minutes while this page is open.</p></div>
+    <a class="btn" href="../app/">🔔 Get alerts on your phone</a></div>
+
+  <section id="mode"></section>
+
+  <section class="two">
+    <div class="card"><div class="card-h"><h2>Active for this location</h2><span class="dim" id="chk" style="font-size:13px"></span></div><div class="alist" id="mine"></div></div>
+    <div class="card"><div class="card-h"><h2>Across <span id="st">the state</span></h2><a href="radar.html">Warnings map →</a></div>
+      <div class="counts" id="counts"><span class="dim">Loading…</span></div>
+      <div class="amap" id="amap" style="margin-top:14px"></div></div>
+  </section>
+
+  <section class="card" id="hwo-box" hidden><div class="card-h"><h2>Hazardous weather outlook</h2><span class="dim" id="hwo-t" style="font-size:13px"></span></div><div class="prose" id="hwo"></div></section>
+
+  <section class="card">
+    <div class="card-h"><h2>Be ready: what to do</h2></div>
+    <div class="tabs" id="gt"></div>
+    <div class="tips" id="gb"></div>
+  </section>
+
+  <section>
+    <div class="card-h"><h2>Watch, warning or advisory?</h2></div>
+    <div class="terms">
+      <div class="card" style="--c:#FFC94D"><h3>Watch</h3><p class="muted" style="margin:6px 0 0">Conditions are right for it to happen. Have a plan, keep your phone charged and stay tuned.</p></div>
+      <div class="card" style="--c:#F43F5E"><h3>Warning</h3><p class="muted" style="margin:6px 0 0">It is happening or about to. Act now — take shelter, move to higher ground or follow the warning's instructions.</p></div>
+      <div class="card" style="--c:#3DDCFF"><h3>Advisory</h3><p class="muted" style="margin:6px 0 0">Less serious, but it can still be a hassle or a hazard. Take care, especially driving or on the water.</p></div>
+    </div>
+  </section>
+</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/ud.js"></script>
+<script>
+const GUIDES = {
+  Tornado: [['Get low and inside', 'Go to the lowest floor, in an interior room with no windows — a closet, bathroom or hallway.'], ['Cover your head', 'Use a mattress, blankets or a helmet. Most injuries come from flying debris.'], ['Leave mobile homes and cars', 'They offer little protection. Go to a sturdy building if there is time.'], ['Don\'t wait to see it', 'Rain can hide tornadoes here. Act on the warning, not on what you can see.']],
+  Flooding: [['Turn around, don\'t drown', 'Never drive into water over the road. A foot of moving water can float a car.'], ['Know your low spots', 'Underpasses, low-water crossings and roads near bayous and the Brazos flood first.'], ['Move up, not out', 'If water is rising around you, go to higher floors. Only go into the attic if you can get onto the roof.'], ['Watch the rivers', 'The Brazos and San Bernard can crest days after the rain stops.']],
+  Lightning: [['When thunder roars, go indoors', 'If you can hear thunder, you are close enough to be struck.'], ['Get off the water and beach', 'Head in at the first rumble. Boats, piers and open sand are dangerous.'], ['A hard-topped car is safe', 'Keep windows up. Tents, pavilions and open sheds are not safe.'], ['Wait 30 minutes', 'Stay inside until 30 minutes after the last thunder.']],
+  Hurricane: [['Know your zone', 'Check whether you live in a storm-surge evacuation zone before the season starts.'], ['Run from water, hide from wind', 'Surge is the biggest killer. If officials say leave, leave.'], ['Build a kit', 'Water (1 gallon per person per day), food, medicine, cash, chargers, documents — for at least 3 days.'], ['Generator safety', 'Run generators outdoors, at least 20 feet from doors and windows. Carbon monoxide kills.']],
+  Heat: [['Hydrate early', 'Drink water before you are thirsty, and avoid lots of alcohol and caffeine.'], ['Shift the work', 'Do outdoor work before 10 AM or after 6 PM and take breaks in the shade.'], ['Check on people', 'Look in on elderly neighbors and never leave kids or pets in a car.'], ['Know the signs', 'Confusion, no sweating or a body temp over 103°F is heat stroke — call 911.']],
+  Freeze: [['Protect the 4 Ps', 'People, pets, plants and pipes. Bring pets in and cover tender plants.'], ['Pipes', 'Wrap exposed pipes, open cabinet doors and let faucets drip.'], ['Heat safely', 'Never use a grill or generator indoors. Keep space heaters 3 feet from anything that burns.'], ['Roads', 'Bridges and overpasses freeze first.']],
+};
+UD.boot('severe.html', async L => {
+  const $ = UD.$, esc = UD.esc;
+  $('#pl').textContent = UD.label(L);
+  /* guides */
+  const gk = Object.keys(GUIDES); let g = 'Tornado';
+  const paint = () => { $('#gt').innerHTML = gk.map(k => `<button class="${k === g ? 'on' : ''}" aria-pressed="${k === g}">${k}</button>`).join('');
+    $('#gb').innerHTML = GUIDES[g].map(([h, t]) => `<div><b>${h}</b><span class="muted">${t}</span></div>`).join('');
+    UD.$$('#gt button').forEach(b => b.onclick = () => { g = b.textContent; paint(); }); };
+  paint();
+
+  const pt = await UD.safe(UD.point(L));
+  const state = pt && pt.relativeLocation ? pt.relativeLocation.properties.state : (L.region && L.region.length === 2 ? L.region : null);
+  const map = window.L.map('amap', {scrollWheelZoom: false}).setView([L.lat, L.lon], 6);
+  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 12}).addTo(map);
+  window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map);
+  const gl = window.L.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .2}),
+    onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 200)}`)}).addTo(map);
+
+  const card = (a, open) => `<div class="alert-card" style="--c:${UD.alertColor(a.event)}"><h3>${esc(a.event)} <span class="pill">${esc(a.severity)}</span></h3>
+    <div class="meta">${esc(a.senderName)} · ${a.ends || a.expires ? 'until ' + esc(UD.dayName(a.ends || a.expires, UD.TZ_HOME, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) : ''}</div>
+    ${a.headline ? `<p style="margin:10px 0 0;font-size:14.5px">${esc(a.headline)}</p>` : ''}
+    <details${open ? ' open' : ''}><summary>Full alert &amp; what to do</summary><pre>${esc(a.description)}${a.instruction ? '\n\nWHAT TO DO\n' + esc(a.instruction) : ''}</pre></details></div>`;
+
+  async function refresh() {
+    const a = await UD.strip(L, $('#strip'));
+    $('#chk').textContent = 'Checked ' + UD.time(Date.now(), UD.TZ_HOME);
+    if (a == null) { $('#mine').innerHTML = '<p class="err">The Weather Service feed is not answering right now. Try again in a minute.</p>'; return; }
+    const warn = a.filter(x => /warning|emergency/i.test(x.event));
+    if (warn.length) {
+      const w = warn[0], tor = /tornado/i.test(w.event), fl = /flood/i.test(w.event), hu = /hurricane|tropical|surge/i.test(w.event);
+      const acts = tor ? ['Go to an interior room on the lowest floor now', 'Stay away from windows; cover your head', 'Stay there until the warning expires']
+        : fl ? ['Move to higher ground now', 'Do not drive through flooded roads', 'Avoid bayous, ditches and low crossings']
+        : hu ? ['Follow evacuation orders from local officials', 'Finish preparations; stay indoors', 'Keep a radio and charged phone handy']
+        : ['Move indoors to a sturdy building', 'Stay away from windows', 'Stay off the water until it passes'];
+      $('#mode').innerHTML = `<div class="storm"><span class="kicker" style="color:#FDA4AF">⚠ Storm mode — act now</span><h1 style="margin-top:6px">${esc(w.event)}</h1>
+        <p style="margin:8px 0 0;font-size:16px">${esc(w.headline || '')}</p><div class="act">${acts.map(t => `<div>${t}</div>`).join('')}</div></div>`;
+    } else if (a.length) {
+      $('#mode').innerHTML = `<div class="calm" style="background:linear-gradient(135deg,rgba(255,201,77,.18),rgba(255,201,77,.04));border-color:rgba(255,201,77,.45)"><h2>Stay alert</h2><p class="muted" style="margin:6px 0 0">There ${a.length > 1 ? 'are ' + a.length + ' alerts' : 'is 1 alert'} for ${esc(UD.label(L))}, but no warnings. Details below.</p></div>`;
+    } else {
+      $('#mode').innerHTML = `<div class="calm"><h2>✔ All clear for ${esc(UD.label(L))}</h2><p class="muted" style="margin:6px 0 0">No watches, warnings or advisories right now. If that changes, this page switches into storm mode automatically.</p></div>`;
+    }
+    $('#mine').innerHTML = a.length ? a.map((x, i) => card(x, i === 0 && warn.length)).join('') : '<p class="muted" style="margin:0">Nothing active. ✔</p>';
+  }
+  async function region() {
+    if (!state) { $('#counts').innerHTML = '<span class="dim">State-wide alerts are available for US locations.</span>'; return; }
+    $('#st').textContent = state;
+    const j = await UD.safe(UD.json('https://api.weather.gov/alerts/active?area=' + state, {headers: UD.UA, ttl: 120}));
+    if (!j) { $('#counts').innerHTML = '<span class="err">Unavailable right now.</span>'; return; }
+    const f = j.features.filter(x => x.properties.status === 'Actual'), n = {};
+    f.forEach(x => n[x.properties.event] = (n[x.properties.event] || 0) + 1);
+    $('#counts').innerHTML = Object.keys(n).length ? Object.entries(n).sort((a, b) => b[1] - a[1]).map(([e, c]) => `<span class="pill" style="border-color:${UD.alertColor(e)}"><span style="width:8px;height:8px;border-radius:50%;background:${UD.alertColor(e)}"></span>${esc(e)} · ${c}</span>`).join('') : `<span class="muted">No active alerts anywhere in ${state}.</span>`;
+    gl.clearLayers(); gl.addData({type: 'FeatureCollection', features: f.filter(x => x.geometry)});
+    if (gl.getLayers().length) map.fitBounds(gl.getBounds().extend([L.lat, L.lon]), {maxZoom: 8, padding: [20, 20]});
+  }
+  refresh(); region();
+  setInterval(() => { refresh(); region(); }, 120e3);
+
+  if (pt) UD.safe(UD.json(`https://api.weather.gov/products/types/HWO/locations/${pt.cwa}`, {headers: UD.UA, ttl: 900})).then(async j => {
+    const p = j && j['@graph'] && j['@graph'][0]; if (!p) return;
+    const t = await UD.safe(UD.json(p['@id'], {headers: UD.UA, ttl: 900})); if (!t) return;
+    const txt = t.productText.split(/\n\.(DAY ONE|DAYS? TWO)/i);
+    const body = t.productText.replace(/\r/g, '').split('\n\n').filter(x => /\.DAY|\.SPOTTER|DAY ONE|DAYS TWO/i.test(x) || x.length > 120).slice(0, 4);
+    $('#hwo').innerHTML = body.map(x => `<p>${esc(x.replace(/\n/g, ' ').replace(/^\./, ''))}</p>`).join('');
+    $('#hwo-t').textContent = 'NWS ' + pt.cwa + ' · ' + UD.dayName(p.issuanceTime, UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'});
+    $('#hwo-box').hidden = false;
+  });
+});
+</script>
+</body>
+</html>

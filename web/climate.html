@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Climate &amp; records — Updraft</title>
+<meta name="description" content="Normals, records and how this month compares, for any location.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{border-radius:18px;padding:18px;background:var(--panel);border:1px solid var(--line)}
+.kpi .v{font-size:34px;font-weight:800;letter-spacing:-.03em;margin-top:4px}
+.kpi .s{color:var(--muted);font-size:14px}
+.up{color:#FF8A3D}.dn{color:#3DDCFF}
+.ch svg{width:100%;height:280px;display:block}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.lg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:180px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--muted)}
+.bars span.b{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#FF8A3D,#3DDCFF)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ch svg{height:220px}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Climate &amp; records</span><h1 style="margin-top:4px" id="ttl">Climate</h1>
+    <p>How today stacks up against 75+ years of history: normals, records and how this month is running.</p></div></div>
+  <section class="kpis" id="kpis"></section>
+  <section class="card ch"><div class="card-h"><h2>Last 30 days vs normal</h2><div class="lg"><span><i style="background:#FF8A3D"></i>High</span><span><i style="background:#3DDCFF"></i>Low</span><span><i style="background:rgba(255,255,255,.18);height:10px"></i>Normal range</span></div></div>
+    <svg id="chart" viewBox="0 0 900 280" preserveAspectRatio="none" role="img" aria-label="Temperatures for the last 30 days compared with normal"></svg></section>
+  <section class="two">
+    <div class="card"><div class="card-h"><h2>Records for <span id="dlbl">today</span></h2></div><div class="scroll-x"><table class="t" id="rec"></table></div></div>
+    <div class="card"><div class="card-h"><h2>Normal highs by month</h2><span class="dim" style="font-size:13px">1991–2020</span></div><div class="bars" id="bars"></div>
+      <div class="scroll-x" style="margin-top:14px"><table class="t" id="mon"></table></div></div>
+  </section>
+  <section class="card"><div class="card-h"><h2>Hottest and coldest on record</h2></div><div class="three" id="ext" style="gap:16px"></div></section>
+  <p class="dim" style="font-size:13px">Normals and records here come from Open-Meteo's historical weather reanalysis (ERA5, back to 1950) for this exact spot, so they can differ a few degrees from official NWS station records. The last few days come from recent model analysis.</p>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('climate.html', async L => {
+  const $ = UD.$, esc = UD.esc;
+  UD.strip(L, $('#strip'));
+  $('#ttl').textContent = 'Climate for ' + UD.label(L);
+  $('#kpis').innerHTML = [1, 2, 3, 4].map(() => '<div class="kpi skeleton" style="height:120px"></div>').join('');
+  const end = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const [A, R] = await Promise.all([
+    UD.safe(UD.json(`https://archive-api.open-meteo.com/v1/archive?latitude=${L.lat}&longitude=${L.lon}&start_date=1950-01-01&end_date=${end}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`, {ttl: 86400, timeout: 45000})),
+    UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&past_days=31&forecast_days=1&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`, {ttl: 1800}))]);
+  if (!A || !R) { $('#kpis').innerHTML = '<p class="err" style="grid-column:1/-1">Climate history is unavailable right now. Please try again shortly.</p>'; return; }
+  const D = A.daily, n = D.time.length;
+  const rows = []; for (let i = 0; i < n; i++) rows.push({d: D.time[i], y: +D.time[i].slice(0, 4), md: D.time[i].slice(5), hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], p: D.precipitation_sum[i]});
+  const doy = s => { const d = new Date(s + 'T12:00:00Z'), j = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); let x = Math.round((d - j) / 864e5); if (d.getUTCFullYear() % 4 === 0 && x >= 59) x -= (s.slice(5) === '02-29' ? 0 : 1); return Math.min(x, 364); };
+  rows.forEach(r => r.k = doy(r.d));
+  const norm = rows.filter(r => r.y >= 1991 && r.y <= 2020 && r.hi != null);
+  const byDay = Array.from({length: 365}, () => ({hi: 0, lo: 0, p: 0, n: 0}));
+  norm.forEach(r => { for (let w = -3; w <= 3; w++) { const b = byDay[(r.k + w + 365) % 365]; b.hi += r.hi; b.lo += r.lo; b.p += (r.p || 0) / 7; b.n++; } });
+  byDay.forEach(b => { b.hi /= b.n; b.lo /= b.n; b.p = b.p / (b.n / 7); });
+  const today = R.daily.time[R.daily.time.length - 1], tk = doy(today), tmd = today.slice(5);
+  const N = byDay[tk];
+  const same = rows.filter(r => r.md === tmd && r.hi != null);
+  const best = (arr, f, cmp) => arr.reduce((a, b) => (a == null || cmp(f(b), f(a))) ? b : a, null);
+  const rh = best(same, r => r.hi, (a, b) => a > b), rl = best(same, r => r.lo, (a, b) => a < b), rlh = best(same, r => r.hi, (a, b) => a < b), rhl = best(same, r => r.lo, (a, b) => a > b), rp = best(same, r => r.p || 0, (a, b) => a > b);
+  const dl = new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'long', day: 'numeric', timeZone: 'UTC'});
+  $('#dlbl').textContent = dl;
+
+  /* recent 30 days */
+  const RD = R.daily, rec = RD.time.map((t, i) => ({d: t, hi: RD.temperature_2m_max[i], lo: RD.temperature_2m_min[i], p: RD.precipitation_sum[i], k: doy(t)})).filter(r => r.hi != null);
+  const month = today.slice(0, 7), mdays = rec.filter(r => r.d.startsWith(month));
+  const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const mDep = avg(mdays.map(r => (r.hi + r.lo) / 2 - (byDay[r.k].hi + byDay[r.k].lo) / 2));
+  const mRain = mdays.reduce((s, r) => s + (r.p || 0), 0), mRainN = mdays.reduce((s, r) => s + byDay[r.k].p, 0);
+  const todayR = rec[rec.length - 1];
+  const dep = v => `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : ''}${v.toFixed(1)}°</span>`;
+  const mname = new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'long', timeZone: 'UTC'});
+  $('#kpis').innerHTML = `<div class="kpi"><span class="kicker">Normal for ${esc(dl)}</span><div class="v">${Math.round(N.hi)}° / ${Math.round(N.lo)}°</div><div class="s">Average high and low, 1991–2020</div></div>
+    <div class="kpi"><span class="kicker">Today's forecast</span><div class="v">${Math.round(todayR.hi)}° / ${Math.round(todayR.lo)}°</div><div class="s">${dep(todayR.hi - N.hi)} vs the normal high</div></div>
+    <div class="kpi"><span class="kicker">${esc(mname)} so far</span><div class="v">${dep(mDep)}</div><div class="s">${Math.abs(mDep) < 1 ? 'Right about normal' : mDep > 0 ? 'Warmer than normal' : 'Cooler than normal'} (${mdays.length} days)</div></div>
+    <div class="kpi"><span class="kicker">${esc(mname)} rain</span><div class="v">${mRain.toFixed(2)}"</div><div class="s">Normal by now: ${mRainN.toFixed(2)}" · ${mRain >= mRainN ? 'above' : 'below'} normal</div></div>`;
+
+  /* chart */
+  const C = rec.slice(-31), vals = C.flatMap(r => [r.hi, r.lo, byDay[r.k].hi, byDay[r.k].lo]), mn = Math.floor(Math.min(...vals) / 5) * 5 - 5, mx = Math.ceil(Math.max(...vals) / 5) * 5 + 5;
+  const X = i => 40 + i * (850 / (C.length - 1)), Y = v => 14 + (1 - (v - mn) / (mx - mn)) * 236;
+  let g = ''; for (let v = mn; v <= mx; v += 10) g += `<line x1="40" x2="890" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="4" y="${Y(v) + 4}" fill="rgba(255,255,255,.5)" font-size="11">${v}°</text>`;
+  C.forEach((r, i) => { if (i % 5 === 0) g += `<text x="${X(i) - 14}" y="276" fill="rgba(255,255,255,.5)" font-size="11">${new Date(r.d + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})}</text>`; });
+  const band = C.map((r, i) => `${i ? 'L' : 'M'}${X(i)},${Y(byDay[r.k].hi)}`).join('') + C.slice().reverse().map((r, j) => `L${X(C.length - 1 - j)},${Y(byDay[r.k].lo)}`).join('') + 'Z';
+  const line = (f, c) => `<path d="${C.map((r, i) => `${i ? 'L' : 'M'}${X(i)},${Y(f(r))}`).join('')}" fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` + C.map((r, i) => `<circle cx="${X(i)}" cy="${Y(f(r))}" r="2.5" fill="${c}"><title>${r.d}: ${Math.round(f(r))}°</title></circle>`).join('');
+  $('#chart').innerHTML = g + `<path d="${band}" fill="rgba(255,255,255,.12)"/>` + line(r => r.hi, '#FF8A3D') + line(r => r.lo, '#3DDCFF');
+
+  /* records table */
+  const yr = r => r ? r.y : '';
+  $('#rec').innerHTML = `<thead><tr><th></th><th>Record</th><th>Year</th><th>Normal</th></tr></thead><tbody>
+    <tr><td>Warmest high</td><td><b class="up">${Math.round(rh.hi)}°</b></td><td>${yr(rh)}</td><td>${Math.round(N.hi)}°</td></tr>
+    <tr><td>Coldest high</td><td><b class="dn">${Math.round(rlh.hi)}°</b></td><td>${yr(rlh)}</td><td>${Math.round(N.hi)}°</td></tr>
+    <tr><td>Warmest low</td><td><b class="up">${Math.round(rhl.lo)}°</b></td><td>${yr(rhl)}</td><td>${Math.round(N.lo)}°</td></tr>
+    <tr><td>Coldest low</td><td><b class="dn">${Math.round(rl.lo)}°</b></td><td>${yr(rl)}</td><td>${Math.round(N.lo)}°</td></tr>
+    <tr><td>Wettest</td><td><b>${(rp.p || 0).toFixed(2)}"</b></td><td>${yr(rp)}</td><td>${N.p.toFixed(2)}"</td></tr></tbody>`;
+
+  /* monthly normals */
+  const M = Array.from({length: 12}, () => ({hi: [], lo: [], p: {}}));
+  norm.forEach(r => { const m = +r.d.slice(5, 7) - 1; M[m].hi.push(r.hi); M[m].lo.push(r.lo); M[m].p[r.y] = (M[m].p[r.y] || 0) + (r.p || 0); });
+  const MN = M.map(m => ({hi: avg(m.hi), lo: avg(m.lo), p: avg(Object.values(m.p))}));
+  const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], cm = +today.slice(5, 7) - 1;
+  const hmax = Math.max(...MN.map(m => m.hi)), hmin = Math.min(...MN.map(m => m.lo));
+  $('#bars').innerHTML = MN.map((m, i) => `<div><b style="color:#fff">${Math.round(m.hi)}°</b><span class="b" style="height:${(m.hi - hmin) / (hmax - hmin) * 70 + 10}%;${i === cm ? 'outline:2px solid #fff' : 'opacity:.75'}"></span>${mons[i]}</div>`).join('');
+  $('#mon').innerHTML = `<thead><tr><th></th>${mons.map(m => `<th>${m}</th>`).join('')}</tr></thead><tbody><tr><td>Low</td>${MN.map(m => `<td>${Math.round(m.lo)}°</td>`).join('')}</tr><tr><td>Rain</td>${MN.map(m => `<td>${m.p.toFixed(1)}"</td>`).join('')}</tr></tbody>`;
+
+  /* all-time extremes */
+  const valid = rows.filter(r => r.hi != null);
+  const top = (f, d) => valid.slice().sort((a, b) => d * (f(b) - f(a))).slice(0, 5);
+  const fmt = r => new Date(r.d + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+  const box = (t, list, f, cls, u = '°', dp = 0) => `<div class="kpi"><span class="kicker">${t}</span><table class="t" style="margin-top:6px">${list.map(r => `<tr><td>${fmt(r)}</td><td style="text-align:right"><b class="${cls}">${f(r).toFixed(dp)}${u}</b></td></tr>`).join('')}</table></div>`;
+  $('#ext').innerHTML = box('Hottest days', top(r => r.hi, 1), r => r.hi, 'up') + box('Coldest nights', top(r => r.lo, -1), r => r.lo, 'dn') + box('Wettest days', top(r => r.p || 0, 1), r => r.p || 0, '', '"', 2);
+});
+</script>
+</body>
+</html>

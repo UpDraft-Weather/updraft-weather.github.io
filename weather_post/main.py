@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, notify, nws
+from . import icons, notify, nws, reportcard
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = Path(__file__).resolve().parent
@@ -234,6 +234,14 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
     (SITE / "favicon.svg").write_text(icons.LOGO, encoding="utf-8")
     (SITE / ".nojekyll").write_text("")
     build_app(cfg)
+    build_web()
+
+
+def build_web() -> None:
+    """Copy the multi-page website (radar, severe, hurricanes, fishing, discussion, climate, report card)."""
+    src = ROOT / "web"
+    if src.exists():
+        shutil.copytree(src, SITE / "beta", dirs_exist_ok=True)
 
 
 APP_ICON = """<!DOCTYPE html><html><head><style>*{{margin:0}}html,body{{width:{s}px;height:{s}px}}
@@ -446,6 +454,12 @@ def main() -> int:
     }, indent=2))
     build_site(cfg, ctx, now)
     print(f"Rendered {png}")
+    if not args.sample:
+        try:  # forecast report card: keep this morning's forecast, grade the finished days
+            reportcard.record(today, towns[0])
+            print(f"Report card: verified {reportcard.verify(ua, tz, now)} day(s).")
+        except Exception as e:
+            print(f"Report card skipped: {e}")
 
     if args.sample or args.no_facebook:
         print("Skipping Facebook and phone notifications.")

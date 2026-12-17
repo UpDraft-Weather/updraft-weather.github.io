@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hurricane center — Updraft</title>
+<meta name="description" content="Live Atlantic and Gulf storms, forecast cones, the 7-day outlook and what a storm means for Brazoria County.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.hmap{height:520px;border-radius:24px;overflow:hidden;border:1px solid var(--line);position:relative}
+.hmap #map{position:absolute;inset:0}
+.storms{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.storm{border-radius:20px;padding:20px;background:linear-gradient(150deg,rgba(255,138,61,.2),rgba(255,255,255,.03));border:1px solid rgba(255,138,61,.45)}
+.storm .cat{font-size:40px;font-weight:800;letter-spacing:-.03em}
+.status{border-radius:24px;padding:26px;display:flex;gap:24px;align-items:center;flex-wrap:wrap;background:linear-gradient(150deg,rgba(61,220,255,.14),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12)}
+.status .big{font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(7,13,34,.4);cursor:pointer;font-size:14.5px}
+.chk input{width:20px;height:20px;accent-color:#3DDCFF;flex:0 0 20px;margin-top:1px}
+.chk label.done span{color:var(--dim);text-decoration:line-through}
+.prog{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--cyan);border-radius:9px;transition:width .3s}
+.outlook img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.cat-key{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.cat-key span{padding:3px 8px;border-radius:6px;font-weight:700;color:#070D22}
+@media (max-width:900px){.hmap{height:380px}.chk{grid-template-columns:1fr}.status .big{font-size:42px}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Hurricane center</span><h1 style="margin-top:4px">Atlantic &amp; Gulf tropics</h1>
+    <p>Live storm positions, forecast cones and the 7-day outlook from the National Hurricane Center — with what it means for you.</p></div>
+    <span class="dim" id="upd" style="font-size:13px"></span></div>
+
+  <section class="status" id="status"><div class="big skeleton">Checking</div></section>
+  <section class="storms" id="storms"></section>
+
+  <section class="hmap"><div id="map" role="application" aria-label="Tropical map"></div></section>
+  <div class="cat-key" aria-label="Storm strength key"><span style="background:#5EBAFF">Depression</span><span style="background:#00FAF4">Tropical storm</span><span style="background:#FFFFCC">Cat 1</span><span style="background:#FFE775">Cat 2</span><span style="background:#FFC140">Cat 3</span><span style="background:#FF8F20">Cat 4</span><span style="background:#FF6060">Cat 5</span><span style="background:rgba(255,255,255,.75)">White area = forecast cone</span></div>
+
+  <section class="two">
+    <div class="card outlook"><div class="card-h"><h2>7-day outlook</h2><a href="https://www.nhc.noaa.gov/gtwo.php?basin=atlc&amp;fdays=7">NHC →</a></div>
+      <img src="https://www.nhc.noaa.gov/xgtwo/two_atl_7d0.png" alt="National Hurricane Center 7-day tropical weather outlook map for the Atlantic" loading="lazy">
+      <p class="dim" style="font-size:13px;margin:10px 0 0">X marks a disturbance today; shaded areas show where one could form. Yellow is low, orange medium and red high chance.</p></div>
+    <div class="card"><div class="card-h"><h2>Your hurricane kit</h2><span class="dim" id="kitn" style="font-size:13px"></span></div>
+      <p class="muted" style="margin:0 0 12px;font-size:14px">Check things off as you go. It saves on this device.</p>
+      <div class="chk" id="kit"></div><div class="prog"><i id="kitp"></i></div></div>
+  </section>
+
+  <section class="card"><div class="card-h"><h2>Storms that hit close to home</h2><span class="dim" style="font-size:13px">Brazoria County and the upper Texas coast</span></div>
+    <div class="scroll-x"><table class="t"><thead><tr><th>Storm</th><th>Date</th><th>Landfall strength</th><th>Where</th><th>What we remember</th></tr></thead><tbody id="hist"></tbody></table></div></section>
+
+  <section class="three">
+    <div class="card"><h3>Know your zone</h3><p class="muted" style="font-size:14px">Storm surge, not wind, causes most hurricane deaths. Find out now whether your address is in an evacuation zone.</p><a href="https://www.brazoriacountytx.gov/">Brazoria County →</a></div>
+    <div class="card"><h3>Official sources</h3><p class="muted" style="font-size:14px">Advisories come out at 4 and 10, AM and PM Central (more often near landfall).</p><a href="https://www.nhc.noaa.gov/">National Hurricane Center →</a></div>
+    <div class="card"><h3>Get alerts</h3><p class="muted" style="font-size:14px">Turn on Tropics in the Updraft app to get a push when a storm threatens the Gulf.</p><a href="../app/">Updraft app →</a></div>
+  </section>
+</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/ud.js"></script>
+<script>
+const NHC = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer/';
+const SLOTS = {AT1: {pts: 6, track: 7, cone: 8, ww: 9, past: 12}, AT2: {pts: 32, track: 33, cone: 34, ww: 35, past: 38}, AT3: {pts: 58, track: 59, cone: 60, ww: 61, past: 64},
+  AT4: {pts: 84, track: 85, cone: 86, ww: 87, past: 90}, AT5: {pts: 110, track: 111, cone: 112, ww: 113, past: 116}};
+const q = (id, extra = '') => UD.json(`${NHC}${id}/query?where=1%3D1&outFields=*&f=geojson${extra}`, {ttl: 600, timeout: 20000});
+const KIT = ['Water: 1 gallon per person per day, 3+ days', 'Non-perishable food and a manual can opener', 'Prescriptions and first-aid kit', 'Flashlights, batteries and a battery radio',
+  'Phone chargers and power banks', 'Cash in small bills', 'Insurance papers and IDs in a waterproof bag', 'Fill up gas tanks and propane',
+  'Plan where you would evacuate to', 'Pet food, carrier and records', 'Tie down or bring in outdoor furniture', 'Plywood or shutters ready for windows'];
+const HIST = [
+  ['Carla', 'Sep 11, 1961', 'Category 4', 'Port O\'Connor', 'Massive surge along the whole upper coast; one of the largest Texas evacuations ever.'],
+  ['Alicia', 'Aug 18, 1983', 'Category 3', 'West end of Galveston Island', 'Came ashore right next door, near San Luis Pass, with damaging wind across the county.'],
+  ['Allison', 'Jun 5, 2001', 'Tropical storm', 'Near Freeport', 'Made landfall in our backyard, then stalled and caused catastrophic flooding in Houston.'],
+  ['Ike', 'Sep 13, 2008', 'Category 2', 'Galveston', 'Huge storm surge for its strength; long power outages around the region.'],
+  ['Harvey', 'Aug 25, 2017', 'Category 4', 'Near Rockport', 'Historic rain for days; major flooding on the Brazos and San Bernard.'],
+  ['Nicholas', 'Sep 14, 2021', 'Category 1', 'Matagorda Peninsula', 'Landfall just down the coast; heavy rain and widespread outages.'],
+  ['Beryl', 'Jul 8, 2024', 'Category 1', 'Near Matagorda', 'Fast-moving; knocked out power to millions across the Houston area.'],
+];
+const cat = kt => kt == null ? '' : kt < 34 ? 'Tropical depression' : kt < 64 ? 'Tropical storm' : kt < 83 ? 'Category 1' : kt < 96 ? 'Category 2' : kt < 113 ? 'Category 3' : kt < 137 ? 'Category 4' : 'Category 5';
+const catColor = kt => kt < 34 ? '#5EBAFF' : kt < 64 ? '#00FAF4' : kt < 83 ? '#FFFFCC' : kt < 96 ? '#FFE775' : kt < 113 ? '#FFC140' : kt < 137 ? '#FF8F20' : '#FF6060';
+const miles = (a, b, c, d) => { const R = 3958.8, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+
+UD.boot('hurricane.html', async L => {
+  const $ = UD.$, esc = UD.esc, Lf = window.L;
+  UD.strip(L, $('#strip'));
+  $('#hist').innerHTML = HIST.map(h => `<tr><td><b>${h[0]}</b></td><td>${h[1]}</td><td>${h[2]}</td><td>${h[3]}</td><td class="muted">${h[4]}</td></tr>`).join('');
+
+  /* kit */
+  const done = UD.store.get('kit', {});
+  const paintKit = () => {
+    $('#kit').innerHTML = KIT.map((k, i) => `<label class="${done[i] ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${done[i] ? 'checked' : ''}><span>${esc(k)}</span></label>`).join('');
+    const n = Object.values(done).filter(Boolean).length; $('#kitn').textContent = `${n} of ${KIT.length} done`; $('#kitp').style.width = n / KIT.length * 100 + '%';
+    UD.$$('#kit input').forEach(c => c.onchange = () => { done[c.dataset.i] = c.checked; UD.store.set('kit', done); paintKit(); });
+  };
+  paintKit();
+
+  /* map */
+  const map = Lf.map('map', {scrollWheelZoom: false, worldCopyJump: true}).setView([25, -75], 4);
+  Lf.tileLayer(UD.BASE, {attribution: UD.ATTR.replace(' · Radar: <a href="https://mesonet.agron.iastate.edu/">IEM</a>/NWS', ' · Storms: NHC'), subdomains: 'abcd', maxZoom: 10}).addTo(map);
+  Lf.circleMarker([L.lat, L.lon], {radius: 6, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map).bindTooltip(UD.label(L));
+
+  /* 7-day outlook areas */
+  const [a7, p7] = await Promise.all([UD.safe(q(3)), UD.safe(q(2))]);
+  const riskC = r => /high/i.test(r) ? '#F43F5E' : /med/i.test(r) ? '#FF8A3D' : '#FFC94D';
+  if (a7) Lf.geoJSON(a7, {style: f => ({color: riskC(f.properties.risk7day), weight: 2, fillOpacity: .22}),
+    onEachFeature: (f, l) => l.bindPopup(`<b>Area to watch</b><br>2-day chance: ${esc(f.properties.prob2day)}<br>7-day chance: ${esc(f.properties.prob7day)}`)}).addTo(map);
+  if (p7) Lf.geoJSON(p7, {pointToLayer: (f, ll) => Lf.marker(ll, {icon: Lf.divIcon({className: '', html: `<div style="color:${riskC(f.properties.risk2day)};font-size:26px;font-weight:900;text-shadow:0 0 4px #000">✕</div>`, iconSize: [26, 26], iconAnchor: [13, 13]})}),
+    onEachFeature: (f, l) => l.bindPopup(`<b>Disturbance</b><br>2-day chance: ${esc(f.properties.prob2day)}<br>7-day chance: ${esc(f.properties.prob7day)}`)}).addTo(map);
+  const areas = (a7 && a7.features.filter(f => /^AL|atl/i.test(f.properties.basin || 'AL')).length) || 0;
+
+  /* active storms */
+  const storms = [];
+  await Promise.all(Object.entries(SLOTS).map(async ([slot, id]) => {
+    const pts = await UD.safe(q(id.pts)); if (!pts || !pts.features.length) return;
+    const [cone, track, past, ww] = await Promise.all([UD.safe(q(id.cone)), UD.safe(q(id.track)), UD.safe(q(id.past)), UD.safe(q(id.ww))]);
+    const P = pts.features.sort((a, b) => (+a.properties.tau || 0) - (+b.properties.tau || 0)), now = P[0].properties;
+    if (cone) Lf.geoJSON(cone, {style: {color: '#fff', weight: 1.5, fillColor: '#fff', fillOpacity: .18}}).addTo(map);
+    if (past) Lf.geoJSON(past, {style: {color: '#fff', weight: 2, dashArray: '4 4', opacity: .7}, pointToLayer: (f, ll) => Lf.circleMarker(ll, {radius: 3, color: '#fff', weight: 1, fillOpacity: .8})}).addTo(map);
+    if (track) Lf.geoJSON(track, {style: {color: '#fff', weight: 2}}).addTo(map);
+    if (ww) Lf.geoJSON(ww, {style: f => ({color: /hurricane warning/i.test(f.properties.tcww) || f.properties.tcww === 'HWR' ? '#E11D48' : /HWA/.test(f.properties.tcww) ? '#F472B6' : /TWR/.test(f.properties.tcww) ? '#3B82F6' : '#FDE047', weight: 6})}).addTo(map);
+    P.forEach(f => { const p = f.properties, kt = +p.maxwind;
+      Lf.circleMarker([+p.lat, +p.lon], {radius: 7, color: '#000', weight: 1, fillColor: catColor(kt), fillOpacity: 1}).addTo(map)
+        .bindPopup(`<b>${esc(p.stormname)}</b><br>${esc(p.fldatelbl || p.datelbl || '')}<br>${cat(kt)} · ${Math.round(kt * 1.15078)} mph`); });
+    let closest = Infinity, when = null;
+    P.forEach(f => { const d = miles(L.lat, L.lon, +f.properties.lat, +f.properties.lon); if (d < closest) { closest = d; when = f.properties.fldatelbl || f.properties.datelbl; } });
+    storms.push({slot, now, closest: Math.round(closest), when, dist: Math.round(miles(L.lat, L.lon, +now.lat, +now.lon)), adv: now.advdate});
+  }));
+
+  $('#upd').textContent = 'Checked ' + UD.time(Date.now(), UD.TZ_HOME);
+  const md = UD.ymd(Date.now(), UD.TZ_HOME).slice(5), season = md >= '06-01' && md <= '11-30';
+  const y = +UD.ymd(Date.now(), UD.TZ_HOME).slice(0, 4), next = new Date(`${md > '11-30' ? y + 1 : y}-06-01T00:00:00-05:00`), days = Math.ceil((next - Date.now()) / 864e5);
+  if (storms.length) {
+    const threat = storms.filter(s => s.closest < 300);
+    $('#status').innerHTML = `<div><span class="kicker">Right now</span><div class="big">${storms.length} active storm${storms.length > 1 ? 's' : ''}</div></div>
+      <p style="flex:1 1 320px;margin:0;font-size:16px" class="${threat.length ? '' : 'muted'}">${threat.length ? `⚠ <b>${esc(threat[0].now.stormname)}</b> is forecast to come within about ${threat[0].closest} miles of ${esc(UD.label(L))}. Follow NHC advisories and local officials closely.` : `None are forecast to come within 300 miles of ${esc(UD.label(L))} in the next 5 days.`}</p>`;
+    $('#storms').innerHTML = storms.map(s => { const p = s.now, kt = +p.maxwind; return `<div class="storm" style="border-color:${catColor(kt)}88"><span class="kicker">${esc(p.stormtype || '')}</span>
+      <h2 style="margin-top:4px">${esc(p.stormname)}</h2><div class="cat" style="color:${catColor(kt)}">${cat(kt)}</div>
+      <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+      <div class="stat"><div class="k">Winds</div><div class="v">${Math.round(kt * 1.15078)} mph</div></div><div class="stat"><div class="k">Pressure</div><div class="v">${esc(p.mslp)} mb</div></div>
+      <div class="stat"><div class="k">Moving</div><div class="v">${esc(p.tcdir ? UD.compass(+p.tcdir) : '—')} ${p.tcspd ? Math.round(+p.tcspd * 1.15078) + ' mph' : ''}</div></div><div class="stat"><div class="k">From you</div><div class="v">${s.dist.toLocaleString()} mi</div></div></div>
+      <p class="dim" style="font-size:13px;margin:10px 0 0">Advisory ${esc(p.advisnum)} · ${esc(p.advdate)}</p></div>`; }).join('');
+  } else {
+    $('#status').innerHTML = `<div><span class="kicker">Right now</span><div class="big">${areas ? 'Watching' : 'All quiet'}</div></div>
+      <p style="flex:1 1 320px;margin:0;font-size:16px" class="muted">${areas ? `No named storms, but the NHC is watching ${areas} area${areas > 1 ? 's' : ''} for possible development (shown on the map).` : season ? 'No active storms and nothing expected to form in the next 7 days.' : `Hurricane season ended November 30. The ${next.getFullYear()} season starts June 1 — that's ${days} days away. A great time to restock your kit.`}</p>`;
+  }
+});
+</script>
+</body>
+</html>

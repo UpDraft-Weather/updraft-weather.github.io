@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forecast discussion — Updraft</title>
+<meta name="description" content="The reasoning behind the forecast from your local National Weather Service office, made easy to read.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
+.toc{position:sticky;top:96px;display:flex;flex-direction:column;gap:4px}
+.toc a{color:var(--muted);font-weight:600;font-size:14px;padding:8px 12px;border-radius:10px}
+.toc a:hover,.toc a.on{color:#fff;background:rgba(61,220,255,.12)}
+.sec{scroll-margin-top:96px}
+.sec h2{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.key{border-radius:24px;padding:26px;background:linear-gradient(150deg,rgba(61,220,255,.16),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12)}
+.key ul{margin:12px 0 0;padding-left:20px;font-size:16.5px;line-height:1.6}.key li{margin-bottom:8px}
+abbr.g{text-decoration:underline dotted rgba(143,227,255,.7);text-underline-offset:3px;cursor:help}
+select{background:rgba(255,255,255,.07);color:#fff;border:1px solid var(--line2);border-radius:10px;height:40px;padding:0 10px;font:inherit;font-size:14px}
+select option{background:#0D1A3F}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.toc{position:static;flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Forecast discussion</span><h1 style="margin-top:4px" id="ttl">What forecasters are thinking</h1>
+    <p id="sub">The Area Forecast Discussion explains the "why" behind the forecast. We pull the key points to the top and explain the jargon — hover or tap any dotted word.</p></div>
+    <label><span class="sr">Choose an issuance</span><select id="ver"></select></label></div>
+  <section class="key" id="key"><div class="skeleton" style="height:90px"></div></section>
+  <div class="layout"><nav class="toc" id="toc" aria-label="Sections"></nav><div class="grid" id="body"></div></div>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+const GLOSS = {
+  'CAA': 'Cold air advection — colder air being blown in.', 'WAA': 'Warm air advection — warmer air being blown in.', 'QPF': 'Quantitative precipitation forecast — how much rain is expected.',
+  'PWAT': 'Precipitable water — how much moisture is in the air above us. High values mean heavy rain is possible.', 'PWATs': 'Precipitable water — how much moisture is in the air above us.',
+  'CAPE': 'Energy available for storms to grow. Higher means stronger updrafts.', 'shortwave': 'A small ripple in the upper-level winds that can trigger clouds and storms.',
+  'trough': 'A dip in the jet stream — usually brings cooler, unsettled weather.', 'ridge': 'A bulge in the jet stream — usually brings warm, dry, calm weather.',
+  'MVFR': 'Marginal flying conditions — low clouds or haze.', 'IFR': 'Instrument flight rules — low clouds or fog; poor visibility.', 'VFR': 'Good flying weather.',
+  'FROPA': 'Frontal passage — when the front moves through.', 'isentropic': 'Air gliding up over colder air, which can cause clouds and drizzle.',
+  'mid-level': 'Around 10,000–20,000 feet up.', 'upper-level': 'Near where jets fly, 30,000+ feet up.', 'low-level jet': 'A band of strong winds a few thousand feet up, often at night.',
+  'SCA': 'Small craft advisory — rough for small boats.', 'SCEC': 'Small craft should exercise caution.', 'deterministic': 'A single computer model run (rather than many).',
+  'ensemble': 'Many versions of a model run, used to judge how confident a forecast is.', 'NBM': 'National Blend of Models — a blend of many models.',
+  'GFS': 'The American global computer model.', 'ECMWF': 'The European global computer model.', 'Euro': 'The European global computer model.',
+  'NAM': 'A U.S. model for the next few days.', 'HRRR': 'A high-resolution model for the next 18–48 hours, good with storms.', 'CAMs': 'High-resolution models that can show individual storms.',
+  'dewpoints': 'A measure of moisture — above 65° feels muggy.', 'diurnal': 'Daily day-to-night swing.', 'radiational cooling': 'Clear, calm nights let heat escape, so it gets colder.',
+  'subsidence': 'Sinking air — it dries out and keeps clouds away.', 'baroclinic': 'Where warm and cold air meet; a breeding ground for storms.', 'zonal': 'Winds blowing straight west to east.',
+};
+const NICE = {'KEY MESSAGES': 'Key messages', 'SYNOPSIS': 'The big picture', 'SHORT TERM': 'Next 1–2 days', 'LONG TERM': 'Rest of the week', 'NEAR TERM': 'Next few hours',
+  'AVIATION': 'Aviation', 'MARINE': 'Marine', 'FIRE WEATHER': 'Fire weather', 'HYDROLOGY': 'Rivers & flooding', 'TROPICAL': 'Tropics', 'DISCUSSION': 'Discussion', 'UPDATE': 'Latest update', 'CLIMATE': 'Climate'};
+UD.boot('discussion.html', async L => {
+  const $ = UD.$, esc = UD.esc;
+  UD.strip(L, $('#strip'));
+  const pt = await UD.safe(UD.point(L));
+  if (!pt) { $('#key').innerHTML = `<p class="err">Forecast discussions come from U.S. National Weather Service offices, so they are only available for U.S. locations.</p>`; return; }
+  const office = pt.cwa;
+  $('#ttl').textContent = `${pt.relativeLocation.properties.city}-area forecast discussion`;
+  const list = await UD.safe(UD.json(`https://api.weather.gov/products/types/AFD/locations/${office}`, {headers: UD.UA, ttl: 600}));
+  const items = (list && list['@graph'] || []).slice(0, 12);
+  if (!items.length) { $('#key').innerHTML = '<p class="err">The discussion is unavailable right now.</p>'; return; }
+  $('#ver').innerHTML = items.map((p, i) => `<option value="${esc(p['@id'])}">${i ? '' : 'Latest · '}${esc(UD.dayName(p.issuanceTime, UD.TZ_HOME, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}))}</option>`).join('');
+  $('#ver').onchange = e => load(e.target.value);
+  const words = Object.keys(GLOSS).sort((a, b) => b.length - a.length);
+  const re = new RegExp('\\b(' + words.map(w => w.replace(/[-]/g, '\\-')).join('|') + ')\\b', 'g');
+  const gl = html => html.replace(re, m => `<abbr class="g" title="${esc(GLOSS[m])}" tabindex="0">${m}</abbr>`);
+  const tidy = s => { s = s.replace(/\r/g, ''); if (s === s.toUpperCase() && /[A-Z]{4}/.test(s)) s = s.toLowerCase().replace(/(^|[.!?]\s+|\n\s*)([a-z])/g, (m, a, b) => a + b.toUpperCase()); return s; };
+  const paras = s => tidy(s).split(/\n\s*\n/).map(p => p.replace(/\n/g, ' ').trim()).filter(Boolean);
+
+  async function load(id) {
+    $('#body').innerHTML = '<div class="card skeleton" style="height:300px"></div>';
+    const p = await UD.safe(UD.json(id, {headers: UD.UA, ttl: 3600}));
+    if (!p) { $('#body').innerHTML = '<p class="err">Could not load that discussion.</p>'; return; }
+    const txt = p.productText.replace(/\r/g, '');
+    $('#sub').textContent = `From the National Weather Service office in ${p.issuingOffice ? p.issuingOffice : office}, issued ${UD.dayName(p.issuanceTime, UD.TZ_HOME, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}. Hover or tap any dotted word for a plain-English meaning.`;
+    const secs = [];
+    txt.split(/\n&&\n?/).forEach(block => {
+      const m = block.match(/^\s*\.([A-Z0-9 \/,()'-]+?)(?:\.\.\.|\s*\n)([\s\S]*)$/m);
+      if (!m) return;
+      const head = m[1].trim();
+      if (/WATCHES\/WARNINGS|PRELIMINARY POINT|^\$\$/i.test(head)) return;
+      const body = m[2].replace(/^\s*\([^)\n]*\)\s*\n/, '').replace(/^\s*Issued at[^\n]*\n/m, '').replace(/^\s*Updated at[^\n]*\n/m, '');
+      secs.push({head, body});
+    });
+    const nice = h => { const k = Object.keys(NICE).find(k => h.toUpperCase().startsWith(k)); return k ? NICE[k] : h.charAt(0) + h.slice(1).toLowerCase(); };
+    /* key points */
+    const km = secs.find(s => /KEY MESSAGES/i.test(s.head));
+    let bullets = [];
+    if (km) bullets = tidy(km.body).split(/\n\s*-\s+|\n\s*\*\s+|^\s*-\s+/m).map(x => x.replace(/\n/g, ' ').trim()).filter(x => x.length > 20);
+    if (!bullets.length) { const first = secs.find(s => /SHORT|NEAR|SYNOPSIS|DISCUSSION|UPDATE/i.test(s.head)) || secs[0]; if (first) bullets = paras(first.body).slice(0, 1)[0]?.split(/(?<=\.)\s+(?=[A-Z])/).slice(0, 3) || []; }
+    $('#key').innerHTML = `<span class="kicker">${km ? 'Key messages from forecasters' : 'The short version'}</span><ul>${bullets.slice(0, 5).map(b => `<li>${gl(esc(b))}</li>`).join('')}</ul>`;
+    const show = secs.filter(s => !/KEY MESSAGES/i.test(s.head));
+    $('#toc').innerHTML = show.map((s, i) => `<a href="#s${i}">${esc(nice(s.head))}</a>`).join('');
+    $('#body').innerHTML = show.map((s, i) => `<section class="card sec" id="s${i}"><h2>${esc(nice(s.head))}</h2><div class="prose">${paras(s.body).map(x => `<p>${gl(esc(x))}</p>`).join('')}</div></section>`).join('')
+      + `<p class="dim" style="font-size:13px">Source: NWS ${esc(office)} Area Forecast Discussion. <a href="https://forecast.weather.gov/product.php?site=${esc(office)}&issuedby=${esc(office)}&product=AFD">Original text →</a></p>`;
+  }
+  load(items[0]['@id']);
+});
+</script>
+</body>
+</html>

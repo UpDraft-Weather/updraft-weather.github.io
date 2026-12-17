@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forecast report card — Updraft</title>
+<meta name="description" content="Every Updraft morning forecast, graded against what actually happened.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.gradebox{border-radius:24px;padding:28px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;background:linear-gradient(150deg,rgba(61,220,255,.16),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12)}
+.letter{width:140px;height:140px;border-radius:32px;display:grid;place-items:center;font-size:84px;font-weight:900;letter-spacing:-.05em;background:rgba(7,13,34,.55);border:2px solid var(--gc,#3DDCFF);color:var(--gc,#3DDCFF)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1 1 420px}
+.g{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;font-weight:900}
+.err-u{color:#FF8A3D}.err-d{color:#3DDCFF}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.spark svg{width:100%;height:160px;display:block}
+@media (max-width:900px){.kpis,.how{grid-template-columns:1fr}.letter{width:110px;height:110px;font-size:64px}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Forecast report card</span><h1 style="margin-top:4px">How did we do?</h1>
+    <p>Every morning's posted forecast for <span id="town">Angleton</span> is checked against what the Brazoria County Airport (KLBX) actually measured. No hiding the misses.</p></div></div>
+  <section class="gradebox" id="hero"><div class="skeleton" style="height:140px;width:100%"></div></section>
+  <section class="card spark" id="sparkc" hidden><div class="card-h"><h2>Forecast vs actual highs</h2><span class="dim" style="font-size:13px"><span style="color:#FF8A3D">●</span> Actual &nbsp; <span style="color:#fff">○</span> Our forecast</span></div><svg id="spark" viewBox="0 0 900 160" preserveAspectRatio="none" aria-label="Chart of forecast and actual highs"></svg></section>
+  <section class="card"><div class="card-h"><h2>Day by day</h2></div><div class="scroll-x"><table class="t" id="tbl"></table></div></section>
+  <section class="how">
+    <div class="card"><h3>What we grade</h3><p class="muted" style="font-size:14px">The high and low from the 6 AM graphic (today's high, tonight's low) and whether it rained when we said it would.</p></div>
+    <div class="card"><h3>How the score works</h3><p class="muted" style="font-size:14px">Start at 100. Miss the high by more than 1° and lose 6 points per degree; the low costs 4 per degree. A wrong rain call costs 12. 30–50% rain chances aren't counted either way.</p></div>
+    <div class="card"><h3>Grades</h3><p class="muted" style="font-size:14px">A 90+ · B 80+ · C 70+ · D 60+ · F below 60. Days are graded the morning after, once the overnight low is in.</p></div>
+  </section>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+const GC = {A: '#34D399', B: '#7DD3FC', C: '#FFC94D', D: '#FF8A3D', F: '#F43F5E'};
+UD.boot('report.html', async () => {
+  const $ = UD.$, esc = UD.esc;
+  UD.strip(UD.HOME, $('#strip'));
+  const j = await UD.safe(UD.json(UD.RAW + 'status/forecast_log.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300}));
+  const days = (j && j.days || []).slice().reverse();
+  if (j && j.town) $('#town').textContent = j.town;
+  const graded = days.filter(d => d.grade);
+  const fmt = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'});
+  if (!graded.length) {
+    const first = days.length ? fmt(days[days.length - 1].date) : 'tomorrow morning';
+    $('#hero').innerHTML = `<div class="letter" style="--gc:rgba(255,255,255,.4)">–</div><div style="flex:1 1 380px"><h2>Grading starts soon</h2><p class="muted" style="margin:8px 0 0;font-size:16px">Tracking began ${esc(first)}. Each day gets its grade the next morning once the overnight low is measured — check back then.</p></div>`;
+  } else {
+    const last = graded.slice(0, 30), avg = f => last.reduce((s, d) => s + Math.abs(d[f] ?? 0), 0) / last.length;
+    const sc = Math.round(last.reduce((s, d) => s + d.score, 0) / last.length), L = sc >= 90 ? 'A' : sc >= 80 ? 'B' : sc >= 70 ? 'C' : sc >= 60 ? 'D' : 'F';
+    const within = last.filter(d => Math.abs(d.high_err ?? 99) <= 2).length, rain = last.filter(d => d.rain_hit != null), rh = rain.filter(d => d.rain_hit).length;
+    $('#hero').innerHTML = `<div class="letter" style="--gc:${GC[L]}">${L}</div><div style="flex:1 1 220px"><span class="kicker">Last ${last.length} day${last.length > 1 ? 's' : ''}</span><h2 style="font-size:28px;margin-top:4px">Average score ${sc}</h2></div>
+      <div class="kpis"><div class="stat"><div class="k">Highs off by</div><div class="v">±${avg('high_err').toFixed(1)}°</div></div><div class="stat"><div class="k">Lows off by</div><div class="v">±${avg('low_err').toFixed(1)}°</div></div>
+      <div class="stat"><div class="k">Highs within 2°</div><div class="v">${Math.round(within / last.length * 100)}%</div></div>${rain.length ? `<div class="stat"><div class="k">Rain calls right</div><div class="v">${rh} of ${rain.length}</div></div>` : ''}</div>`;
+    const C = graded.slice(0, 30).reverse();
+    if (C.length > 1) {
+      const v = C.flatMap(d => [d.fc_high, d.obs_high]).filter(x => x != null), mn = Math.min(...v) - 3, mx = Math.max(...v) + 3;
+      const X = i => 30 + i * 840 / (C.length - 1), Y = t => 10 + (1 - (t - mn) / (mx - mn)) * 140;
+      $('#spark').innerHTML = C.map((d, i) => `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(d.fc_high)}" y2="${Y(d.obs_high)}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>`).join('')
+        + `<path d="${C.map((d, i) => `${i ? 'L' : 'M'}${X(i)},${Y(d.obs_high)}`).join('')}" fill="none" stroke="#FF8A3D" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`
+        + C.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d.obs_high)}" r="4" fill="#FF8A3D"/><circle cx="${X(i)}" cy="${Y(d.fc_high)}" r="4" fill="none" stroke="#fff" stroke-width="2"><title>${d.date}: forecast ${d.fc_high}°, actual ${d.obs_high}°</title></circle>`).join('');
+      $('#sparkc').hidden = false;
+    }
+  }
+  const e = v => v == null ? '—' : v === 0 ? '<b style="color:#34D399">Exact</b>' : `<span class="${v > 0 ? 'err-u' : 'err-d'}">${v > 0 ? '+' : ''}${v}°</span>`;
+  $('#tbl').innerHTML = `<thead><tr><th>Day</th><th>Forecast</th><th>Actual</th><th>High miss</th><th>Low miss</th><th>Rain</th><th>Grade</th></tr></thead><tbody>` + (days.length ? days.map(d => `<tr>
+    <td><b>${fmt(d.date)}</b></td><td>${d.fc_high ?? '—'}° / ${d.fc_low ?? '—'}° · ${d.fc_rain ?? 0}%</td>
+    <td>${d.obs_high != null ? `${d.obs_high}° / ${d.obs_low}°${d.obs_rain != null ? ` · ${d.obs_rain.toFixed(2)}"` : ''}` : `<span class="dim">${d.missing ? 'No data' : 'Waiting'}</span>`}</td>
+    <td>${e(d.high_err)}</td><td>${e(d.low_err)}</td><td>${d.rain_hit == null ? '<span class="dim">—</span>' : d.rain_hit ? '✔' : '✘'}</td>
+    <td>${d.grade ? `<span class="g" style="background:${GC[d.grade]}22;color:${GC[d.grade]}">${d.grade}</span>` : '<span class="dim">—</span>'}</td></tr>`).join('') : '<tr><td colspan="7" class="dim">No forecasts logged yet.</td></tr>') + '</tbody>';
+});
+</script>
+</body>
+</html>
