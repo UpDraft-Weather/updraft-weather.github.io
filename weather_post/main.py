@@ -456,7 +456,8 @@ def main() -> int:
     print(f"Rendered {png}")
     if not args.sample:
         try:  # forecast report card: keep this morning's forecast, grade the finished days
-            reportcard.record(today, towns[0])
+            if not args.no_facebook:  # only the real morning forecast gets graded
+                reportcard.record(today, towns[0])
             print(f"Report card: verified {reportcard.verify(ua, tz, now)} day(s).")
         except Exception as e:
             print(f"Report card skipped: {e}")
