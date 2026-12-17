@@ -5,6 +5,10 @@
     "reel": "2026-12-17",
     "weekly": "2026-12-15"
   },
-  "fishalerts": {},
+  "fishalerts": {
+    "2026-12-18": [
+      "offshore"
+    ]
+  },
   "tropical": {}
 }
