@@ -23,7 +23,7 @@ body>footer{display:none}
 .lay button.on{border-color:var(--cyan);background:rgba(61,220,255,.12)}
 .mapbox{position:relative;min-height:0}
 #map{position:absolute;inset:0}
-.ctl{position:absolute;z-index:600;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(7,13,34,.86);backdrop-filter:blur(10px);
+.ctl{position:absolute;z-index:600;left:64px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;background:rgba(7,13,34,.86);backdrop-filter:blur(10px);
   border:1px solid var(--line2);border-radius:16px;padding:10px 14px;max-width:760px;margin:0 auto}
 .ctl .play{width:44px;height:44px;border-radius:12px;border:0;background:var(--cyan);color:var(--ink);font-size:16px;font-weight:900;flex:0 0 44px}
 .ctl input{flex:1;accent-color:#3DDCFF;min-width:60px}
@@ -40,8 +40,8 @@ body>footer{display:none}
   body{height:auto;overflow:auto}
   .rw{grid-template-columns:1fr;grid-template-rows:70vh auto}
   .mapbox{order:1;height:70vh}.side{order:2;border-right:0}
-  .legend{left:10px;right:auto;top:10px;min-width:160px}
-  .ctl{left:10px;right:10px;bottom:10px}
+  .legend{right:10px;top:10px;min-width:150px;max-width:60%}
+  .ctl{left:56px;right:10px;bottom:10px}
 }
 </style>
 </head>
@@ -64,10 +64,11 @@ body>footer{display:none}
 <script>
 UD.boot('radar.html', async LOC => {
   const $ = UD.$, esc = UD.esc, Lf = window.L;
-  const map = Lf.map('map', {zoomControl: true, preferCanvas: true}).setView([LOC.lat, LOC.lon], 8);
-  Lf.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 13}).addTo(map);
+  const map = Lf.map('map', {zoomControl: false, preferCanvas: true}).setView([LOC.lat, LOC.lon], 8);
+  Lf.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(map);
+  Lf.control.zoom({position: 'bottomleft'}).addTo(map);
   map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
-  Lf.tileLayer(UD.BASE_LABELS, {subdomains: 'abcd', pane: 'labels', maxZoom: 13}).addTo(map);
+  Lf.tileLayer(UD.BASE_LABELS, {pane: 'labels', maxZoom: 16}).addTo(map);
   Lf.circleMarker([LOC.lat, LOC.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1, pane: 'labels'}).addTo(map).bindTooltip(UD.label(LOC));
   let opacity = .8;
 
@@ -85,7 +86,7 @@ UD.boot('radar.html', async LOC => {
   let rainLayer = 'q2-p24h-900913';
 
   /* radar frames */
-  const frames = UD.radarFrames().map(m => ({m, layer: Lf.tileLayer(UD.IEM(UD.radarLayer(m)), {opacity: 0, maxNativeZoom: 10, maxZoom: 13, zIndex: 300})}));
+  const frames = UD.radarFrames().map(m => ({m, layer: Lf.tileLayer(UD.IEM(UD.radarLayer(m)), {opacity: 0, maxNativeZoom: 10, maxZoom: 16, zIndex: 300})}));
   let idx = frames.length - 1, timer = null;
   const stamp = m => { const d = new Date(Date.now() - m * 60e3); d.setMinutes(Math.floor(d.getMinutes() / 5) * 5); return UD.time(d, UD.TZ_HOME); };
   function show(i) { idx = i; frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === i ? opacity : 0)); $('#tl').value = i; $('#tm').textContent = (frames[i].m ? frames[i].m + ' min ago' : 'Now') ; $('#tm').title = stamp(frames[i].m); }
@@ -99,8 +100,8 @@ UD.boot('radar.html', async LOC => {
   setInterval(() => frames.forEach(f => f.layer.redraw()), 5 * 60e3);
 
   /* other layers */
-  const rainTL = Lf.tileLayer(UD.IEM(rainLayer), {opacity, maxNativeZoom: 10, maxZoom: 13, zIndex: 290});
-  const satTL = Lf.tileLayer(UD.IEM('goes-east-ir-4km-900913'), {opacity, maxNativeZoom: 9, maxZoom: 13, zIndex: 280});
+  const rainTL = Lf.tileLayer(UD.IEM(rainLayer), {opacity, maxNativeZoom: 10, maxZoom: 16, zIndex: 290});
+  const satTL = Lf.tileLayer(UD.IEM('goes-east-ir-4km-900913'), {opacity, maxNativeZoom: 9, maxZoom: 16, zIndex: 280});
   const warnG = Lf.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .18}),
     onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 180)}<br><span style="opacity:.7">Until ${esc(new Date(f.properties.ends || f.properties.expires).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: UD.TZ_HOME}))}</span>`)});
   const tempG = Lf.layerGroup();

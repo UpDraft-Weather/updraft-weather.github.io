@@ -24,7 +24,7 @@
 .loc-chips{display:flex;gap:8px;flex-wrap:wrap}
 .loc-chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff}
 .loc-chips a.on{background:rgba(61,220,255,.16);border-color:rgba(61,220,255,.5)}
-@media (max-width:900px){.dtl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.dtl .stat .v{font-size:15px}}
 </style>
 </head>
 <body>
@@ -64,7 +64,7 @@
     <div class="card"><div class="card-h"><h2>Today in detail</h2></div><p class="today-txt" id="tdet" style="margin:0"></p>
       <div class="dtl" id="tmore" style="margin-top:14px"></div></div>
     <div class="card post" id="post" hidden><div class="card-h"><h2>This morning's graphic</h2><a href="https://www.facebook.com/UpDraftWeather1">On Facebook →</a></div>
-      <img id="postimg" alt="Updraft daily forecast graphic for Brazoria County" loading="lazy"></div>
+      <img id="postimg" alt="Updraft daily forecast graphic for Brazoria County"></div>
   </div>
 </section>
 
@@ -103,9 +103,9 @@ UD.boot('index.html', async L => {
   function L_map() {
     const m = window.L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer:coarse)').matches})
       .setView([L.lat, L.lon], 8);
-    window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 12}).addTo(m);
+    window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(m);
     window.L.tileLayer(UD.IEM(UD.radarLayer(0)), {opacity: .75, maxNativeZoom: 10}).addTo(m);
-    window.L.tileLayer(UD.BASE_LABELS, {subdomains: 'abcd', pane: 'markerPane'}).addTo(m);
+    window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
     $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);
     return m;

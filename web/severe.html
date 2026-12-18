@@ -84,7 +84,7 @@ UD.boot('severe.html', async L => {
   const pt = await UD.safe(UD.point(L));
   const state = pt && pt.relativeLocation ? pt.relativeLocation.properties.state : (L.region && L.region.length === 2 ? L.region : null);
   const map = window.L.map('amap', {scrollWheelZoom: false}).setView([L.lat, L.lon], 6);
-  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, subdomains: 'abcd', maxZoom: 12}).addTo(map);
+  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(map);
   window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map);
   const gl = window.L.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .2}),
     onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 200)}`)}).addTo(map);

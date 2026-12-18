@@ -47,7 +47,7 @@
 
   <section class="two">
     <div class="card tide"><div class="card-h"><h2>Tides · <span id="tst">Freeport Harbor</span></h2><span class="dim" id="tnow" style="font-size:13px"></span></div>
-      <svg id="tsvg" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="Tide chart"></svg>
+      <svg id="tsvg" viewBox="0 0 800 220" role="img" aria-label="Tide chart"></svg>
       <div class="chips" id="tchips" style="margin-top:10px"></div></div>
     <div class="card"><div class="card-h"><h2>Conditions</h2></div><div class="stats" id="cond" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
       <div style="margin-top:16px"><span class="kicker">Solunar</span><div class="chips" id="sol" style="margin-top:8px"></div></div></div>
@@ -93,16 +93,22 @@ UD.boot('fishing.html', async () => {
   const ct = s => { const [d, t] = s.split(' '); return new Date(`${d}T${t}:00`); }; // station local; viewer assumed Central for the chart
   if (curve && curve.predictions) {
     const P = curve.predictions.map(p => ({t: ct(p.t), v: +p.v})), vs = P.map(p => p.v), mn = Math.min(...vs) - .2, mx = Math.max(...vs) + .2;
-    const t0 = P[0].t.getTime(), t1 = P[P.length - 1].t.getTime(), X = t => (t - t0) / (t1 - t0) * 800, Y = v => 20 + (1 - (v - mn) / (mx - mn)) * 170;
-    const path = P.map((p, i) => `${i ? 'L' : 'M'}${X(p.t.getTime()).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
-    const nowLocal = new Date(new Date().toLocaleString('en-US', {timeZone: TZ})).getTime();
-    let marks = '';
-    for (let h = 0; h <= 24; h += 6) { const x = h / 24 * 800; marks += `<line x1="${x}" x2="${x}" y1="10" y2="200" stroke="rgba(255,255,255,.07)"/><text x="${Math.min(770, Math.max(4, x - 12))}" y="215" fill="rgba(255,255,255,.5)" font-size="11">${['12a', '6a', '12p', '6p', '12a'][h / 6]}</text>`; }
-    const hl = (hilo && hilo.predictions || []).map(p => { const x = X(ct(p.t).getTime()), y = Y(+p.v); return `<circle cx="${x}" cy="${y}" r="4" fill="${p.type === 'H' ? '#3DDCFF' : '#FF8A3D'}"/><text x="${Math.min(740, Math.max(4, x - 22))}" y="${p.type === 'H' ? y - 10 : y + 20}" fill="#fff" font-size="12" font-weight="700">${(+p.v).toFixed(1)} ft</text>`; }).join('');
-    const nx = X(nowLocal);
-    $('#tsvg').innerHTML = `<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3DDCFF" stop-opacity=".45"/><stop offset="1" stop-color="#3DDCFF" stop-opacity="0"/></linearGradient></defs>${marks}
-      <path d="${path}L800,200L0,200Z" fill="url(#wg)"/><path d="${path}" fill="none" stroke="#3DDCFF" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${hl}
-      ${nx > 0 && nx < 800 ? `<line x1="${nx}" x2="${nx}" y1="10" y2="200" stroke="#FFC94D" stroke-width="2" stroke-dasharray="4 4"/><text x="${Math.min(760, nx + 6)}" y="22" fill="#FFC94D" font-size="12" font-weight="800">Now</text>` : ''}`;
+    const t0 = P[0].t.getTime(), t1 = P[P.length - 1].t.getTime();
+    const drawTide = () => {
+      const svg = $('#tsvg'), W = Math.max(300, svg.clientWidth || 800), H = 220;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const X = t => (t - t0) / (t1 - t0) * (W - 8) + 4, Y = v => 24 + (1 - (v - mn) / (mx - mn)) * 166;
+      const path = P.map((p, i) => `${i ? 'L' : 'M'}${X(p.t.getTime()).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+      const nowLocal = new Date(new Date().toLocaleString('en-US', {timeZone: TZ})).getTime();
+      let marks = '';
+      for (let h = 0; h <= 24; h += 6) { const x = X(t0 + h * 3600e3); marks += `<line x1="${x}" x2="${x}" y1="14" y2="200" stroke="rgba(255,255,255,.07)"/><text x="${Math.min(W - 26, Math.max(4, x - 10))}" y="215" fill="rgba(255,255,255,.5)" font-size="11">${['12a', '6a', '12p', '6p', '12a'][h / 6]}</text>`; }
+      const hl = (hilo && hilo.predictions || []).map(p => { const x = X(ct(p.t).getTime()), y = Y(+p.v); return `<circle cx="${x}" cy="${y}" r="4.5" fill="${p.type === 'H' ? '#3DDCFF' : '#FF8A3D'}"/><text x="${Math.min(W - 44, Math.max(4, x - 20))}" y="${p.type === 'H' ? y - 11 : y + 21}" fill="#fff" font-size="12" font-weight="700">${(+p.v).toFixed(1)} ft</text>`; }).join('');
+      const nx = X(nowLocal);
+      svg.innerHTML = `<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3DDCFF" stop-opacity=".45"/><stop offset="1" stop-color="#3DDCFF" stop-opacity="0"/></linearGradient></defs>${marks}
+        <path d="${path}L${W - 4},200L4,200Z" fill="url(#wg)"/><path d="${path}" fill="none" stroke="#3DDCFF" stroke-width="2.5"/>${hl}
+        ${nx > 4 && nx < W - 4 ? `<line x1="${nx}" x2="${nx}" y1="14" y2="200" stroke="#FFC94D" stroke-width="2" stroke-dasharray="4 4"/><text x="${Math.min(W - 32, nx + 6)}" y="14" fill="#FFC94D" font-size="12" font-weight="800">Now</text>` : ''}`;
+    };
+    drawTide(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawTide, 200); });
     $('#tchips').innerHTML = (hilo && hilo.predictions || []).map(p => `<span>${p.type === 'H' ? '⬆ High' : '⬇ Low'} <b>${UD.time(ct(p.t), TZ)}</b> · ${(+p.v).toFixed(1)} ft</span>`).join('');
     const lw = wl && wl.data && wl.data[0];
     $('#tnow').textContent = lw ? `Water level now ${(+lw.v).toFixed(2)} ft (MLLW)` : 'NOAA predictions';
@@ -119,8 +125,17 @@ UD.boot('fishing.html', async () => {
     const d = days[sel];
     $('#dayp').innerHTML = days.map((x, i) => `<button role="tab" aria-selected="${i === sel}" class="${i === sel ? 'on' : ''}" data-i="${i}">${x.date === today ? 'Today' : esc(x.short_name)} ${x.moon.emoji}</button>`).join('');
     UD.$$('#dayp button').forEach(b => b.onclick = () => { sel = +b.dataset.i; paint(); });
-    $('#bite').innerHTML = `<div class="moon" aria-hidden="true">${d.moon.emoji}</div><div style="flex:1 1 300px"><span class="kicker">Best bite ${d.date === today ? 'today' : esc(d.name)}</span>
-      <div class="v">${esc(d.best ? d.best.label : '—')}</div><div class="muted" style="margin-top:4px">${esc(d.best ? d.best.why : '')} · ${esc(d.moon.name)}, ${d.moon.illum}% lit</div></div>
+    let kick = `Best bite ${d.date === today ? 'today' : esc(d.name)}`, win = d.best ? d.best.label : '—', why = d.best ? d.best.why : '';
+    if (d.date === today) {  // once today's best window has passed, point to the next one
+      const now = Date.now(), wins = [...d.solunar.major.map(w => ({...w, t: 'major'})), ...d.solunar.minor.map(w => ({...w, t: 'minor'}))].filter(w => Date.parse(w.end) > now).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+      const bestEnd = d.best && [...d.solunar.major, ...d.solunar.minor].find(w => w.label === d.best.label);
+      if (bestEnd && Date.parse(bestEnd.end) < now) {
+        if (wins.length) { kick = Date.parse(wins[0].start) <= now ? 'Bite window open now' : 'Next bite window'; win = wins[0].label; why = `${wins[0].t} solunar period · today's best was ${d.best.label}`; }
+        else { kick = 'Today\'s best bite was'; }
+      }
+    }
+    $('#bite').innerHTML = `<div class="moon" aria-hidden="true">${d.moon.emoji}</div><div style="flex:1 1 300px"><span class="kicker">${kick}</span>
+      <div class="v">${esc(win)}</div><div class="muted" style="margin-top:4px">${esc(why)} · ${esc(d.moon.name)}, ${d.moon.illum}% lit</div></div>
       <div class="stats" style="grid-template-columns:repeat(3,minmax(90px,1fr));flex:1 1 320px"><div class="stat"><div class="k">Air</div><div class="v">${UD.deg(d.air_high)} · ${esc(d.cond)}</div></div>
       <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.wind)}</div></div><div class="stat"><div class="k">Seas</div><div class="v">${esc(d.seas_near || '—')}</div></div></div>`;
     $('#rates').innerHTML = f.waters.map(w => { const r = d.ratings[w.key]; return `<div class="rate" style="--c:${r.color}"><span class="kicker">${esc(w.name)}</span><div class="l">${esc(r.label)}</div>

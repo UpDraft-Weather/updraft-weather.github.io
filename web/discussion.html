@@ -76,7 +76,8 @@ UD.boot('discussion.html', async L => {
     const p = await UD.safe(UD.json(id, {headers: UD.UA, ttl: 3600}));
     if (!p) { $('#body').innerHTML = '<p class="err">Could not load that discussion.</p>'; return; }
     const txt = p.productText.replace(/\r/g, '');
-    $('#sub').textContent = `From the National Weather Service office in ${p.issuingOffice ? p.issuingOffice : office}, issued ${UD.dayName(p.issuanceTime, UD.TZ_HOME, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}. Hover or tap any dotted word for a plain-English meaning.`;
+    const om = txt.match(/National Weather Service ([^\n]+)/);
+    $('#sub').textContent = `From the National Weather Service office in ${om ? om[1].trim() : office}, issued ${UD.dayName(p.issuanceTime, UD.TZ_HOME, {weekday: 'long', hour: 'numeric', minute: '2-digit'})}. Hover or tap any dotted word for a plain-English meaning.`;
     const secs = [];
     txt.split(/\n&&\n?/).forEach(block => {
       const m = block.match(/^\s*\.([A-Z0-9 \/,()'-]+?)(?:\.\.\.|\s*\n)([\s\S]*)$/m);

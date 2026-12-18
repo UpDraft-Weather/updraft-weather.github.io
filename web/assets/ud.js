@@ -293,6 +293,7 @@ UD.forecast = async (l) => {
       hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], pop: D.precipitation_probability_max[i], cond: UD.wmoText(D.weather_code[i]), icon: UD.wmoIcon(D.weather_code[i]),
       detail: `${UD.wmoText(D.weather_code[i])}. High ${Math.round(D.temperature_2m_max[i])}°, low ${Math.round(D.temperature_2m_min[i])}°. Wind ${UD.compass(D.wind_direction_10m_dominant[i])} up to ${Math.round(D.wind_speed_10m_max[i])} mph. Rain chance ${D.precipitation_probability_max[i] ?? 0}%.`});
   }
+  if (out.hourly[0] && out.current && out.current.temp != null) { out.hourly[0].temp = out.current.temp; out.hourly[0].icon = out.current.icon; }
   if (om) { out.sunrise = om.daily.sunrise[0]; out.sunset = om.daily.sunset[0]; out.uv = om.daily.uv_index_max[0]; out.utcOffset = om.utc_offset_seconds; }
   return out;
 };
@@ -331,9 +332,9 @@ UD.strip = async (l, el) => {
 };
 
 /* ---------------------------------------------------------------- maps */
-UD.BASE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-UD.BASE_LABELS = 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png';
-UD.ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a> · Radar: <a href="https://mesonet.agron.iastate.edu/">IEM</a>/NWS';
+UD.BASE = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+UD.BASE_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
+UD.ATTR = 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors · Radar: <a href="https://mesonet.agron.iastate.edu/">IEM</a>/NWS';
 UD.IEM = layer => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
 UD.radarFrames = () => { const f = []; for (let m = 50; m >= 0; m -= 5) f.push(m); return f; }; // minutes ago
 UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '');
