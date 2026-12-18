@@ -57,7 +57,9 @@ UD.boot('climate.html', async L => {
   const cached = UD.store.get(cacheKey, null);
   if (cached && cached.t > Date.now() - 12 * 3600e3) ({rows, source, station} = cached);
   else {
-    const meta = await UD.safe(acis('StnMeta', {bbox: [L.lon - .45, L.lat - .4, L.lon + .45, L.lat + .4].map(v => +v.toFixed(3)), elems: 'maxt,mint,pcpn', meta: 'name,sids,ll,valid_daterange'}));
+    $('#src').textContent = 'Loading official station records…';
+    const HOME_STN = {meta: [{name: 'FREEPORT 2 NW', sids: ['413340 2'], ll: [-95.38, 28.98], valid_daterange: [['1959-03-06', '9999-12-31'], ['1959-03-06', '9999-12-31'], ['1931-01-01', '9999-12-31']]}]};
+    const meta = UD.isHome(L) ? HOME_STN : await UD.safe(acis('StnMeta', {bbox: [L.lon - .45, L.lat - .4, L.lon + .45, L.lat + .4].map(v => +v.toFixed(3)), elems: 'maxt,mint,pcpn', meta: 'name,sids,ll,valid_daterange'}));
     const recent = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
     const cands = (meta && meta.meta || []).filter(m => m.valid_daterange[0] && m.valid_daterange[0][1] >= recent && m.valid_daterange[1] && m.valid_daterange[1][1] >= recent)
       .map(m => ({m, yrs: (Date.parse(m.valid_daterange[0][1]) - Date.parse(m.valid_daterange[0][0])) / 3.156e10, d: km(L.lat, L.lon, m.ll[1], m.ll[0])}))
