@@ -1,16 +1,16 @@
 {
- "generated": "2026-12-18T04:55:19.162656-06:00",
+ "generated": "2026-12-18T05:52:40.821486-06:00",
  "date": "2026-12-18",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.5,
+ "water_temp_f": 61.7,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 453,
-   "stage_ft": 4.52,
+   "cfs": 449,
+   "stage_ft": 4.51,
    "trend": "steady",
    "change_pct": -4,
    "high_cfs": 12000,
@@ -21,9 +21,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 20,
-   "stage_ft": 2.92,
+   "stage_ft": 2.91,
    "trend": "falling",
-   "change_pct": -42,
+   "change_pct": -41,
    "high_cfs": 2500,
    "low_cfs": 25
   }

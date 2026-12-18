@@ -1,7 +1,7 @@
 {
   "done": {
     "evening": "2026-12-17",
-    "fishing": "2026-12-17",
+    "fishing": "2026-12-18",
     "fishweekend": "2026-12-17",
     "reel": "2026-12-17",
     "weekly": "2026-12-15"
@@ -9,7 +9,8 @@
   "fishalerts": {
     "2026-12-18": [
       "offshore",
-      "bay"
+      "bay",
+      "surf"
     ]
   },
   "tropical": {}
