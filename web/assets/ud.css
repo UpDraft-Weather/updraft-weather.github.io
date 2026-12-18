@@ -210,3 +210,7 @@ body.app main{padding-top:16px}
 body.app .wrap{padding:0 14px}
 body.app .page-h .btn{display:none}
 @media (min-width:700px){.tabbar{left:50%;transform:translateX(-50%);max-width:560px;border-radius:20px 20px 0 0;border:1px solid rgba(255,255,255,.1)}}
+/* wide tables scroll inside their card instead of widening the page */
+.card,main .wrap>*,[class*="grid"]>*{min-width:0}
+.scroll-x{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+html,body{overflow-x:clip}
