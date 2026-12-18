@@ -135,6 +135,9 @@ function appChrome(active) {
   searchBox(UD.$('#q', top), UD.$('#qres', top));
   if (new URLSearchParams(location.search).has('search')) { box.hidden = false; sb.setAttribute('aria-expanded', true); setTimeout(() => UD.$('#q', top).focus(), 50); }
   document.body.insertAdjacentHTML('beforeend', UD.tabbar(TAB_OF[page] || 'more.html'));
+  // count of active alerts on the Alerts tab, same as the Today screen shows
+  UD.safe(UD.alerts(UD.loc)).then(a => { const t = UD.$('.tabbar a[href="severe.html"]'); if (!t || !a || !a.length) return;
+    t.insertAdjacentHTML('beforeend', `<span class="badge">${a.length}</span>`); t.style.color = 'var(--orange)'; });
   // the app's home screen is its own page; a forecast for a searched or tapped place opens forecast.html
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]'); if (!a) return;
