@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-18T05:52:40.821486-06:00",
+ "generated": "2026-12-18T08:57:43.740446-06:00",
  "date": "2026-12-18",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.7,
+ "water_temp_f": 60.3,
  "rivers": [
   {
    "name": "Brazos River",
@@ -12,7 +12,7 @@
    "cfs": 449,
    "stage_ft": 4.51,
    "trend": "steady",
-   "change_pct": -4,
+   "change_pct": -3,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -21,9 +21,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 20,
-   "stage_ft": 2.91,
+   "stage_ft": 2.9,
    "trend": "falling",
-   "change_pct": -41,
+   "change_pct": -40,
    "high_cfs": 2500,
    "low_cfs": 25
   }
