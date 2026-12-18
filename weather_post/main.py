@@ -238,10 +238,24 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
 
 
 def build_web() -> None:
-    """Copy the multi-page website (radar, severe, hurricanes, fishing, discussion, climate, report card)."""
+    """Publish the full website at the site root, and the same pages inside the app (/app/) so they open in-app on iPhone."""
     src = ROOT / "web"
-    if src.exists():
-        shutil.copytree(src, SITE / "beta", dirs_exist_ok=True)
+    if not src.exists():
+        return
+    shutil.copytree(src, SITE, dirs_exist_ok=True)  # replaces the old one-page homepage
+    app = SITE / "app"
+    for f in src.rglob("*"):
+        if f.is_dir():
+            continue
+        rel = f.relative_to(src)
+        dest = app / ("forecast.html" if rel.as_posix() == "index.html" else rel)  # the app keeps its own home screen
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest)
+    # old /beta/ links keep working
+    (SITE / "beta").mkdir(exist_ok=True)
+    (SITE / "beta" / "index.html").write_text(
+        '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../">'
+        '<link rel="canonical" href="../"><title>Updraft</title><a href="../">Updraft Weather</a>', encoding="utf-8")
 
 
 APP_ICON = """<!DOCTYPE html><html><head><style>*{{margin:0}}html,body{{width:{s}px;height:{s}px}}

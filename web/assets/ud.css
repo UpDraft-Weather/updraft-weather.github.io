@@ -187,3 +187,26 @@ footer a{color:var(--muted)}
   .tiles{grid-template-columns:1fr}
   .day{grid-template-columns:62px 28px 38px 28px 1fr 28px;gap:6px}
 }
+
+/* ---------------- app mode (inside the installed iPhone app) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1200;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(7,13,34,.92);backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);border-top:1px solid rgba(255,255,255,.1)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 4px;color:rgba(255,255,255,.55);font-size:10.5px;font-weight:700;border-radius:12px}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a.on{color:var(--cyan)}
+.tabbar a:active{background:rgba(255,255,255,.06)}
+body.app{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body.app>footer{display:none}
+.apptop{padding-top:env(safe-area-inset-top)}
+.apptop .wrap{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:8px 14px!important}
+.apptop .brand svg{width:32px;height:32px}
+.apptop .atitle{text-align:center;font-size:17px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apptop .aseek,.apptop .aback{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--line);justify-self:end}
+.apptop .aback{justify-self:start}
+.apptop .search{grid-column:1/-1;order:5;flex:none;display:block}
+.apptop .search[hidden]{display:none}
+body.app main{padding-top:16px}
+body.app .wrap{padding:0 14px}
+body.app .page-h .btn{display:none}
+@media (min-width:700px){.tabbar{left:50%;transform:translateX(-50%);max-width:560px;border-radius:20px 20px 0 0;border:1px solid rgba(255,255,255,.1)}}

@@ -183,6 +183,21 @@
   .river small { display: block; color: var(--muted); font-size: 12px; }
   .river .tr { font-weight: 800; font-size: 13px; text-transform: capitalize; }
   .fnote { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 14px; line-height: 1.4; }
+
+  /* bottom tab bar shared with the rest of the app (radar, alerts, more) */
+  .tabs { display: none; }
+  body { padding-bottom: calc(env(safe-area-inset-bottom) + 84px); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(7,13,34,.92); backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%); border-top: 1px solid rgba(255,255,255,.1); }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 4px; color: rgba(255,255,255,.55); font-size: 10.5px; font-weight: 700; border-radius: 12px; text-decoration: none; }
+  .tabbar a svg { width: 24px; height: 24px; }
+  .tabbar a.on { color: var(--cyan); }
+  .radarlink { display: block; color: inherit; text-decoration: none; position: relative; }
+  .radarlink .open { position: absolute; right: 10px; bottom: 10px; background: rgba(7,13,34,.85); border: 1px solid var(--line); color: var(--cyan); font-weight: 800; font-size: 13px; padding: 7px 11px; border-radius: 10px; }
+  .search-go { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 11px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 14.5px; text-decoration: none; }
+  .search-go svg { width: 18px; height: 18px; }
+  @media (min-width: 700px) { .tabbar { left: 50%; transform: translateX(-50%); max-width: 560px; border-radius: 20px 20px 0 0; border: 1px solid rgba(255,255,255,.1); } }
 </style>
 </head>
 <body>
@@ -210,6 +225,7 @@
 
   <div id="v-weather">
   <nav class="places" id="places"></nav>
+  <a class="search-go" href="forecast.html?search=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search any city, ZIP or place</a>
 
   <section class="hero skeleton" id="hero">
     <div class="place" id="place">Loading…</div>
@@ -236,7 +252,7 @@
 
   <section class="grid" id="tiles"></section>
 
-  <section class="card"><div class="label">Radar <span id="radarname"></span></div><div class="radar"><img id="radar" alt="Animated National Weather Service radar loop"></div></section>
+  <section class="card"><div class="label">Radar <span id="radarname"></span></div><a class="radarlink" href="radar.html"><div class="radar"><img id="radar" alt="Animated National Weather Service radar loop"></div><span class="open">Open live radar ›</span></a></section>
   </div>
 
   <div id="v-fishing" hidden>
@@ -254,6 +270,13 @@
   <div class="status" id="status">Data: National Weather Service · <a href="../">updraft-weather.github.io</a></div>
 </div>
 
+<nav class="tabbar" aria-label="App sections">
+  <a href="index.html" data-v="weather" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13a4 4 0 1 1 6.9-2.8"/><path d="M9 20h8a3.5 3.5 0 0 0 .6-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 20z"/><path d="M8 3v1.5M3 8h1.5M4.5 4.5l1 1"/></svg><span>Today</span></a>
+  <a href="radar.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Radar</span></a>
+  <a href="severe.html" id="tab-alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4.5"/><path d="M12 17.4v.2"/></svg><span>Alerts</span></a>
+  <a href="index.html#fishing" data-v="fishing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c4-5 11-6.5 16-3l3-2.5-1 5.5 1 5.5-3-2.5c-5 3.5-12 2-16-3z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/></svg><span>Fishing</span></a>
+  <a href="more.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg><span>More</span></a>
+</nav>
 <div class="sheet-bg" id="sheet-bg">
   <div class="sheet" role="dialog" aria-label="Install Updraft">
     <div class="grab"></div>
@@ -527,6 +550,7 @@ function render(d, loc, stale) {
     if ($('radar').dataset.src !== src) { $('radar').src = src; $('radar').dataset.src = src; }
     $('radarname').textContent = d.radar;
   }
+  { const n = (d.alerts || []).length, t = $('tab-alerts'); t.style.color = n ? '#FF8A3D' : ''; t.querySelector('span').textContent = n ? `Alerts (${n})` : 'Alerts'; }
   $('status').innerHTML = `Updated ${clock(new Date(d.at))} · Data: National Weather Service · <a href="../">updraft-weather.github.io</a>`;
 }
 
@@ -651,7 +675,7 @@ function renderFishing() {
   $('fnote').innerHTML = `${f.note}<br>Updated ${clock(new Date(f.generated))} · Data: NWS, NOAA, USGS`;
 }
 function showView(v) {
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('#tabs button, .tabbar a[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('v-weather').hidden = v !== 'weather'; $('v-fishing').hidden = v !== 'fishing';
   document.body.classList.toggle('fishing', v === 'fishing'); showErr('');
   store.set('view', v);
@@ -659,6 +683,8 @@ function showView(v) {
   if (v === 'fishing') history.replaceState(null, '', '#fishing'); else if (location.hash) history.replaceState(null, '', location.pathname);
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showView(b.dataset.v));
+document.querySelectorAll('.tabbar a[data-v]').forEach(a => a.onclick = e => { e.preventDefault(); showView(a.dataset.v); scrollTo({top: 0, behavior: 'smooth'}); });
+addEventListener('hashchange', () => showView(location.hash === '#fishing' ? 'fishing' : 'weather'));
 
 /* ---------- notifications (OneSignal web push) ---------- */
 const ONESIGNAL_APP_ID = '__ONESIGNAL_APP_ID__';
@@ -754,7 +780,8 @@ setupNotify();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 drawPlaces();
 if (current === '@gps' && gps) load(); else { if (current === '@gps') current = 'Angleton'; load(); }
-showView(location.hash === '#fishing' ? 'fishing' : store.get('view', 'weather'));
+showView(location.hash === '#fishing' ? 'fishing' : location.hash === '#notify' ? 'weather' : store.get('view', 'weather'));
+if (location.hash === '#notify') setTimeout(() => { const c = $('notify'); if (!c.hidden) c.scrollIntoView({behavior: 'smooth', block: 'center'}); else openSheet(); }, 600);
 </script>
 </body>
 </html>

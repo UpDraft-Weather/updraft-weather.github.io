@@ -62,7 +62,12 @@ UD.loc = (() => {
 UD.isHome = l => Math.abs(l.lat - UD.HOME.lat) < .001 && Math.abs(l.lon - UD.HOME.lon) < .001;
 UD.label = l => l.name + (l.region ? ', ' + l.region : '');
 UD.locQuery = l => `lat=${l.lat.toFixed(4)}&lon=${l.lon.toFixed(4)}&name=${encodeURIComponent(l.name)}&region=${encodeURIComponent(l.region || '')}`;
-UD.go = (l, page) => { UD.store.set('loc', l); recent(l); location.href = (page || location.pathname.split('/').pop() || 'index.html') + '?' + UD.locQuery(l); };
+UD.go = (l, page) => {
+  UD.store.set('loc', l); recent(l);
+  let p = page || location.pathname.split('/').pop() || 'index.html';
+  if (/\/app\//.test(location.pathname) && (p === 'index.html' || p === 'more.html' || p === '')) p = 'forecast.html';
+  location.href = p + '?' + UD.locQuery(l);
+};
 function recent(l) {
   const r = UD.store.get('recent', []).filter(x => UD.label(x) !== UD.label(l));
   r.unshift(l); UD.store.set('recent', r.slice(0, 6));
@@ -93,7 +98,42 @@ UD.geocode = async q => {
 };
 
 /* ---------------------------------------------------------------- header + footer */
+UD.TABS = [
+  ['index.html', 'Today', '<path d="M8 13a4 4 0 1 1 6.9-2.8"/><path d="M9 20h8a3.5 3.5 0 0 0 .6-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 20z"/><path d="M8 3v1.5M3 8h1.5M4.5 4.5l1 1"/>'],
+  ['radar.html', 'Radar', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'],
+  ['severe.html', 'Alerts', '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4.5"/><path d="M12 17.4v.2"/>'],
+  ['index.html#fishing', 'Fishing', '<path d="M3 12c4-5 11-6.5 16-3l3-2.5-1 5.5 1 5.5-3-2.5c-5 3.5-12 2-16-3z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/>'],
+  ['more.html', 'More', '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'],
+];
+UD.APP = /\/app\//.test(location.pathname);
+UD.tabbar = active => `<nav class="tabbar" aria-label="App sections">${UD.TABS.map(([h, t, ic]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><span>${t}</span></a>`).join('')}</nav>`;
+const TAB_OF = {'radar.html': 'radar.html', 'severe.html': 'severe.html', 'forecast.html': 'index.html', 'fishing.html': 'index.html#fishing'};
+function appChrome(active) {
+  document.body.classList.add('app');
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const TITLES = {'radar.html': 'Radar', 'severe.html': 'Alerts', 'hurricane.html': 'Hurricanes', 'fishing.html': 'Fishing & marine', 'discussion.html': 'Forecast discussion',
+    'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'forecast.html': 'Forecast'};
+  const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html'].includes(page);
+  const top = document.createElement('header'); top.className = 'top apptop';
+  top.innerHTML = `<div class="wrap">${back ? `<a class="aback" href="more.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<a class="brand" href="index.html">${UD.LOGO}</a>`}
+    <b class="atitle">${UD.esc(TITLES[page] || 'Updraft')}</b>
+    <button class="aseek" aria-label="Search a location" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <div class="search" role="search" hidden><label><span class="sr">Search a location</span><input id="q" type="search" autocomplete="off" placeholder="City, ZIP or place" aria-controls="qres"></label><div class="results" id="qres" hidden></div></div></div>`;
+  document.body.prepend(top);
+  const sb = UD.$('.aseek', top), box = UD.$('.search', top);
+  sb.onclick = () => { box.hidden = !box.hidden; sb.setAttribute('aria-expanded', !box.hidden); if (!box.hidden) UD.$('#q', top).focus(); };
+  searchBox(UD.$('#q', top), UD.$('#qres', top));
+  if (new URLSearchParams(location.search).has('search')) { box.hidden = false; sb.setAttribute('aria-expanded', true); setTimeout(() => UD.$('#q', top).focus(), 50); }
+  document.body.insertAdjacentHTML('beforeend', UD.tabbar(TAB_OF[page] || 'more.html'));
+  // the app's home screen is its own page; a forecast for a searched or tapped place opens forecast.html
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]'); if (!a) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin === location.origin && /\/app\/(index\.html)?$/.test(u.pathname) && u.search.includes('lat=')) { e.preventDefault(); location.href = 'forecast.html' + u.search; }
+  });
+}
 UD.chrome = (active) => {
+  if (UD.APP) { appChrome(active); return; }
   const top = document.createElement('header'); top.className = 'top';
   top.innerHTML = `<div class="wrap">
     <a class="brand" href="index.html">${UD.LOGO}<span>Updraft</span></a>
