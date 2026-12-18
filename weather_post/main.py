@@ -234,23 +234,82 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
     (SITE / "favicon.svg").write_text(icons.LOGO, encoding="utf-8")
     (SITE / ".nojekyll").write_text("")
     build_app(cfg)
-    build_web()
+    build_web(cfg)
 
 
-def build_web() -> None:
+WEB_PAGES = ["index.html", "radar.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html", "report.html"]
+
+
+def _web_version(src: Path) -> str:
+    """Short fingerprint of the shared files, added to their links so a new deploy is picked up right away."""
+    import hashlib
+    h = hashlib.sha1()
+    for f in sorted((src / "assets").glob("*")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:8]
+
+
+def _prep_page(html: str, name: str, ver: str, base: str, in_app: bool) -> str:
+    """Version the shared files and add share-preview tags (Facebook, iMessage, X) to one page."""
+    html = re.sub(r'(assets/ud\.(?:css|js))(?=")', rf"\1?v={ver}", html)
+    title = re.search(r"<title>(.*?)</title>", html, re.S)
+    desc = re.search(r'<meta name="description" content="([^"]*)"', html)
+    page = "" if name in ("index.html", "forecast.html") else name
+    url = f"{base}/{page}"
+    tags = [f'<link rel="canonical" href="{url}">',
+            '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Updraft Weather">',
+            f'<meta property="og:url" content="{url}">',
+            f'<meta property="og:image" content="{base}/today.png">', '<meta property="og:image:width" content="1080">',
+            '<meta property="og:image:height" content="1080">', '<meta name="twitter:card" content="summary_large_image">']
+    if title:
+        tags.append(f'<meta property="og:title" content="{title.group(1).strip()}">')
+    if desc:
+        tags.append(f'<meta property="og:description" content="{desc.group(1)}">')
+    if in_app:
+        tags.append('<meta name="robots" content="noindex">')  # the app repeats the website; search engines should list the website
+    tags += ['<link rel="preconnect" href="https://api.weather.gov" crossorigin>',
+             '<link rel="dns-prefetch" href="https://api.open-meteo.com">']
+    if "leaflet" in html:
+        tags.append('<link rel="preconnect" href="https://server.arcgisonline.com">')
+    return html.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+
+
+def build_web(cfg: dict | None = None) -> None:
     """Publish the full website at the site root, and the same pages inside the app (/app/) so they open in-app on iPhone."""
     src = ROOT / "web"
     if not src.exists():
         return
-    shutil.copytree(src, SITE, dirs_exist_ok=True)  # replaces the old one-page homepage
+    base = site_url(cfg) if cfg else "https://updraft-weather.github.io"
+    ver = _web_version(src)
     app = SITE / "app"
     for f in src.rglob("*"):
         if f.is_dir():
             continue
         rel = f.relative_to(src)
-        dest = app / ("forecast.html" if rel.as_posix() == "index.html" else rel)  # the app keeps its own home screen
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dest)
+        for dest, in_app in ((SITE / rel, False), (app / ("forecast.html" if rel.as_posix() == "index.html" else rel), True)):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if f.suffix == ".html":
+                dest.write_text(_prep_page(f.read_text(encoding="utf-8"), dest.name, ver, base, in_app), encoding="utf-8")
+            else:
+                shutil.copy2(f, dest)
+    # the app's own pages load the shared files too: version those links the same way
+    for page in (app / "index.html", app / "sw.js"):
+        if page.exists():
+            page.write_text(page.read_text(encoding="utf-8").replace("__WEB_VERSION__", ver), encoding="utf-8")
+    # small web copy of the morning graphic (the PNG stays for Facebook)
+    png = SITE / "today.png"
+    if png.exists():
+        try:
+            from PIL import Image
+            with Image.open(png) as im:
+                im.convert("RGB").save(SITE / "today.webp", "WEBP", quality=82, method=5)
+        except Exception as e:  # never let this stop a deploy
+            print("webp copy skipped:", e)
+    # search engines
+    pages = "".join(f"<url><loc>{base}/{'' if p == 'index.html' else p}</loc></url>" for p in WEB_PAGES)
+    (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                      f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{pages}</urlset>\n', encoding="utf-8")
+    (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /beta/\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     # old /beta/ links keep working
     (SITE / "beta").mkdir(exist_ok=True)
     (SITE / "beta" / "index.html").write_text(

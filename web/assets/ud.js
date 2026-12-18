@@ -31,23 +31,33 @@ UD.hour = (d, tz) => new Date(d).toLocaleTimeString('en-US', {hour: 'numeric', t
 UD.dayName = (d, tz, o = {weekday: 'short'}) => new Date(d).toLocaleDateString('en-US', {timeZone: tz || UD.tz, ...o});
 UD.ymd = (d, tz) => new Date(d).toLocaleDateString('en-CA', {timeZone: tz || UD.tz});
 
-const memo = {};
-/* fetch JSON with a timeout and a short session cache */
+const memo = {}, inflight = {};
+/* fetch JSON with a timeout and a cache. Two callers asking for the same URL at once share one request.
+   Lookups that rarely change (ttl of an hour or more: grid points, stations, places) are kept across visits. */
 UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
-  const key = 'c_' + url;
+  const key = 'c_' + url, keep = ttl >= 3600, box = keep ? localStorage : sessionStorage;
   if (ttl) {
     if (memo[key] && memo[key].t > Date.now() - ttl * 1000) return memo[key].v;
-    try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && c.t > Date.now() - ttl * 1000) return (memo[key] = c).v; } catch (e) {}
+    try { const c = JSON.parse(box.getItem(key)); if (c && c.t > Date.now() - ttl * 1000) return (memo[key] = c).v; } catch (e) {}
   }
+  if (inflight[url]) return inflight[url];
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
-  try {
-    const r = await fetch(url, {headers, signal: ctl.signal});
-    if (!r.ok) throw new Error(r.status + ' ' + url);
-    const v = await r.json();
-    if (ttl) { memo[key] = {t: Date.now(), v}; try { sessionStorage.setItem(key, JSON.stringify(memo[key])); } catch (e) {} }
-    return v;
-  } finally { clearTimeout(tm); }
+  const job = (async () => {
+    try {
+      const r = await fetch(url, {headers, signal: ctl.signal});
+      if (!r.ok) throw new Error(r.status + ' ' + url);
+      const v = await r.json();
+      if (ttl) {
+        memo[key] = {t: Date.now(), v};
+        const txt = JSON.stringify(memo[key]);
+        if (!keep || txt.length < 200000) try { box.setItem(key, txt); } catch (e) { if (keep) pruneKept(); }
+      }
+      return v;
+    } finally { clearTimeout(tm); delete inflight[url]; }
+  })();
+  return (inflight[url] = job);
 };
+function pruneKept() { try { Object.keys(localStorage).filter(k => k.startsWith('c_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 UD.safe = async (p, d = null) => { try { return await p; } catch (e) { console.warn(e); return d; } };
 
 /* ---------------------------------------------------------------- location */
@@ -115,7 +125,7 @@ function appChrome(active) {
     'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'forecast.html': 'Forecast'};
   const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html'].includes(page);
   const top = document.createElement('header'); top.className = 'top apptop';
-  top.innerHTML = `<div class="wrap">${back ? `<a class="aback" href="more.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<a class="brand" href="index.html">${UD.LOGO}</a>`}
+  top.innerHTML = `<div class="wrap">${back ? `<a class="aback" href="more.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<a class="brand" href="index.html" aria-label="Updraft home">${UD.LOGO}</a>`}
     <b class="atitle">${UD.esc(TITLES[page] || 'Updraft')}</b>
     <button class="aseek" aria-label="Search a location" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <div class="search" role="search" hidden><label><span class="sr">Search a location</span><input id="q" type="search" autocomplete="off" placeholder="City, ZIP or place" aria-controls="qres"></label><div class="results" id="qres" hidden></div></div></div>`;
@@ -262,8 +272,10 @@ UD.forecast = async (l) => {
     jobs.push(UD.safe(UD.json(pt.forecast, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsDaily = j.properties.periods; }));
     jobs.push(UD.safe(UD.json(pt.forecastHourly, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsHourly = j.properties.periods; }));
     jobs.push(UD.safe(UD.json(pt.observationStations + '?limit=3', {ttl: 86400, headers: UD.UA})).then(async j => {
-      for (const st of (j && j.features || []).slice(0, 2)) {
-        const o = await UD.safe(UD.json(st.id + '/observations/latest', {ttl: 300, headers: UD.UA}));
+      const sts = (j && j.features || []).slice(0, 2);
+      const obs = await Promise.all(sts.map(st => UD.safe(UD.json(st.id + '/observations/latest', {ttl: 300, headers: UD.UA}))));
+      for (const [n, st] of sts.entries()) {
+        const o = obs[n];
         const p = o && o.properties;
         if (p && p.temperature && p.temperature.value != null && Date.now() - new Date(p.timestamp) < 2 * 3600e3) {
           out.obs = {...p, stationName: st.properties.name, stationId: st.properties.stationIdentifier}; break;

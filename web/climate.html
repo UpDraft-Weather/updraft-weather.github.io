@@ -52,6 +52,7 @@ UD.boot('climate.html', async L => {
   const num = v => v === 'T' ? 0.001 : (v === 'M' || v == null || v === '' ? null : parseFloat(v));
   const acis = (path, body) => fetch('https://data.rcc-acis.org/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   const km = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+  const Rp = UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&forecast_days=1&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`, {ttl: 1800}));  // runs alongside the records download
   let rows = [], source = '', station = null;
   const cacheKey = 'clim_' + L.lat.toFixed(2) + '_' + L.lon.toFixed(2);
   const cached = UD.store.get(cacheKey, null);
@@ -80,7 +81,7 @@ UD.boot('climate.html', async L => {
     }
     if (rows.length) try { UD.store.set(cacheKey, {t: Date.now(), rows, source, station}); } catch (e) {}
   }
-  const R = await UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&forecast_days=1&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`, {ttl: 1800}));
+  const R = await Rp;
   if (!rows.length) { $('#kpis').innerHTML = '<p class="err" style="grid-column:1/-1">Climate history is unavailable for this spot right now. Please try again shortly.</p>'; return; }
   rows.forEach(r => r.y = +r.d.slice(0, 4));
   rows.forEach(r => r.md = r.d.slice(5));

@@ -6,9 +6,6 @@
 <title>Updraft Weather — Forecast, radar &amp; alerts</title>
 <meta name="description" content="Live forecast, radar, severe weather, hurricanes and fishing outlook for Brazoria County and anywhere you search.">
 <meta name="theme-color" content="#070D22">
-<meta property="og:title" content="Updraft Weather">
-<meta property="og:description" content="Live forecast, radar, alerts, hurricanes and fishing.">
-<meta property="og:image" content="../today.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +61,7 @@
     <div class="card"><div class="card-h"><h2>Today in detail</h2></div><p class="today-txt" id="tdet" style="margin:0"></p>
       <div class="dtl" id="tmore" style="margin-top:14px"></div></div>
     <div class="card post" id="post" hidden><div class="card-h"><h2>This morning's graphic</h2><a href="https://www.facebook.com/UpDraftWeather1">On Facebook →</a></div>
-      <img id="postimg" alt="Updraft daily forecast graphic for Brazoria County"></div>
+      <img id="postimg" width="1080" height="1080" decoding="async" alt="Updraft daily forecast graphic for Brazoria County"></div>
   </div>
 </section>
 
@@ -162,7 +159,9 @@ UD.boot('index.html', async L => {
 
   /* morning graphic (home area only) */
   if (UD.isHome(L) || /Brazoria/.test(F.county || '')) {
-    const img = $('#postimg'); img.onload = () => $('#post').hidden = false; img.src = '../today.png?d=' + UD.ymd(Date.now(), UD.TZ_HOME);
+    const img = $('#postimg'); const d = UD.ymd(Date.now(), UD.TZ_HOME);
+    img.onload = () => $('#post').hidden = false; img.onerror = () => { img.onerror = null; img.src = '../today.png?d=' + d; };
+    img.src = '../today.webp?d=' + d;  // small web copy; the full PNG is only a fallback
   }
 
   /* tiles */

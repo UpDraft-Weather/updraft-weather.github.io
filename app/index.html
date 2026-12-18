@@ -10,6 +10,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Updraft">
+<link rel="preconnect" href="https://api.weather.gov" crossorigin>
+<link rel="canonical" href="https://updraft-weather.github.io/app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Updraft Weather">
+<meta property="og:title" content="Get the free Updraft Weather app">
+<meta property="og:description" content="Live radar, storm alerts on your phone, the 7-day forecast and the daily fishing report for Brazoria County. Free, no App Store needed.">
+<meta property="og:url" content="https://updraft-weather.github.io/app/">
+<meta property="og:image" content="https://updraft-weather.github.io/today.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -202,6 +211,7 @@
 </head>
 <body>
 <div class="wrap">
+  <h1 style="position:absolute;left:-9999px">Updraft Weather — today's forecast</h1>
   <header>
     <div class="brand">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#3DDCFF"/><g fill="none" stroke="#0A1430" stroke-linecap="round" stroke-linejoin="round"><path d="M13 31 L24 20 L35 31" stroke-width="5"/><path d="M16 39 L24 31 L32 39" stroke-width="5" opacity=".55"/><path d="M18 14 L24 8 L30 14" stroke-width="4" opacity=".8"/></g></svg>
@@ -223,7 +233,7 @@
 
   <div class="err" id="err"></div>
 
-  <div id="v-weather">
+  <main id="v-weather">
   <nav class="places" id="places"></nav>
   <a class="search-go" href="forecast.html?search=1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search any city, ZIP or place</a>
 
@@ -252,8 +262,8 @@
 
   <section class="grid" id="tiles"></section>
 
-  <section class="card"><div class="label">Radar <span id="radarname"></span></div><a class="radarlink" href="radar.html"><div class="radar"><img id="radar" alt="Animated National Weather Service radar loop"></div><span class="open">Open live radar ›</span></a></section>
-  </div>
+  <section class="card"><div class="label">Radar <span id="radarname"></span></div><a class="radarlink" href="radar.html"><div class="radar"><img id="radar" loading="lazy" decoding="async" width="600" height="550" alt="Animated National Weather Service radar loop"></div><span class="open">Open live radar ›</span></a></section>
+  </main>
 
   <div id="v-fishing" hidden>
     <nav class="fdays" id="fdays"></nav>

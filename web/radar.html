@@ -112,6 +112,7 @@ kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px sol
 </style>
 </head>
 <body>
+<h1 class="sr">Live radar and weather maps</h1>
 <div class="stage">
   <div id="map" role="application" aria-label="Weather map"></div>
 
@@ -186,7 +187,7 @@ UD.boot('radar.html', async LOC => {
   if (!latest || isNaN(latest)) { latest = new Date(Date.now() - 7 * 60e3); latest.setMinutes(Math.floor(latest.getMinutes() / 5) * 5, 0, 0); }
   let loaded = 0;
   const frames = MINS.map((m, i) => {
-    const layer = Lf.tileLayer(UD.IEM(UD.radarLayer(m)), {opacity: 0, maxNativeZoom: 10, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: 4, updateWhenZooming: false});
+    const layer = Lf.tileLayer(UD.IEM(UD.radarLayer(m)), {opacity: 0, maxNativeZoom: 10, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: innerWidth < 700 ? 1 : 3, updateWhenZooming: false});
     const f = {m, t: new Date(latest - m * 60e3), layer, ready: false};
     layer.on('load', () => { if (!f.ready) { f.ready = true; loaded++; progress(); } });
     layer.on('loading', () => { if (f.ready) { f.ready = false; loaded--; progress(); } });
@@ -225,7 +226,12 @@ UD.boot('radar.html', async LOC => {
     else if (e.key === 'ArrowLeft') { stop(); show((idx - 1 + frames.length) % frames.length); }
     else if (e.key === 'ArrowRight') { stop(); show((idx + 1) % frames.length); }
   });
-  frames.forEach(f => f.layer.addTo(map));
+  // show the live scan first; pull in the older frames once it is on screen, newest first, so the map paints fast
+  const live = frames[frames.length - 1];
+  live.layer.addTo(map);
+  let rest = false;
+  const loadRest = () => { if (rest) return; rest = true; frames.slice(0, -1).reverse().forEach((f, k) => setTimeout(() => f.layer.addTo(map), k * 120)); };
+  live.layer.once('load', loadRest); setTimeout(loadRest, 2500);
   show(idx); progress();
   setInterval(async () => {  // pick up new scans every 5 minutes
     try { const m = await UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 0}); const v = new Date(m.meta.valid);
