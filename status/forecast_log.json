@@ -1,0 +1,14 @@
+{
+ "town": "Angleton",
+ "station": "KLBX",
+ "days": [
+  {
+   "date": "2026-12-18",
+   "fc_high": 61,
+   "fc_low": 42,
+   "fc_rain": 2,
+   "fc_cond": "Mostly Cloudy"
+  }
+ ],
+ "updated": "2026-12-18T12:02:18+00:00"
+}
