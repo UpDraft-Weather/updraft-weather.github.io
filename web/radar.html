@@ -77,9 +77,9 @@ body>footer,.strip{display:none}
 .track .knob{position:absolute;top:5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(61,220,255,.35);transition:left .12s}
 .track .lbl{position:absolute;top:27px;font-size:11px;color:var(--dim);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
 .track input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;margin:0}
-.now{text-align:right;min-width:118px}
-.now .tm{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
-.now .ago{font-size:12px;color:var(--dim);margin-top:4px}
+.clock{text-align:right;min-width:118px}
+.clock .tm{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.clock .ago{font-size:12px;color:var(--dim);margin-top:4px}
 .live{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.12em;padding:2px 6px;border-radius:5px;background:#F43F5E;color:#fff;vertical-align:3px;margin-right:6px}
 .live.off{background:rgba(255,255,255,.14);color:var(--dim)}
 .spd{font-size:12px;font-weight:800;width:auto!important;padding:0 10px!important}
@@ -103,8 +103,8 @@ kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px sol
   .tools{right:8px;bottom:104px}
   .tools .fs{display:none}
   .tl{bottom:8px;width:calc(100% - 16px);grid-template-columns:auto 1fr;gap:10px;padding:10px 12px}
-  .tl .now{grid-column:1/-1;grid-row:1;display:flex;align-items:baseline;gap:10px;text-align:left}
-  .now .tm{font-size:18px}.now .ago{margin:0}
+  .tl .clock{grid-column:1/-1;grid-row:1;display:flex;align-items:baseline;gap:10px;text-align:left}
+  .clock .tm{font-size:18px}.clock .ago{margin:0}
   .btns .step,.btns .spd{display:none}
   .track .lbl{display:none}
 }
@@ -148,7 +148,7 @@ kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px sol
     </div>
     <div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div>
       <input type="range" id="tlr" min="0" max="10" value="10" aria-label="Radar time"></div>
-    <div class="now"><div class="tm" id="tm">—</div><div class="ago" id="ago"><span class="live">LIVE</span>Loading radar…</div></div>
+    <div class="clock"><div class="tm" id="tm">—</div><div class="ago" id="ago"><span class="live">LIVE</span>Loading radar…</div></div>
   </div>
 </div>
 
@@ -313,14 +313,14 @@ UD.boot('radar.html', async LOC => {
   map.on('click', async e => {
     const {lat, lng} = e.latlng; if (map._popup && map.hasLayer(map._popup)) return;
     const pop = Lf.popup({maxWidth: 260}).setLatLng(e.latlng).setContent('<div class="pp"><div class="r">Loading conditions…</div></div>').openOn(map);
-    const [w, a] = await Promise.all([
+    const [w, a, pt] = await Promise.all([
       UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,precipitation&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`, {ttl: 300})),
-      UD.safe(UD.alerts({lat, lon: lng}))]);
+      UD.safe(UD.alerts({lat, lon: lng})), UD.safe(UD.point({lat, lon: lng}))]);
     const c = w && w.current;
-    pop.setContent(`<div class="pp"><div class="h">${lat.toFixed(2)}°, ${lng.toFixed(2)}°</div>${c ? `<div style="display:flex;align-items:center;gap:8px"><div style="width:40px">${UD.icon(UD.wmoIcon(c.weather_code, c.is_day))}</div><div class="t">${Math.round(c.temperature_2m)}°</div></div>
+    pop.setContent(`<div class="pp"><div class="h">${pt && pt.relativeLocation ? 'Near ' + esc(pt.relativeLocation.properties.city) + ', ' + esc(pt.relativeLocation.properties.state) : lat.toFixed(2) + '°, ' + lng.toFixed(2) + '°'}</div>${c ? `<div style="display:flex;align-items:center;gap:8px"><div style="width:40px">${UD.icon(UD.wmoIcon(c.weather_code, c.is_day))}</div><div class="t">${Math.round(c.temperature_2m)}°</div></div>
       <div class="r">${UD.wmoText(c.weather_code, c.is_day)} · Wind ${UD.compass(c.wind_direction_10m)} ${Math.round(c.wind_speed_10m)} mph${c.precipitation ? ` · ${c.precipitation.toFixed(2)}" last hr` : ''}</div>` : '<div class="r">Conditions unavailable.</div>'}
       ${(a || []).slice(0, 3).map(x => `<div class="a" style="--c:${WCOL(x.event)}">${esc(x.event)}</div>`).join('')}
-      <div style="margin-top:8px"><a href="index.html?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&name=${encodeURIComponent('Dropped pin')}">Full forecast here →</a></div></div>`);
+      <div style="margin-top:8px"><a href="index.html?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}&name=${encodeURIComponent(pt && pt.relativeLocation ? pt.relativeLocation.properties.city : 'Dropped pin')}&region=${encodeURIComponent(pt && pt.relativeLocation ? pt.relativeLocation.properties.state : '')}">Full forecast here →</a></div></div>`);
   });
 
   /* alerts list for the saved place */
