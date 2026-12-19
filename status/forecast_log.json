@@ -7,7 +7,15 @@
    "fc_high": 61,
    "fc_low": 42,
    "fc_rain": 2,
-   "fc_cond": "Mostly Cloudy"
+   "fc_cond": "Mostly Cloudy",
+   "obs_high": 61,
+   "obs_low": 41,
+   "obs_rain": 0.0,
+   "high_err": 0,
+   "low_err": 1,
+   "rain_hit": true,
+   "score": 100,
+   "grade": "A"
   },
   {
    "date": "2026-12-19",
@@ -17,5 +25,5 @@
    "fc_cond": "Partly Sunny"
   }
  ],
- "updated": "2026-12-19T12:01:48+00:00"
+ "updated": "2026-12-19T22:17:22+00:00"
 }
