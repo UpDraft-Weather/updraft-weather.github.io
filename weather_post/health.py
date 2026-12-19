@@ -105,16 +105,17 @@ def check_site(cfg: dict, now: datetime, rep: Report) -> None:
 def check_workflows(now: datetime, rep: Report) -> None:
     for wf, (name, max_gap) in WORKFLOWS.items():
         try:
-            r = control.gh(f"actions/workflows/{wf}/runs", params={"per_page": 15})
+            r = control.gh(f"actions/workflows/{wf}/runs", params={"per_page": 20})
             r.raise_for_status()
-            runs = [x for x in r.json().get("workflow_runs", []) if x.get("status") == "completed"
-                    and x.get("conclusion") not in ("cancelled", "skipped")]
+            every = r.json().get("workflow_runs", [])
+            runs = [x for x in every if x.get("status") == "completed" and x.get("conclusion") not in ("cancelled", "skipped")]
         except Exception as e:
             rep.info.append(f"{name}: couldn't read its runs ({str(e)[:80]})")
             continue
         if not runs:
             continue
         latest = runs[0]
+        newest = every[0]  # includes runs still going (storm-alert runs stay on watch for hours)
         when = datetime.fromisoformat(latest["created_at"].replace("Z", "+00:00")).astimezone(now.tzinfo)
         if latest["conclusion"] == "failure":
             fails = sum(1 for x in runs[:5] if x["conclusion"] == "failure")
@@ -124,7 +125,8 @@ def check_workflows(now: datetime, rep: Report) -> None:
         else:
             rep.ok.append(f"{name}: last run OK ({when:%a %-I:%M %p})")
         if max_gap:
-            gap = (now - when).total_seconds() / 3600
+            started = datetime.fromisoformat(newest["created_at"].replace("Z", "+00:00")).astimezone(now.tzinfo)
+            gap = (now - started).total_seconds() / 3600
             if gap > max_gap:
                 rep.add_fix(f"wf-stalled-{wf}", f"**{name} hasn't run in {gap:.0f} hours.** GitHub may have paused its schedule: "
                                                 f"open Actions → {name} and re-enable it if it says *disabled*.")
