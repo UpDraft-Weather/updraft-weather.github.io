@@ -86,12 +86,12 @@
 <script src="assets/ud.js"></script>
 <script>
 UD.boot('more.html', async () => {
-  // live audience numbers, refreshed by the weekly report
+  // live audience numbers, refreshed by the weekly report (shown once they're worth showing)
   const g = await UD.safe(UD.json(UD.RAW + 'status/growth.json?t=' + Math.floor(Date.now() / 36e5), {ttl: 3600}));
   const last = g && g.history && g.history[g.history.length - 1];
   const fmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n);
-  if (last && last.facebook) { const e = UD.$('#st-fb'); e.querySelector('b').textContent = fmt(last.facebook); e.hidden = false; }
-  if (last && last.instagram) { const e = UD.$('#st-ig'); e.querySelector('b').textContent = fmt(last.instagram); e.hidden = false; }
+  if (last && last.facebook >= 100) { const e = UD.$('#st-fb'); e.querySelector('b').textContent = fmt(last.facebook); e.hidden = false; }
+  if (last && last.instagram >= 100) { const e = UD.$('#st-ig'); e.querySelector('b').textContent = fmt(last.instagram); e.hidden = false; }
 });
 </script>
 </body>

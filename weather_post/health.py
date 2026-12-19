@@ -227,6 +227,12 @@ def run_checks(cfg: dict, now: datetime) -> tuple[Report, dict]:
 
 
 # ================================================================ the alert issue
+def mention() -> str:
+    """@-mention the repo owner so GitHub notifies them even when they aren't watching the repo."""
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER") or control.repo().split("/")[0]
+    return f"@{owner} "
+
+
 def find_issue() -> dict | None:
     r = control.gh("issues", params={"state": "open", "per_page": 50, "creator": "github-actions[bot]"})
     r.raise_for_status()
@@ -234,7 +240,7 @@ def find_issue() -> dict | None:
 
 
 def body_for(rep: Report, now: datetime) -> str:
-    lines = [f"_Checked {now:%a %b %-d, %-I:%M %p} Central. This issue updates itself and closes when everything is fine._", ""]
+    lines = [f"{mention()}_Checked {now:%a %b %-d, %-I:%M %p} Central. This issue updates itself and closes when everything is fine._", ""]
     if rep.fix:
         lines += ["### Needs you", *[f"- [ ] {t}" for _, t in rep.fix], ""]
     if rep.soon:
@@ -274,11 +280,11 @@ def sync_issue(rep: Report, now: datetime, dry: bool) -> None:
         new = [t for k, t in rep.fix + rep.soon if k not in prev]
         if new:  # a comment, so you get a notification for the new problem
             control.gh(f"issues/{issue['number']}/comments", "POST",
-                       json={"body": "New since the last check:\n\n" + "\n".join(f"- {t}" for t in new)}).raise_for_status()
+                       json={"body": mention() + "new since the last check:\n\n" + "\n".join(f"- {t}" for t in new)}).raise_for_status()
         print(f"Updated #{issue['number']} ({len(new)} new)")
     elif issue:
         control.gh(f"issues/{issue['number']}/comments", "POST",
-                   json={"body": f"✅ All clear as of {now:%a %-I:%M %p}: everything is running normally."}).raise_for_status()
+                   json={"body": f"{mention()}✅ All clear as of {now:%a %-I:%M %p}: everything is running normally."}).raise_for_status()
         control.gh(f"issues/{issue['number']}", "PATCH", json={"state": "closed", "state_reason": "completed"}).raise_for_status()
         print(f"All clear: closed #{issue['number']}")
     else:
@@ -351,7 +357,7 @@ def weekly(cfg: dict, now: datetime, dry: bool) -> None:
     lines += [f"- {t}" for t in rep.info]
     if aud.get("error"):
         lines.append(f"- (couldn't read audience numbers: {aud['error']})")
-    lines += ["", "_This report posts itself every Sunday evening and closes itself. Nothing to do unless something above says so._"]
+    lines += ["", f"{mention()}_this report posts itself every Sunday evening and closes itself. Nothing to do unless something above says so._"]
     body = "\n".join(lines)
     title = f"📊 Updraft weekly report: {start:%b %-d} – {now:%b %-d}"
     if dry:
