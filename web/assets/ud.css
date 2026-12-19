@@ -110,12 +110,12 @@ main>.wrap{display:flex;flex-direction:column;gap:24px}
 
 /* daily */
 .days{display:flex;flex-direction:column}
-.day{display:grid;grid-template-columns:120px 40px 1fr 50px 34px minmax(100px,1.6fr) 34px;align-items:center;gap:14px;padding:12px 6px;
+.day{display:grid;grid-template-columns:92px 34px minmax(0,1.2fr) 46px 32px minmax(48px,.8fr) 34px;align-items:center;gap:10px;padding:12px 6px;
   border-top:1px solid rgba(255,255,255,.07);cursor:pointer;border-radius:10px;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%}
 .day:hover{background:rgba(255,255,255,.04)}
 .day .n{font-weight:700}.day .n small{display:block;color:var(--dim);font-weight:500;font-size:12px}
 .day svg{width:36px;height:36px}
-.day .c{color:var(--muted);font-size:14px}
+.day .c{color:var(--muted);font-size:13.5px;line-height:1.3;min-width:0}
 .day .p{color:var(--cyan2);font-weight:700;font-size:14px;text-align:right}
 .bar{position:relative;height:8px;border-radius:9px;background:rgba(255,255,255,.08)}
 .bar i{position:absolute;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#3DDCFF,#FFC94D,#FF8A3D)}
