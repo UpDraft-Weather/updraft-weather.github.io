@@ -70,6 +70,33 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
+      # Several scheduled runs can wake at 6:00 together, so each one claims the day by pushing
+      # status/claim.txt first. GitHub accepts only one of two pushes made from the same commit,
+      # so exactly one run posts; the others just refresh the website.
+      - name: Claim today's post (only one run per day may post)
+        id: claim
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "post=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          TODAY=$(TZ=America/Chicago date +%F)
+          git config user.name "weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase -q
+            if [ "$(cut -d' ' -f1 status/claim.txt 2>/dev/null)" = "$TODAY" ] || grep -q "\"date\": \"$TODAY\"" status/last_post.json 2>/dev/null; then
+              echo "Another run already has today's post; this run only refreshes the website."
+              echo "post=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "$TODAY ${{ github.run_id }}" > status/claim.txt
+            git add status/claim.txt
+            git commit -qm "Claim morning post $TODAY (run ${{ github.run_id }})"
+            if git push -q; then echo "Claimed today's post."; echo "post=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            git reset -q --hard HEAD~1
+            sleep $(( RANDOM % 6 + 2 ))
+          done
+          echo "Could not claim today's post; skipping to be safe."
+          echo "post=false" >> "$GITHUB_OUTPUT"
+
       - name: Build graphic and post
         if: steps.gate.outputs.go == 'true'
         env:
@@ -82,7 +109,16 @@ jobs:
             [ "${{ inputs.post_to_facebook }}" = "false" ] && ARGS="$ARGS --no-facebook"
             [ "${{ inputs.force }}" = "true" ] && ARGS="$ARGS --force"
           fi
+          [ "${{ steps.claim.outputs.post }}" = "false" ] && ARGS="$ARGS --no-facebook"
           python -m weather_post.main $ARGS
+
+      - name: Release the claim if posting failed (so a later run can try)
+        if: failure() && steps.claim.outputs.post == 'true' && github.event_name == 'schedule'
+        run: |
+          git pull --rebase -q || true
+          echo "released" > status/claim.txt
+          git add status/claim.txt
+          git commit -qm "Release morning post claim" && for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
 
       - name: Save run status (also keeps the schedule from going idle)
         if: steps.gate.outputs.go == 'true'
