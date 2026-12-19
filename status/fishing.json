@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T05:45:35.475631-06:00",
+ "generated": "2026-12-19T08:46:01.608545-06:00",
  "date": "2026-12-19",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -12,7 +12,7 @@
    "cfs": 457,
    "stage_ft": 4.53,
    "trend": "steady",
-   "change_pct": 1,
+   "change_pct": 2,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -21,9 +21,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 16,
-   "stage_ft": 2.81,
-   "trend": "falling",
-   "change_pct": -22,
+   "stage_ft": 2.82,
+   "trend": "steady",
+   "change_pct": -17,
    "high_cfs": 2500,
    "low_cfs": 25
   }
