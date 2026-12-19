@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-19T01:03:51.911549-06:00",
+ "generated": "2026-12-19T04:45:28.969713-06:00",
  "date": "2026-12-19",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.5,
+ "water_temp_f": 61.3,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 461,
-   "stage_ft": 4.54,
+   "cfs": 457,
+   "stage_ft": 4.53,
    "trend": "steady",
-   "change_pct": 2,
+   "change_pct": 1,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -23,7 +23,7 @@
    "cfs": 16,
    "stage_ft": 2.81,
    "trend": "falling",
-   "change_pct": -28,
+   "change_pct": -24,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -145,8 +145,8 @@
    "cond": "Showers And Thunderstorms",
    "wind": "E 10\u201315 mph",
    "rain": 81,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "2\u20134 ft",
+   "seas_near": "2\u20133 ft",
+   "seas_off": "2\u20133 ft",
    "advisory": false,
    "moon": {
     "name": "Waxing gibbous",
@@ -219,18 +219,18 @@
      "why": "E 10\u201315 mph, 2.0 ft tide swing"
     },
     "surf": {
-     "score": 16,
+     "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 2\u20134 ft, E wind"
+     "why": "seas 2\u20133 ft, E wind"
     },
     "offshore": {
-     "score": 19,
+     "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 2\u20134 ft offshore"
+     "why": "seas 2\u20133 ft offshore"
     },
     "rivers": {
      "score": 55,
@@ -357,8 +357,8 @@
    "cond": "Chance Showers And Thunderstorms then Showers And Thunderstorms Likely",
    "wind": "S 5\u201320 mph",
    "rain": 74,
-   "seas_near": "3\u20135 ft",
-   "seas_off": "4\u20135 ft",
+   "seas_near": "3\u20134 ft (to 8)",
+   "seas_off": "4\u20135 ft (to 9)",
    "advisory": false,
    "moon": {
     "name": "Full moon",
@@ -435,14 +435,14 @@
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 3\u20135 ft, S wind"
+     "why": "seas 3\u20134 ft (to 8), S wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20135 ft offshore"
+     "why": "seas 4\u20135 ft (to 9) offshore"
     },
     "rivers": {
      "score": 55,
