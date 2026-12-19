@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-19T04:45:28.969713-06:00",
+ "generated": "2026-12-19T05:45:35.475631-06:00",
  "date": "2026-12-19",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.3,
+ "water_temp_f": 61.0,
  "rivers": [
   {
    "name": "Brazos River",
@@ -23,7 +23,7 @@
    "cfs": 16,
    "stage_ft": 2.81,
    "trend": "falling",
-   "change_pct": -24,
+   "change_pct": -22,
    "high_cfs": 2500,
    "low_cfs": 25
   }
