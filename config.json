@@ -102,6 +102,7 @@
   },
   "extras": {
     "enabled": true,
+    "smart_timing": true,
     "fishing": {
       "enabled": true,
       "at": "05:00"

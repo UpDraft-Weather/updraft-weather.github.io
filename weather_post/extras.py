@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, notify, nws
+from . import icons, notify, nws, timing
 from .alerts import _sentences
 from .main import (ROOT, PKG, FONT_CDN, _accent, _pop, _short, _wind, display_url, fmt_in, outlook,
                    post_facebook, render_html, site_url)
@@ -70,7 +70,7 @@ WINDOW_HOURS = 4  # a post is due from its time until this many hours later (Git
 # ---------------------------------------------------------------- setup
 def settings(cfg: dict) -> dict:
     user = cfg.get("extras", {})
-    out = {"enabled": user.get("enabled", True)}
+    out = {"enabled": user.get("enabled", True), "smart_timing": user.get("smart_timing", True)}
     for k, d in DEFAULTS.items():
         out[k] = {**d, **(user.get(k) or {})}
     return out
@@ -811,12 +811,56 @@ def fishing_alerts(cfg: dict, conf: dict, state: dict, data: dict, now: datetime
 
 
 # ================================================================ run
-def due_kinds(cfg: dict, conf: dict, state: dict, now: datetime) -> list[str]:
+def _day_ok(c: dict, now: datetime) -> bool:
+    return not c.get("day") or now.strftime("%A") == c["day"]
+
+
+def smart(conf: dict) -> bool:
+    return conf.get("smart_timing", True)
+
+
+def make_plan(cfg: dict, conf: dict, state: dict, now: datetime, sample: bool = False) -> dict:
+    """Today's smart schedule for the posts that haven't gone out yet (see timing.py)."""
+    today = now.date().isoformat()
+    wanted = [k for k in timing.WINDOWS
+              if conf[k].get("enabled", True) and _day_ok(conf[k], now) and state["done"].get(k) != today]
+    sig = None
+    if any(k in wanted for k in ("reel", "evening", "rainrecap")):
+        try:
+            sig = timing.weather_signals(cfg, now, sample)
+        except Exception as e:
+            print(f"timing: weather check failed ({e}); using audience and usual times")
+    if sig and "rainrecap" in wanted and sig["rain_today_in"] < 0.1 and not sig["raining_now"]:
+        wanted.remove("rainrecap")  # dry so far today: don't hold a time for it
+    best = None
+    if "fishing" in wanted:
+        try:
+            from . import fishing
+            data = fishing.load() or {}
+            day = next((x for x in data.get("days", []) if x.get("date", "")[:10] == today), (data.get("days") or [{}])[0])
+            best = day.get("best")
+        except Exception:
+            pass
+    picks = timing.plan_day(cfg, conf, now, wanted, sig, timing.load_audience(), best)
+    if picks:
+        print(f"Today's plan ({now:%a %b %-d}):")
+        timing.print_plan(picks)
+    return {"picks": picks, "sig": sig}
+
+
+def due_kinds(cfg: dict, conf: dict, state: dict, now: datetime, plan: dict | None = None) -> list[str]:
     today = now.date().isoformat()
     out = []
     for k in KINDS:
         c = conf[k]
-        if not c.get("enabled", True) or not in_window(now, c):
+        if not c.get("enabled", True):
+            continue
+        if smart(conf) and plan is not None and k in timing.WINDOWS:
+            p = plan["picks"].get(k)
+            if p and timing.is_due(p, now):
+                out.append(k)
+            continue
+        if not in_window(now, c):
             continue
         if k == "tropical":
             out.append(k)  # decided after looking at the NHC data (posts at most once a day unless a new storm appears)
@@ -854,7 +898,14 @@ def main() -> int:
     if not conf["enabled"] and not forced:
         print("Extra posts are turned off in config.json.")
         return 0
-    kinds = list(KINDS) if args.kind == "all" else [args.kind] if forced else due_kinds(cfg, conf, state, now)
+    plan = None
+    if smart(conf) and not forced:
+        if args.check and not args.sample:
+            timing.refresh_audience(cfg, now)
+        plan = make_plan(cfg, conf, state, now, args.sample)
+        if args.check and not args.sample:
+            timing.save_plan(now, plan["picks"], plan["sig"])
+    kinds = list(KINDS) if args.kind == "all" else [args.kind] if forced else due_kinds(cfg, conf, state, now, plan)
     unknown = [k for k in kinds if k not in KINDS]
     if unknown:
         sys.exit(f"Unknown kind: {unknown}")
@@ -895,6 +946,17 @@ def main() -> int:
     can_push = publish and notify.ready(cfg)
     failed = False
     for k in ready:
+        key = f"{now.date().isoformat()} {k}"
+        if publish and plan and k in plan["picks"]:
+            import time as _time
+            wait = (plan["picks"][k]["at"] - datetime.now(tz)).total_seconds()
+            if 0 < wait <= timing.LOOKAHEAD * 60:
+                print(f"{k}: waiting {wait / 60:.0f} min for its planned time ({timing._hm(plan['picks'][k]['at'])})")
+                _time.sleep(wait)
+            now = datetime.now(tz)
+        if publish and k != "tropical" and not timing.claim(key):
+            print(f"{k}: another run already posted it today; skipping")
+            continue
         try:
             if k == "reel":
                 from . import reel
@@ -953,6 +1015,8 @@ def main() -> int:
         except Exception as e:
             failed = True
             print(f"{k}: FAILED: {e}")
+            if publish and k != "tropical":
+                timing.release(key)
     return 1 if failed else 0
 
 

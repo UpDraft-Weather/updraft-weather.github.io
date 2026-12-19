@@ -368,7 +368,7 @@ def best_window(sol: dict, day_tides: list[dict], sunrise: datetime, sunset: dat
         return None
     _, kind, w = max(cands, key=lambda x: x[0])
     why = {"major": "major solunar period", "minor": "minor solunar period", "dawn": "first light", "dusk": "last light"}[kind]
-    return {"label": w["label"], "why": why}
+    return {"label": w["label"], "why": why, "center": w["center"]}
 
 
 # ================================================================ build

@@ -1,9 +1,11 @@
 name: Extra posts
 
 # Every hour: refreshes the fishing outlook the app reads (and sends good-fishing alerts), then posts whatever is due:
-# the 5 AM fishing report, the 7:30 AM forecast Reel, evening "tomorrow" forecast, rain recap after a rainy day,
-# Friday marine forecast, Sunday week in review, and tropical updates when the Gulf is active.
-# Times and on/off switches are in config.json under "extras".
+# the morning fishing report, the forecast Reel, evening "tomorrow" forecast, rain recap after a rainy day,
+# Friday marine forecast, Thursday weekend fishing outlook, Sunday week in review, and tropical updates.
+# Smart timing (weather_post/timing.py) picks each post's time every day from the weather and from how
+# followers respond; today's plan and the reason for each time are in status/plan.json.
+# Windows and on/off switches are in config.json under "extras" ("smart_timing": false = fixed times).
 on:
   schedule:
     - cron: "17 * * * *"
@@ -51,8 +53,11 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post }}" = "false" ]; then ARGS="$ARGS --no-post"; fi
           python -m weather_post.extras $ARGS
 
-      - name: Anything due?
+      - name: Plan today and check what's due
         id: check
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
         run: python -m weather_post.extras --check --kind "${{ inputs.kind || 'auto' }}"
 
       - name: Install browser
