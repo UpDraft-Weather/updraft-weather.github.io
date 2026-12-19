@@ -122,8 +122,8 @@ function appChrome(active) {
   document.body.classList.add('app');
   const page = location.pathname.split('/').pop() || 'index.html';
   const TITLES = {'radar.html': 'Radar', 'severe.html': 'Alerts', 'hurricane.html': 'Hurricanes', 'fishing.html': 'Fishing & marine', 'discussion.html': 'Forecast discussion',
-    'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'forecast.html': 'Forecast'};
-  const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html'].includes(page);
+    'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'advertise.html': 'Advertise', 'forecast.html': 'Forecast'};
+  const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html', 'advertise.html'].includes(page);
   const top = document.createElement('header'); top.className = 'top apptop';
   top.innerHTML = `<div class="wrap">${back ? `<a class="aback" href="more.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<a class="brand" href="index.html" aria-label="Updraft home">${UD.LOGO}</a>`}
     <b class="atitle">${UD.esc(TITLES[page] || 'Updraft')}</b>
@@ -398,8 +398,25 @@ UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0'
 UD.boot = (active, fn) => {
   UD.chrome(active);
   document.title = document.title || 'Updraft';
-  const run = () => fn(UD.loc);
+  const run = () => { fn(UD.loc); UD.sponsor(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+};
+/* Sponsor strip: fills any [data-sponsor] element from the site's sponsor.json (written each build).
+   With no sponsor, the website shows a small "sponsor Updraft" link and the app shows nothing. */
+UD.sponsor = async () => {
+  const els = UD.$$('[data-sponsor]'); if (!els.length) return;
+  const j = await UD.safe(UD.json('../sponsor.json?t=' + Math.floor(Date.now() / 36e5), {ttl: 3600}));
+  const s = j && j[UD.APP ? 'app' : 'web'];
+  els.forEach(el => {
+    if (s) {
+      el.innerHTML = `<span class="k">Sponsor</span><span class="t">Presented by <b>${UD.esc(s.name)}</b>${s.line ? ' · ' + UD.esc(s.line) : ''}</span>${s.url ? '<span class="go">›</span>' : ''}`;
+      if (s.url) { el.href = s.url; el.target = '_blank'; el.rel = 'sponsored noopener'; } else el.removeAttribute('href');
+      el.hidden = false;
+    } else if (!UD.APP && el.dataset.sponsor !== 'quiet') {
+      el.innerHTML = '<span class="k">Ad</span><span class="t">Your business here: reach Brazoria County every morning.</span><span class="go">Sponsor Updraft ›</span>';
+      el.href = 'advertise.html'; el.hidden = false;
+    } else el.hidden = true;
+  });
 };
 UD.fishing = () => UD.json(UD.RAW + 'status/fishing.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300});
 UD.today = () => UD.json('../today.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300});

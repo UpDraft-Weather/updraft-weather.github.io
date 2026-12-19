@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sponsor Updraft — Brazoria County's morning forecast</title>
+<meta name="description" content="Put your business in front of Brazoria County every morning: sponsor the Updraft daily forecast, fishing report, website and app.">
+<meta name="theme-color" content="#070D22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.ad-hero{padding:34px 0 8px}
+.ad-hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:6px 0 12px}
+.ad-hero p{color:var(--muted);font-size:17px;max-width:640px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0 6px}
+.stat{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:16px}
+.stat b{display:block;font-size:28px;font-weight:800;letter-spacing:-.01em}
+.stat span{color:var(--dim);font-size:13px}
+.places{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.place{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:18px}
+.place .ic{font-size:24px}
+.place h3{margin:8px 0 6px;font-size:17px}
+.place p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+.mock{border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);padding:11px 16px;text-align:center;color:rgba(255,255,255,.78);font-size:14px;margin-top:12px}
+.mock b{color:#fff}
+.steps{counter-reset:s;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.steps li::before{content:counter(s);flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--cyan);color:#071026;font-weight:800;font-size:14px}
+.steps li b{display:block}.steps li span{color:var(--muted);font-size:14.5px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:12px;background:var(--cyan);color:#071026;font-weight:800;text-decoration:none}
+.btn.ghost{background:none;color:#fff;border:1px solid var(--line)}
+.fine{color:var(--dim);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<main><div class="wrap" style="max-width:920px">
+  <section class="ad-hero">
+    <span class="kicker">Sponsor Updraft</span>
+    <h1>Be the first local business people see every morning.</h1>
+    <p>Updraft posts Brazoria County's forecast at 6 AM every day, plus fishing reports, storm alerts and a free app. Sponsors get a clean "Presented by" spot in front of neighbors who check the weather before they head out.</p>
+    <div class="stats" id="stats">
+      <div class="stat"><b>6 AM</b><span>every day, automatically</span></div>
+      <div class="stat"><b>6 towns</b><span>Angleton, Lake Jackson, Freeport, West Columbia, Alvin, Pearland</span></div>
+      <div class="stat" id="st-fb" hidden><b>—</b><span>Facebook followers</span></div>
+      <div class="stat" id="st-ig" hidden><b>—</b><span>Instagram followers</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card-h"><h2>Where your business appears</h2></div>
+    <div class="places">
+      <div class="place"><div class="ic">🌅</div><h3>The 6 AM forecast</h3><p>On the daily graphic and in the post on Facebook and Instagram, every morning of your run.</p>
+        <div class="mock">Presented by <b>Your Business</b> · your short line</div></div>
+      <div class="place"><div class="ic">🎣</div><h3>Fishing &amp; marine</h3><p>The morning fishing report, Thursday weekend fishing outlook and Friday marine forecast. A natural fit for bait shops, marinas, guides and boat dealers.</p></div>
+      <div class="place"><div class="ic">🌙</div><h3>Evening &amp; weekly posts</h3><p>Tomorrow's forecast every evening, rain recaps after a storm, and the Sunday week in review.</p></div>
+      <div class="place"><div class="ic">📱</div><h3>Website &amp; app</h3><p>A tappable spot on the forecast and fishing screens, linking straight to your website.</p></div>
+    </div>
+    <p class="fine" style="margin-top:12px">Storm warnings and tropical alerts never carry sponsor messages: when the weather turns serious, those posts stay all business.</p>
+  </section>
+
+  <section>
+    <div class="card-h"><h2>How it works</h2></div>
+    <ol class="steps">
+      <li><div><b>Pick your placements and dates</b><span>Monthly, a full season (fishing season, hurricane season) or the whole year.</span></div></li>
+      <li><div><b>Send your name, a short line and a link</b><span>For example "Live shrimp daily · open 5 AM". We'll show you how it looks before it runs.</span></div></li>
+      <li><div><b>It runs itself</b><span>Your spot appears automatically from your start date and comes down on your end date.</span></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="card-h"><h2>Get in touch</h2></div>
+    <p style="color:var(--muted);margin-top:0">Email for current rates and open dates. Seasonal packages are paid up front.</p>
+    <div class="cta">
+      <a class="btn" id="mail" href="mailto:claysweather@gmail.com?subject=Sponsoring%20Updraft">Email Updraft</a>
+      <a class="btn ghost" href="https://www.facebook.com/UpDraftWeather1">Message us on Facebook</a>
+    </div>
+    <p class="fine" style="margin-top:18px">Updraft is an independent local forecast built on National Weather Service, NOAA and USGS data. It is not an official warning source.</p>
+  </section>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('more.html', async () => {
+  // live audience numbers, refreshed by the weekly report
+  const g = await UD.safe(UD.json(UD.RAW + 'status/growth.json?t=' + Math.floor(Date.now() / 36e5), {ttl: 3600}));
+  const last = g && g.history && g.history[g.history.length - 1];
+  const fmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n);
+  if (last && last.facebook) { const e = UD.$('#st-fb'); e.querySelector('b').textContent = fmt(last.facebook); e.hidden = false; }
+  if (last && last.instagram) { const e = UD.$('#st-ig'); e.querySelector('b').textContent = fmt(last.instagram); e.hidden = false; }
+});
+</script>
+</body>
+</html>

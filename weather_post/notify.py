@@ -39,6 +39,10 @@ def send(cfg: dict, title: str, body: str, *, towns: list[str] | None = None, da
          tag: str | None = None, url: str | None = None, ttl_minutes: int = 180) -> dict:
     """Send one notification to phones that follow any of `towns`, want the daily forecast, or opted in to `tag`
     (evening, marine, tropical)."""
+    from . import control
+    if control.paused(cfg):
+        print("Paused: not sending a phone notification.")
+        return {"paused": True}
     key = os.environ["ONESIGNAL_REST_API_KEY"]
     if daily or tag:
         filters = [{"field": "tag", "key": "daily" if daily else tag, "relation": "=", "value": "1"}]

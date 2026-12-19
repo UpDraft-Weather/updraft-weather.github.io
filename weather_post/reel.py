@@ -319,6 +319,10 @@ def post_instagram_reel(cfg: dict, mp4: Path, caption: str) -> dict:
 
 def publish(cfg: dict, mp4: Path, caption: str) -> dict:
     """Post to Facebook Reels and (if turned on) Instagram Reels. Each side fails on its own."""
+    from . import control
+    if control.paused(cfg):
+        print("Paused: not posting the Reel.")
+        return {"paused": True}
     out, errors = {}, []
     try:
         out["facebook"] = post_facebook_reel(cfg, mp4, caption)

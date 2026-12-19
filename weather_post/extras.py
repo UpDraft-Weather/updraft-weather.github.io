@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, notify, nws, timing
+from . import icons, notify, nws, sponsors, timing
 from .alerts import _sentences
 from .main import (ROOT, PKG, FONT_CDN, _accent, _pop, _short, _wind, display_url, fmt_in, outlook,
                    post_facebook, render_html, site_url)
@@ -112,7 +112,8 @@ def env() -> Environment:
 
 def base_ctx(cfg: dict, now: datetime, **kw) -> dict:
     return {"brand": cfg["brand"], "website": display_url(site_url(cfg)), "font_dir": FONT_CDN,
-            "updated": now.strftime("%-I:%M %p"), "drop": icons.DROP_GLYPH, "wind": icons.WIND_GLYPH, **kw}
+            "updated": now.strftime("%-I:%M %p"), "drop": icons.DROP_GLYPH, "wind": icons.WIND_GLYPH,
+            "sponsor": sponsors.active(sponsors.CURRENT["kind"], now.date()), **kw}
 
 
 def render(template: str, ctx: dict, name: str) -> Path:
@@ -957,10 +958,12 @@ def main() -> int:
         if publish and k != "tropical" and not timing.claim(key):
             print(f"{k}: another run already posted it today; skipping")
             continue
+        sponsors.CURRENT["kind"] = k
         try:
             if k == "reel":
                 from . import reel
                 mp4, text = reel.build_video(cfg, now, args.sample)
+                text = sponsors.add_to_caption(text, sponsors.active("reel", now.date()))
                 print(f"reel: rendered {mp4} ({mp4.stat().st_size // 1024} KB)")
                 if not publish:
                     if args.no_post:
@@ -988,6 +991,7 @@ def main() -> int:
                 png, text, push, tag = fishweekend_post(cfg, _fishing_data(cfg, now, args.sample, fresh=True), now)
             else:
                 png, text, push, tag = tropical_post(cfg, cache[k], now, state)
+            text = sponsors.add_to_caption(text, sponsors.active(k, now.date()))
             png.with_suffix(".txt").write_text(text, encoding="utf-8")
             print(f"{k}: rendered {png}")
             if not publish:

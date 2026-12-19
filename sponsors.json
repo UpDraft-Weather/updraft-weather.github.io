@@ -1,0 +1,12 @@
+{
+  "_how_to": "Add sponsors to the list below. Each one runs from start to end (inclusive) in the places listed. Placements: daily, fishing, extras, reel, web, app. Storm alerts and tropical posts never show a sponsor. See weather_post/sponsors.py for details.",
+  "_example": {
+    "name": "Gulf Coast Bait & Tackle",
+    "line": "Live shrimp daily · open 5 AM",
+    "url": "https://example.com",
+    "start": "2027-03-01",
+    "end": "2027-08-31",
+    "placements": ["daily", "fishing", "reel", "web", "app"]
+  },
+  "sponsors": []
+}

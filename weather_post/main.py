@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 import requests
 from jinja2 import Environment, FileSystemLoader
 
-from . import icons, notify, nws, reportcard
+from . import control, icons, notify, nws, reportcard, sponsors
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = Path(__file__).resolve().parent
@@ -237,7 +237,8 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
     build_web(cfg)
 
 
-WEB_PAGES = ["index.html", "radar.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html", "report.html"]
+WEB_PAGES = ["index.html", "radar.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html",
+             "report.html", "advertise.html"]
 
 
 def _web_version(src: Path) -> str:
@@ -305,6 +306,9 @@ def build_web(cfg: dict | None = None) -> None:
                 im.convert("RGB").save(SITE / "today.webp", "WEBP", quality=82, method=5)
         except Exception as e:  # never let this stop a deploy
             print("webp copy skipped:", e)
+    # sponsor spots for the website and app (empty when there is none today)
+    tz = ZoneInfo(cfg["timezone"]) if cfg else ZoneInfo("America/Chicago")
+    (SITE / "sponsor.json").write_text(json.dumps(sponsors.public(datetime.now(tz).date())), encoding="utf-8")
     # search engines
     pages = "".join(f"<url><loc>{base}/{'' if p == 'index.html' else p}</loc></url>" for p in WEB_PAGES)
     (SITE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -366,6 +370,9 @@ def caption(cfg: dict, ctx: dict, now: datetime) -> str:
 
 # ---------------------------------------------------------------- facebook
 def post_facebook(cfg: dict, png: Path, message: str) -> dict:
+    if control.paused(cfg):
+        print("Paused: not posting to Facebook or Instagram.")
+        return {"paused": True}
     page_id = os.environ["FB_PAGE_ID"]
     token = os.environ["FB_PAGE_TOKEN"]
     url = f"https://graph.facebook.com/{cfg.get('graph_api_version', 'v25.0')}/{page_id}/photos"
@@ -514,11 +521,12 @@ def main() -> int:
         "sunrise": rise.strftime("%-I:%M %p"), "sunset": sett.strftime("%-I:%M %p"),
         "gust": extras.get("gust"), "feels": extras.get("feels"),
         "banner": alert_banner(active, cfg, tz, now),
+        "sponsor": sponsors.active("daily", today),
     }
 
     SITE.mkdir(exist_ok=True)
     png = render(cfg, ctx, now, SITE / "today.png")
-    text = caption(cfg, ctx, now)
+    text = sponsors.add_to_caption(caption(cfg, ctx, now), ctx["sponsor"])
     (SITE / "caption.txt").write_text(text, encoding="utf-8")
     (SITE / "today.json").write_text(json.dumps({
         "date": today.isoformat(), "generated": now.isoformat(timespec="seconds"),
@@ -559,7 +567,7 @@ def main() -> int:
     res = post_facebook(cfg, png, text) if can_fb else {}
     STATUS.parent.mkdir(exist_ok=True)
     STATUS.write_text(json.dumps({"date": today.isoformat(), "post_id": res.get("post_id") or res.get("id"),
-                                  "push_id": pushed.get("id"),
+                                  "push_id": pushed.get("id"), "paused": bool(res.get("paused")) or None,
                                   "posted_at": datetime.now(tz).isoformat(timespec="seconds")}, indent=2))
     if res:
         print(f"Posted to Facebook: {res}")

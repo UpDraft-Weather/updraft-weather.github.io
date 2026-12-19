@@ -213,6 +213,8 @@
   .nmini b { display: block; font-size: 15px; }
   .nmini small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nmini .go { font-weight: 800; color: var(--ink); background: var(--cyan); padding: 7px 11px; border-radius: 10px; font-size: 13.5px; white-space: nowrap; }
+  .nmini.spon { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); }
+  .nmini.spon .go { background: rgba(255,255,255,.1); color: #fff; }
   #minimap { height: 230px; background: #0D1A3F; pointer-events: none; }  /* the whole card is one tap to the full radar */
   .radarlink .open { z-index: 500; }
   #minimap .leaflet-control-attribution { font-size: 9px; background: rgba(7,13,34,.6); color: rgba(255,255,255,.5); }
@@ -281,6 +283,7 @@
 
   <section class="card"><div class="label">7-day forecast</div><div id="days"></div></section>
 
+  <a class="nmini spon" data-sponsor hidden style="margin-bottom:12px;text-decoration:none;color:inherit"></a>
   <section class="grid" id="tiles"></section>
 
   <section class="card"><div class="label">Live radar <span id="radarname"></span></div><a class="radarlink" href="radar.html"><div class="radar"><div id="minimap" role="img" aria-label="Live radar map around your location"></div></div><span class="open">Open live radar ›</span></a></section>
@@ -291,6 +294,7 @@
     <div id="fadv"></div>
     <section class="best" id="fbest"><div class="m">🎣</div><div><div class="k">Best bite</div><div class="v">Loading…</div></div></section>
     <section class="rates" id="frates"></section>
+    <a class="nmini spon" data-sponsor hidden style="margin:12px 0;text-decoration:none;color:inherit"></a>
     <section class="card"><div class="label">Tides <span id="ftidename"></span></div><div class="tidechart" id="ftide"></div><div class="tlist" id="ftlist"></div></section>
     <section class="card"><div class="label">Solunar <span id="fmoon"></span></div><div class="sol" id="fsol"></div></section>
     <section class="grid" id="ftiles"></section>
@@ -872,6 +876,17 @@ drawPlaces();
 if (current === '@gps' && gps) load(); else { if (current === '@gps') current = 'Angleton'; load(); }
 showView(location.hash === '#fishing' ? 'fishing' : location.hash === '#notify' ? 'weather' : store.get('view', 'weather'));
 if (location.hash === '#notify') setTimeout(() => { const c = $('notify'); if (!c.hidden) c.scrollIntoView({behavior: 'smooth', block: 'center'}); else openSheet(); }, 600);
+
+// Sponsor strip (from the site's sponsor.json; nothing shows when there is no sponsor)
+fetch('../sponsor.json?t=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).then(j => {
+  const sp = j && j.app; if (!sp) return;
+  const e = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  document.querySelectorAll('[data-sponsor]').forEach(el => {
+    el.innerHTML = `<span class="bell">🤝</span><span class="tx"><b>Presented by ${e(sp.name)}</b>${sp.line ? `<small>${e(sp.line)}</small>` : ''}</span>${sp.url ? '<span class="go">Visit</span>' : ''}`;
+    if (sp.url) { el.href = sp.url; el.target = '_blank'; el.rel = 'sponsored noopener'; }
+    el.hidden = false;
+  });
+}).catch(() => {});
 </script>
 </body>
 </html>

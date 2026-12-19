@@ -41,6 +41,12 @@
 
   footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 20px; opacity: .8; position: relative; }
   footer b { font-weight: 800; opacity: 1; }
+  .sponsor { margin-top: auto; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 12px;
+             padding: 12px 20px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+             font-size: 22px; color: rgba(255,255,255,.78); position: relative; }
+  .sponsor b { color: #fff; font-weight: 800; }
+  .sponsor i { font-style: normal; opacity: .75; }
+  .sponsor + footer { margin-top: 0; }
   {% block css %}{% endblock %}
 </style>
 </head>
@@ -66,6 +72,7 @@
 
   {% block content %}{% endblock %}
 
+  {% if sponsor %}<div class="sponsor"><span>Presented by <b>{{ sponsor.name }}</b></span>{% if sponsor.line %}<i>· {{ sponsor.line }}</i>{% endif %}</div>{% endif %}
   <footer>
     <span><b>{{ brand }}</b> · {{ website }}</span>
     <span>{{ source or "Data: National Weather Service" }} · {{ updated }}</span>

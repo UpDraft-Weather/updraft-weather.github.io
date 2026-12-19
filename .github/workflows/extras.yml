@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  issues: read     # the pause switch
 
 concurrency:
   group: extra-posts
@@ -48,6 +49,7 @@ jobs:
       - name: Fishing outlook + good-fishing alerts
         env:
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           ARGS="--fishdata"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post }}" = "false" ]; then ARGS="$ARGS --no-post"; fi
@@ -70,6 +72,7 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           ARGS="--kind ${{ inputs.kind || 'auto' }}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post }}" = "false" ]; then ARGS="$ARGS --no-post"; fi

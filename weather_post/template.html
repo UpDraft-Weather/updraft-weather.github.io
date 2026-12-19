@@ -39,7 +39,7 @@
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .card { background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.12);
-          border-radius: 24px; padding: 18px 22px 16px; height: {{ 206 if banner else 226 }}px; position: relative;
+          border-radius: 24px; padding: 18px 22px 16px; height: {{ 206 if (banner or sponsor) else 226 }}px; position: relative;
           display: flex; flex-direction: column; overflow: hidden; }
   .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--accent); }
   .card .town { font-size: 25px; font-weight: 600; }
@@ -75,6 +75,12 @@
 
   footer { margin-top: auto; display: flex; justify-content: space-between; font-size: 20px; opacity: .8; }
   footer b { font-weight: 800; opacity: 1; }
+  .sponsor { margin-top: auto; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 12px;
+             padding: 10px 20px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+             font-size: 21px; color: rgba(255,255,255,.78); position: relative; }
+  .sponsor b { color: #fff; font-weight: 800; }
+  .sponsor i { font-style: normal; opacity: .75; }
+  .sponsor + footer { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -150,6 +156,7 @@
     </div>
   </section>
 
+  {% if sponsor and not banner %}<div class="sponsor"><span>Presented by <b>{{ sponsor.name }}</b></span>{% if sponsor.line %}<i>· {{ sponsor.line }}</i>{% endif %}</div>{% endif %}
   <footer>
     <span><b>{{ brand }}</b> · {{ website }}</span>
     <span>Data: National Weather Service · Updated {{ updated }}</span>
