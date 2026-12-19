@@ -8,10 +8,11 @@ Three things decide a post's time, in this order:
    - "Tomorrow" goes out at 6 PM instead of later when tomorrow is notable (rain, a big temperature
      swing, a freeze or strong wind)
    - the rain recap waits until the rain has actually stopped, then posts about an hour later
-2. The audience. Once a day it reads how well each recent Facebook post did (views when Facebook gives
-   them, otherwise reactions, comments and shares), compares each post with others of its own kind, and
-   learns which half-hours the page's followers respond to. Each post then picks the best slot inside its
-   window. Slots it hasn't tried yet get a small bonus, so it keeps testing a little and keeps learning.
+2. The audience. Once a day it reads how well each recent post did (Facebook views when the page token
+   allows it, otherwise Facebook reactions/comments/shares, otherwise Instagram likes and comments),
+   compares each post with others of its own kind, and learns which half-hours the page's followers
+   respond to. Each post then picks the best slot inside its window. About one day in four it may try
+   a time it has little data on, so it keeps learning.
 3. Spacing. Posts are kept at least an hour apart (the 6 AM graphic included), so they don't bury
    each other in people's feeds.
 
@@ -156,38 +157,58 @@ def _graph(cfg: dict, path: str, **params) -> dict:
     return j
 
 
+def _all_pages(j: dict) -> list:
+    items, nxt = j.get("data", []), j.get("paging", {}).get("next")
+    for _ in range(5):
+        if not nxt:
+            break
+        r = requests.get(nxt, timeout=60).json()
+        items += r.get("data", [])
+        nxt = r.get("paging", {}).get("next")
+    return items
+
+
 def fetch_posts(cfg: dict, since: datetime) -> list[dict]:
-    """Recent page posts with a performance number. Prefers views; falls back to engagement."""
+    """Recent posts with a performance number. Prefers Facebook views; then Facebook reactions, comments
+    and shares; then Instagram likes and comments (the page token can always read those)."""
     page = os.environ["FB_PAGE_ID"]
     base = "created_time,message,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares"
-    out = []
     for fields in (base + ",insights.metric(post_impressions_unique)", base):
         try:
-            j = _graph(cfg, f"{page}/posts", fields=fields, since=int(since.timestamp()), limit=100)
-            items = j.get("data", [])
-            nxt = j.get("paging", {}).get("next")
-            for _ in range(5):
-                if not nxt:
-                    break
-                r = requests.get(nxt, timeout=60).json()
-                items += r.get("data", [])
-                nxt = r.get("paging", {}).get("next")
-            break
+            items = _all_pages(_graph(cfg, f"{page}/posts", fields=fields, since=int(since.timestamp()), limit=100))
         except Exception as e:
-            print(f"audience: posts with [{fields.split(',')[-1]}] unavailable ({e})")
-            items = None
-    for p in items or []:
-        kind = _kind_of(p.get("message", ""))
-        if not kind:
+            print(f"audience: Facebook post stats unavailable ({str(e)[:120]})")
+            break
+        out = []
+        for p in items:
+            kind = _kind_of(p.get("message", ""))
+            if not kind:
+                continue
+            views = None
+            for m in p.get("insights", {}).get("data", []):
+                views = (m.get("values") or [{}])[0].get("value")
+            eng = (p.get("reactions", {}).get("summary", {}).get("total_count", 0)
+                   + 2 * p.get("comments", {}).get("summary", {}).get("total_count", 0)
+                   + 3 * p.get("shares", {}).get("count", 0))
+            out.append({"t": p["created_time"], "kind": kind, "views": views, "eng": eng, "src": "facebook"})
+        if out:
+            return out
+    try:
+        ig = _graph(cfg, page, fields="instagram_business_account").get("instagram_business_account", {}).get("id")
+        if not ig:
+            return []
+        items = _all_pages(_graph(cfg, f"{ig}/media", fields="timestamp,caption,like_count,comments_count", limit=100))
+    except Exception as e:
+        print(f"audience: Instagram stats unavailable too ({str(e)[:120]})")
+        return []
+    out = []
+    for p in items:
+        kind = _kind_of(p.get("caption", ""))
+        t = p.get("timestamp", "")
+        if not kind or t < since.astimezone().isoformat()[:10]:
             continue
-        views = None
-        for m in p.get("insights", {}).get("data", []):
-            vals = m.get("values") or [{}]
-            views = vals[0].get("value")
-        eng = (p.get("reactions", {}).get("summary", {}).get("total_count", 0)
-               + 2 * p.get("comments", {}).get("summary", {}).get("total_count", 0)
-               + 3 * p.get("shares", {}).get("count", 0))
-        out.append({"t": p["created_time"], "kind": kind, "views": views, "eng": eng})
+        out.append({"t": t, "kind": kind, "views": None,
+                    "eng": p.get("like_count", 0) + 2 * p.get("comments_count", 0), "src": "instagram"})
     return out
 
 
@@ -211,7 +232,8 @@ def build_model(posts: list[dict], tz) -> dict:
             t = datetime.fromisoformat(p["t"].replace("+0000", "+00:00")).astimezone(tz)
             slot = f"{t.hour:02d}:{(t.minute // SLOT_MIN) * SLOT_MIN:02d}"
             slots.setdefault(slot, []).append(math.log((v + 1) / (med + 1)))
-    return {"metric": "views" if use_views else "engagement", "posts": len(posts),
+    src = sorted({p.get("src", "facebook") for p in posts}) or ["none"]
+    return {"metric": ("views" if use_views else "engagement") + " from " + "+".join(src), "posts": len(posts),
             "slots": {s: {"n": len(v), "lift": round(sum(v) / len(v), 4)} for s, v in sorted(slots.items())}}
 
 
@@ -227,7 +249,7 @@ def refresh_audience(cfg: dict, now: datetime, force: bool = False) -> dict:
     aud = load_audience()
     if not (os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN")):
         return aud
-    if not force and aud.get("updated", "")[:10] == now.date().isoformat():
+    if not force and aud.get("updated", "")[:10] == now.date().isoformat() and aud.get("posts"):
         return aud
     try:
         posts = fetch_posts(cfg, now - timedelta(days=60))
