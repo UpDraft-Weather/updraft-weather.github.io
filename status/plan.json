@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-19",
+  "made": "2026-12-19T15:58-06:00",
+  "weather": {
+    "morning_rain_chance": 0,
+    "rain_today_in": 0,
+    "rain_ended": null,
+    "raining_now": false,
+    "tomorrow_rain_chance": 77,
+    "tomorrow_high": 63,
+    "today_high": 64,
+    "tomorrow_low": 50,
+    "tomorrow_gust": 23,
+    "tomorrow_notable": "77% rain chance"
+  },
+  "posts": {
+    "evening": {
+      "at": "6:00 PM",
+      "why": "tomorrow is notable (77% rain chance): early heads-up"
+    }
+  }
+}

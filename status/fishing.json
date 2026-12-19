@@ -1,16 +1,16 @@
 {
- "generated": "2026-12-19T12:53:54.753221-06:00",
+ "generated": "2026-12-19T15:57:35.415311-06:00",
  "date": "2026-12-19",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.2,
+ "water_temp_f": 61.0,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 453,
-   "stage_ft": 4.52,
+   "cfs": 457,
+   "stage_ft": 4.53,
    "trend": "steady",
    "change_pct": 1,
    "high_cfs": 12000,
@@ -21,9 +21,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 18,
-   "stage_ft": 2.85,
+   "stage_ft": 2.86,
    "trend": "steady",
-   "change_pct": -6,
+   "change_pct": 0,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -102,7 +102,8 @@
    },
    "best": {
     "label": "7:07a\u20139:07a",
-    "why": "major solunar period"
+    "why": "major solunar period",
+    "center": "2026-12-19T08:07:00-06:00"
    },
    "ratings": {
     "bay": {
@@ -208,7 +209,8 @@
    },
    "best": {
     "label": "8:00a\u201310:00a",
-    "why": "major solunar period"
+    "why": "major solunar period",
+    "center": "2026-12-20T09:00:00-06:00"
    },
    "ratings": {
     "bay": {
@@ -314,7 +316,8 @@
    },
    "best": {
     "label": "8:56a\u201310:56a",
-    "why": "major solunar period"
+    "why": "major solunar period",
+    "center": "2026-12-21T09:56:00-06:00"
    },
    "ratings": {
     "bay": {
@@ -420,7 +423,8 @@
    },
    "best": {
     "label": "3:35p\u20134:35p",
-    "why": "minor solunar period"
+    "why": "minor solunar period",
+    "center": "2026-12-22T16:05:00-06:00"
    },
    "ratings": {
     "bay": {
@@ -519,7 +523,8 @@
    },
    "best": {
     "label": "6:25a\u20137:25a",
-    "why": "minor solunar period"
+    "why": "minor solunar period",
+    "center": "2026-12-23T06:55:00-06:00"
    },
    "ratings": {
     "bay": {
@@ -625,7 +630,8 @@
    },
    "best": {
     "label": "7:27a\u20138:27a",
-    "why": "minor solunar period"
+    "why": "minor solunar period",
+    "center": "2026-12-24T07:57:00-06:00"
    },
    "ratings": {
     "bay": {
