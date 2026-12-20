@@ -23,7 +23,14 @@
    "fc_low": 48,
    "fc_rain": 0,
    "fc_cond": "Partly Sunny"
+  },
+  {
+   "date": "2026-12-20",
+   "fc_high": 66,
+   "fc_low": 60,
+   "fc_rain": 91,
+   "fc_cond": "Sl. Chance Showers And T-storms"
   }
  ],
- "updated": "2026-12-19T22:17:22+00:00"
+ "updated": "2026-12-20T12:03:04+00:00"
 }
