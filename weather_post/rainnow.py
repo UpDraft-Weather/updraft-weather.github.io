@@ -237,8 +237,8 @@ def send(cfg: dict, msg: dict) -> dict:
     for c in msg["cells"]:
         if filters:
             filters.append({"operator": "OR"})
-        filters += [{"field": "tag", "key": "rain", "relation": "=", "value": "1"},
-                    {"field": "tag", "key": "rcell", "relation": "=", "value": c}]
+        # the app only keeps an rcell tag while "Rain near me" is on, so the square alone is enough
+        filters.append({"field": "tag", "key": "rcell", "relation": "=", "value": c})
     key = os.environ["ONESIGNAL_REST_API_KEY"]
     auth = key if key.lower().startswith(("key ", "basic ")) else f"Key {key}"
     payload = {"app_id": cfg["push"]["onesignal_app_id"], "target_channel": "push", "filters": filters,

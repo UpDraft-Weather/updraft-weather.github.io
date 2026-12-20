@@ -1070,15 +1070,24 @@ async function waitForSub(O) {
 }
 // Write this phone's choices to OneSignal. Done after the subscription exists (tags sent earlier can be lost),
 // and again on every open so a phone whose tags went missing fixes itself.
+// OneSignal's free plan keeps at most 6 tags per phone and rejects any update that would go over, so the
+// choices are packed into 3 tags: tw (towns) and tp (topics) as bit numbers, plus rcell (rain square).
+// The bit order must match TOWN_BITS / TOPIC_BITS in weather_post/notify.py.
+const TOWN_BITS = ['Angleton', 'Lake Jackson', 'Freeport', 'West Columbia', 'Alvin', 'Pearland'];
+const TOPIC_BITS = ['rain', 'daily', 'evening', 'marine', 'tropical', 'fishing', 'fishgood'];
+const OLD_TAGS = [...TOWN_BITS.map(townTag), ...TOPIC_BITS];   // the old one-tag-per-choice format
 async function pushTags(O, askLocation) {
   await waitForSub(O);
-  const tags = {}, drop = [];
-  places.forEach(p => (prefs.towns.includes(p.name) ? (tags[townTag(p.name)] = '1') : drop.push(townTag(p.name))));
-  EXTRA_TOPICS.forEach(([k]) => prefs[k] ? (tags[k] = '1') : drop.push(k));
+  const tw = TOWN_BITS.reduce((m, t, i) => prefs.towns.includes(t) ? m | (1 << i) : m, 0);
+  const tp = TOPIC_BITS.reduce((m, k, i) => prefs[k] ? m | (1 << i) : m, 0);
+  const tags = {}, drop = [...OLD_TAGS];
+  if (tw) tags.tw = String(tw); else drop.push('tw');
+  if (tp) tags.tp = String(tp); else drop.push('tp');
   if (prefs.rain) { const at = await hereNow(askLocation); if (at) tags.rcell = cellOf(at.lat, at.lon); else drop.push('rcell'); } else drop.push('rcell');
+  // clear the old tags first so the phone never goes over the limit while switching formats
+  await O.User.removeTags(drop).catch(() => {});
   if (Object.keys(tags).length) await O.User.addTags(tags);
-  if (drop.length) await O.User.removeTags(drop).catch(() => {});
-  store.set('tagsAt', {t: Date.now(), cell: tags.rcell || ''});
+  store.set('tagsAt3', {t: Date.now(), cell: tags.rcell || ''});
   return tags;
 }
 async function subscribe(ask) {
@@ -1191,7 +1200,7 @@ function setupNotify() {
     if (!(O && O.Notifications.permission && O.User.PushSubscription.optedIn)) return;
     if (!prefs.on) { prefs.on = true; store.set('notify', prefs); drawNotify('ok'); }
     // keep this phone's tags (towns, extras, rain square) current: every open if the square changed, else twice a day
-    const last = store.get('tagsAt', {t: 0, cell: ''});
+    const last = store.get('tagsAt3', {t: 0, cell: ''});   // new key: every phone re-saves once in the new format
     const at = prefs.rain ? await hereNow(false) : null, cell = at ? cellOf(at.lat, at.lon) : '';
     if (Date.now() - last.t > 12 * 36e5 || cell !== last.cell) pushTags(O, false).catch(() => {});
   });
