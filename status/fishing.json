@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-20T01:05:56.162084-06:00",
+ "generated": "2026-12-20T04:46:46.151995-06:00",
  "date": "2026-12-20",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 60.4,
+ "water_temp_f": 60.8,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 522,
-   "stage_ft": 4.69,
-   "trend": "steady",
-   "change_pct": 12,
+   "cfs": 587,
+   "stage_ft": 4.84,
+   "trend": "rising",
+   "change_pct": 28,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -21,9 +21,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 19,
-   "stage_ft": 2.88,
+   "stage_ft": 2.89,
    "trend": "steady",
-   "change_pct": 18,
+   "change_pct": 20,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -133,14 +133,14 @@
      "why": "seas 3\u20135 ft offshore, advisory out"
     },
     "rivers": {
-     "score": 55,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "normal flow"
+     "score": 43,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2026-12-21",
@@ -240,14 +240,14 @@
      "why": "seas 5\u20136 ft (to 8) offshore"
     },
     "rivers": {
-     "score": 70,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2026-12-22",
@@ -347,14 +347,14 @@
      "why": "seas 4\u20135 ft (to 9) offshore"
     },
     "rivers": {
-     "score": 67,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 55,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2026-12-23",
@@ -447,11 +447,11 @@
      "why": "seas 5\u20137 ft (to 9) offshore"
     },
     "rivers": {
-     "score": 70,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "normal flow, rising"
     }
    },
    "top": "rivers"
@@ -554,14 +554,14 @@
      "why": "seas 6\u20139 ft (to 11) offshore"
     },
     "rivers": {
-     "score": 82,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "normal flow"
+     "score": 70,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2026-12-25",
@@ -661,14 +661,14 @@
      "why": "marine forecast not out yet"
     },
     "rivers": {
-     "score": 78,
+     "score": 66,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "normal flow"
+     "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   }
  ],
  "waters": [
