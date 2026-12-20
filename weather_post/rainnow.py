@@ -273,7 +273,14 @@ def main() -> int:
             continue
         try:
             r = send(cfg, m)
-            print(f"    sent: {r.get('id') or r}")
+            if r.get("paused"):
+                print("    paused: not sent")
+                continue
+            if not r.get("id"):
+                # no phone in these squares has rain alerts on: nothing went out, so don't start their cooldown
+                print(f"    no phones in these squares ({r.get('errors') or 'no recipients'})")
+                continue
+            print(f"    sent: {r['id']}")
             sent += 1
             for c in m["cells"]:
                 state["alerted"][c] = nowt.isoformat(timespec="seconds")
