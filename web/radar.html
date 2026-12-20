@@ -198,33 +198,75 @@ UD.boot('radar.html', async LOC => {
   const iso = d => d.toISOString().slice(0, 16) + 'Z';
   // Local radar tiles carry gray speckle from bugs, dust and ground clutter (the weakest returns).
   // Drop those gray pixels so only real precipitation shows, like the pro apps do.
+  // Smooth, clean radar: clutter and lone specks are dropped, then each tile is blended (a blur on the colors,
+  // weighted by coverage so edges fade instead of stepping) and drawn at twice the detail. Each tile is blended
+  // together with a strip of its neighbours, so there are no seams where tiles meet.
+  const S = 512, PD = 16, N = 256 + 2 * PD;
+  const loadImg = url => new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
   const CleanTL = Lf.TileLayer.extend({
     createTile(coords, done) {
-      const c = document.createElement('canvas'); c.width = c.height = 256;
-      const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const max = 2 ** coords.z;
+      const urlAt = (dx, dy) => { const y = coords.y + dy; if (y < 0 || y >= max) return null;
+        return this.getTileUrl({x: (coords.x + dx + max) % max, y, z: coords.z}); };
+      const offs = [[0, 0], [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+      Promise.all(offs.map(([dx, dy]) => { const u = urlAt(dx, dy); return u ? loadImg(u) : null; })).then(imgs => {
+        if (!imgs[0]) { done(new Error('tile'), c); return; }
         try {
-          const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0, 256, 256);
-          const d = g.getImageData(0, 0, 256, 256), a = d.data;
+          const t = document.createElement('canvas'); t.width = t.height = N;
+          const tg = t.getContext('2d', {willReadFrequently: true});
+          offs.forEach(([dx, dy], k) => { if (imgs[k]) tg.drawImage(imgs[k], PD + dx * 256, PD + dy * 256, 256, 256); });
+          const id = tg.getImageData(0, 0, N, N), a = id.data, NN = N * N;
           for (let k = 0; k < a.length; k += 4) {
             if (!a[k + 3]) continue;
             const mx = Math.max(a[k], a[k + 1], a[k + 2]), mn = Math.min(a[k], a[k + 1], a[k + 2]);
             if ((mx - mn) < mx * .5 && !(mn > 215)) a[k + 3] = 0;   // washed-out grays, slate and beige = clutter / under ~10 dBZ
           }
           // despeckle: lone pixels with fewer than 3 filled neighbours are noise, not rain
-          const m = new Uint8Array(65536);
-          for (let p = 0; p < 65536; p++) m[p] = a[p * 4 + 3] ? 1 : 0;
-          for (let y = 1; y < 255; y++) for (let x = 1; x < 255; x++) {
-            const p = y * 256 + x; if (!m[p]) continue;
-            const n = m[p - 257] + m[p - 256] + m[p - 255] + m[p - 1] + m[p + 1] + m[p + 255] + m[p + 256] + m[p + 257];
-            if (n < 3) a[p * 4 + 3] = 0;
+          const m = new Uint8Array(NN);
+          for (let p = 0; p < NN; p++) m[p] = a[p * 4 + 3] ? 1 : 0;
+          for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+            const p = y * N + x; if (!m[p]) continue;
+            if (m[p - N - 1] + m[p - N] + m[p - N + 1] + m[p - 1] + m[p + 1] + m[p + N - 1] + m[p + N] + m[p + N + 1] < 3) a[p * 4 + 3] = 0;
           }
-          g.putImageData(d, 0, 0);
-        } catch (e) { c.getContext('2d').drawImage(img, 0, 0, 256, 256); }
+          // three passes of a box blur (close to a gaussian) on premultiplied color, so empty pixels don't darken
+          // edges. Radar cells cover more tile pixels the further in you zoom, so the blur grows with zoom.
+          const R = Math.max(1, Math.min(4, Math.round(2 ** (coords.z - 8) / 1.6)));
+          const P = new Float32Array(NN * 4), Q = new Float32Array(NN * 4);
+          for (let p = 0, k = 0; p < NN; p++, k += 4) { const al = a[k + 3] / 255; P[k] = a[k] * al; P[k + 1] = a[k + 1] * al; P[k + 2] = a[k + 2] * al; P[k + 3] = al; }
+          const n = 2 * R + 1, L = N - 1, cl = v => v < 0 ? 0 : v > L ? L : v;
+          for (let pass = 0; pass < 3; pass++) {
+            for (let y = 0; y < N; y++) {                   // across
+              const row = y * N; let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+              for (let i = -R; i <= R; i++) { const o = (row + cl(i)) * 4; s0 += P[o]; s1 += P[o + 1]; s2 += P[o + 2]; s3 += P[o + 3]; }
+              for (let x = 0; x < N; x++) {
+                const q = (row + x) * 4; Q[q] = s0 / n; Q[q + 1] = s1 / n; Q[q + 2] = s2 / n; Q[q + 3] = s3 / n;
+                const add = (row + cl(x + R + 1)) * 4, sub = (row + cl(x - R)) * 4;
+                s0 += P[add] - P[sub]; s1 += P[add + 1] - P[sub + 1]; s2 += P[add + 2] - P[sub + 2]; s3 += P[add + 3] - P[sub + 3];
+              }
+            }
+            for (let x = 0; x < N; x++) {                   // down
+              let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+              for (let i = -R; i <= R; i++) { const o = (cl(i) * N + x) * 4; s0 += Q[o]; s1 += Q[o + 1]; s2 += Q[o + 2]; s3 += Q[o + 3]; }
+              for (let y = 0; y < N; y++) {
+                const q = (y * N + x) * 4; P[q] = s0 / n; P[q + 1] = s1 / n; P[q + 2] = s2 / n; P[q + 3] = s3 / n;
+                const add = (cl(y + R + 1) * N + x) * 4, sub = (cl(y - R) * N + x) * 4;
+                s0 += Q[add] - Q[sub]; s1 += Q[add + 1] - Q[sub + 1]; s2 += Q[add + 2] - Q[sub + 2]; s3 += Q[add + 3] - Q[sub + 3];
+              }
+            }
+          }
+          for (let p = 0, q = 0; p < NN; p++, q += 4) {
+            const al = P[q + 3];
+            if (al < .03) { a[q + 3] = 0; continue; }
+            a[q] = P[q] / al; a[q + 1] = P[q + 1] / al; a[q + 2] = P[q + 2] / al;
+            a[q + 3] = Math.min(255, al * 1.6 * 255);   // solid inside, feathered at the edges
+          }
+          tg.putImageData(id, 0, 0);
+          const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.drawImage(t, PD, PD, 256, 256, 0, 0, S, S);   // keep only this tile's own square
+        } catch (e) { c.getContext('2d').drawImage(imgs[0], 0, 0, S, S); }
         done(null, c);
-      };
-      img.onerror = e => done(e, c);
-      img.src = this.getTileUrl(coords);
+      });
       return c;
     }
   });
@@ -246,7 +288,7 @@ UD.boot('radar.html', async LOC => {
     let latest = null;
     try { const m = await UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 0}); latest = new Date(m.meta.valid); } catch (e) {}
     if (!latest || isNaN(latest)) { latest = new Date(Date.now() - 7 * 60e3); latest.setMinutes(Math.floor(latest.getMinutes() / 5) * 5, 0, 0); }
-    return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map(m => ({t: new Date(latest - m * 60e3), name: UD.radarLayer(m), native: 10}));
+    return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map(m => ({t: new Date(latest - m * 60e3), name: UD.radarLayer(m), native: 10, clean: true}));
   }
   function progress() {
     const p = frames.length ? loaded / frames.length : 0;
