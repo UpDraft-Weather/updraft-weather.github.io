@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-19T15:57:35.415311-06:00",
+ "generated": "2026-12-19T19:12:27.312309-06:00",
  "date": "2026-12-19",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.0,
+ "water_temp_f": 60.8,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 457,
-   "stage_ft": 4.53,
+   "cfs": 481,
+   "stage_ft": 4.59,
    "trend": "steady",
-   "change_pct": 1,
+   "change_pct": 3,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -23,7 +23,7 @@
    "cfs": 18,
    "stage_ft": 2.86,
    "trend": "steady",
-   "change_pct": 0,
+   "change_pct": 7,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -35,12 +35,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Sat Dec 19",
-   "air_high": 61,
-   "cond": "Partly Sunny",
+   "air_high": 57,
+   "cond": "Mostly Cloudy",
    "wind": "E 10 mph",
-   "rain": 0,
-   "seas_near": "~2 ft",
-   "seas_off": "2\u20133 ft",
+   "rain": 3,
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
    "advisory": false,
    "moon": {
     "name": "Waxing gibbous",
@@ -114,18 +114,18 @@
      "why": "E 10 mph, 1.4 ft tide swing"
     },
     "surf": {
-     "score": 76,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas ~2 ft, E wind"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 73,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft offshore"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
      "score": 74,
@@ -567,8 +567,8 @@
    "cond": "Mostly Sunny",
    "wind": "NW 10\u201315 mph",
    "rain": 0,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "4\u20136 ft (to 8)",
+   "seas_off": "6\u20139 ft (to 11)",
    "advisory": false,
    "moon": {
     "name": "Full moon",
@@ -642,18 +642,18 @@
      "why": "NW 10\u201315 mph, 3.1 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 10,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 4\u20136 ft (to 8), NW wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 5,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 6\u20139 ft (to 11) offshore"
     },
     "rivers": {
      "score": 82,
