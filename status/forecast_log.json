@@ -22,7 +22,15 @@
    "fc_high": 63,
    "fc_low": 48,
    "fc_rain": 0,
-   "fc_cond": "Partly Sunny"
+   "fc_cond": "Partly Sunny",
+   "obs_high": 63,
+   "obs_low": 47,
+   "obs_rain": 0.0,
+   "high_err": 0,
+   "low_err": 1,
+   "rain_hit": true,
+   "score": 100,
+   "grade": "A"
   },
   {
    "date": "2026-12-20",
@@ -32,5 +40,5 @@
    "fc_cond": "Sl. Chance Showers And T-storms"
   }
  ],
- "updated": "2026-12-20T12:03:04+00:00"
+ "updated": "2026-12-20T16:49:17+00:00"
 }
