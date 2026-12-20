@@ -1,23 +1,19 @@
 {
   "date": "2026-12-20",
-  "made": "2026-12-20T07:02-06:00",
+  "made": "2026-12-20T08:03-06:00",
   "weather": {
-    "morning_rain_chance": 50,
-    "rain_today_in": 0.52,
+    "morning_rain_chance": 44,
+    "rain_today_in": 0.92,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 46,
+    "tomorrow_rain_chance": 47,
     "tomorrow_high": 67,
-    "today_high": 63,
+    "today_high": 64,
     "tomorrow_low": 61,
     "tomorrow_gust": 19,
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "7:00 AM",
-      "why": "rain chance 50% this morning: out before people leave"
-    },
     "weekly": {
       "at": "5:30 PM",
       "why": "usual time (untested)"
