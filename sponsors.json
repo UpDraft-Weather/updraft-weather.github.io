@@ -8,12 +8,14 @@
     "end": "2027-08-31",
     "placements": ["daily", "fishing", "reel", "web", "app"]
   },
-  "sponsors": 
-    "name": "UpDraft Weather",
-    "line": "Advertise Here!",
-    "url": "https://updraft-weather.github.io/advertise.html",
-    "start": "2026-12-01",
-    "end": "2027-08-31",
-    "placements": ["daily", "fishing", "reel", "web", "app"]
-  }
+  "sponsors": [
+    {
+      "name": "UpDraft Weather",
+      "line": "Advertise Here!",
+      "url": "https://updraft-weather.github.io/advertise.html",
+      "start": "2026-12-01",
+      "end": "2027-08-31",
+      "placements": ["daily", "fishing", "reel", "web", "app"]
+    }
+  ]
 }

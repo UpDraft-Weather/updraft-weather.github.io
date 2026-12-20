@@ -1,42 +1,132 @@
-# Updraft: daily forecast and storm alerts
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="Updraft: your forecast every morning at 6" width="100%">
+</p>
 
-**Daily graphic (about 6:00 AM Central):** pulls the National Weather Service forecast for six Brazoria County towns, adds expected rain amounts, rain measured in the last 24 hours, feels-like temperatures, wind gusts, sunrise and sunset and any active alerts, draws the Updraft graphic, posts it to the Updraft Facebook page, and updates **https://updraft-weather.github.io**.
+<p align="center">
+  <b>Fully automated weather for Brazoria County, Texas.</b><br>
+  Daily forecast graphics, storm and rain alerts, HD local radar and a free phone app,
+  run end to end by GitHub Actions.
+</p>
 
-**Storm alerts (checked every 10 minutes):** when the NWS issues a new warning or watch for one of the towns, it draws an alert graphic (NWS hazard color, towns included, hail and wind details, live radar, what to do) and posts it. Updates and extensions of an alert that was already posted are not reposted. At most 3 alerts per check and 6 per hour are posted.
+<p align="center">
+  <a href="https://updraft-weather.github.io"><img alt="Website" src="https://img.shields.io/badge/website-updraft--weather.github.io-3ddcff?style=flat-square"></a>
+  <a href="https://updraft-weather.github.io/app/"><img alt="App" src="https://img.shields.io/badge/app-free%20·%20iPhone%20%26%20Android-0b1838?style=flat-square"></a>
+  <a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/UpDraft-Weather/updraft-weather.github.io?style=flat-square&color=3ddcff"></a>
+  <br>
+  <a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/daily.yml"><img alt="Daily forecast" src="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/daily.yml/badge.svg"></a>
+  <a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/alerts.yml"><img alt="Storm alerts" src="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/alerts.yml/badge.svg"></a>
+  <a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/extras.yml"><img alt="Extra posts" src="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/extras.yml/badge.svg"></a>
+  <a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/health.yml"><img alt="Health check" src="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions/workflows/health.yml/badge.svg"></a>
+</p>
 
-| File | What it is |
+<p align="center">
+  <a href="https://updraft-weather.github.io">Website</a> ·
+  <a href="https://updraft-weather.github.io/radar.html">Live radar</a> ·
+  <a href="https://updraft-weather.github.io/app/">Get the app</a> ·
+  <a href="https://www.facebook.com/UpDraftWeather1">Facebook</a> ·
+  <a href="https://www.instagram.com/UpDraftWeather1/">Instagram</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+---
+
+## What Updraft does
+
+Every morning at 6:00 AM Central, Updraft reads the National Weather Service forecast for six Brazoria County
+towns (Angleton, Lake Jackson, Freeport, West Columbia, Alvin and Pearland). It draws the day's forecast graphic,
+posts it to Facebook and Instagram, sends it to phones and rebuilds the website. The rest of the day it watches for
+warnings, follows rain on radar, and posts and alerts when something happens. Nobody has to run it.
+
+<p align="center">
+  <img src="https://updraft-weather.github.io/today.png" alt="Today's Updraft forecast graphic" width="420"><br>
+  <sub><b>Today's graphic</b>: drawn live every morning from National Weather Service data</sub>
+</p>
+
+## Features
+
+| | |
 |---|---|
-| `config.json` | Towns, rain gauges, which alerts get posted (`alerts.post_events`), which only show as a banner (`alerts.banner_extra_events`), brand, hashtags |
-| `weather_post/main.py` | Daily graphic, website and post |
-| `weather_post/alerts.py` | Alert checker, alert graphic and post |
-| `weather_post/nws.py` | National Weather Service data: forecast, rain amounts, rain gauges, alerts, sunrise/sunset |
-| `weather_post/template.html` | Daily graphic layout |
-| `weather_post/alert_template.html` | Alert graphic layout |
-| `weather_post/site_template.html` | Website layout (its alert banner also checks the NWS live in the visitor's browser) |
-| `.github/workflows/daily.yml` | The 6 AM schedule |
-| `.github/workflows/alerts.yml` | The 10-minute alert check |
-| `status/` | What has been posted, so nothing posts twice |
+| ☀️ **Daily forecast** | 6 AM graphic for six towns: high and low, rain chance and amount, wind, rain in the last 24 hours, sunrise and sunset, active alerts and a 7-day outlook. Posted to Facebook, Instagram and the website. |
+| ⚠️ **Storm alerts** | Checks the NWS every 3 minutes. New warnings and watches become an alert graphic and a push notification for the towns affected, plus an all-clear when they end. |
+| ☔ **Rain near me** | Tracks rain on the Houston radar, works out where it is heading and alerts phones 15–45 minutes before it reaches their own spot (about 3 miles across). |
+| 📡 **HD radar** | The nearest NWS radar's own high-resolution scans, drawn MyRadar-style with smooth contours. Storm-motion (velocity) view, national composite, rain totals, satellite and temperatures. |
+| 📱 **Phone app** | A free installable web app with Today, Radar, Alerts, Fishing and More tabs, a step-by-step install guide and per-phone alert choices. |
+| 🎣 **Fishing and marine** | Daily fishing report, weekend outlook, good-fishing alerts, tides and the Freeport marine forecast. |
+| 🎬 **Reels and extra posts** | A daily Reel with a spoken forecast, plus an evening forecast, rain recap, weekend marine, tropical updates and a week in review. |
+| 🕒 **Smart timing** | Each extra post goes out at the best time for that day's weather and for when the audience engages most. |
+| 🩺 **Runs itself** | A health monitor opens a GitHub issue if anything breaks, a one-step pause switch, automatic sponsor spots and a weekly growth report. |
 
-**Secrets** (Settings → Secrets and variables → Actions): `FB_PAGE_ID` and `FB_PAGE_TOKEN`.
+## How it works
 
-**Phone notifications:** people install the app from `/app/` (Share → Add to Home Screen), open it, and tap
-*Turn on notifications*, picking their towns and whether they want the 6 AM forecast. Storm alerts and the daily
-forecast are sent through OneSignal's free web push plan. Setup: put the OneSignal App ID in `config.json` under
-`push.onesignal_app_id`, and the REST API key in the `ONESIGNAL_REST_API_KEY` secret. Set `push.enabled` to
-`false` to stop sending.
+```mermaid
+flowchart LR
+  subgraph Sources["Free data sources"]
+    NWS["National Weather Service<br/>forecasts · alerts · gauges"]
+    IEM["NWS radar via<br/>Iowa Environmental Mesonet"]
+    OM["Open-Meteo<br/>hourly + marine"]
+    NHC["National Hurricane Center"]
+  end
+  subgraph Actions["GitHub Actions (scheduled)"]
+    D["Daily · 6 AM"]
+    A["Storm + rain watch<br/>every 3 min"]
+    X["Extra posts<br/>smart timing"]
+    H["Health check<br/>every 2 h"]
+  end
+  subgraph Out["Where it goes"]
+    FB["Facebook + Instagram"]
+    WEB["Website + app<br/>GitHub Pages"]
+    PUSH["Phone alerts<br/>OneSignal"]
+  end
+  NWS --> D & A & X
+  IEM --> A
+  OM --> D & X
+  NHC --> X
+  D --> FB & WEB & PUSH
+  A --> FB & PUSH
+  X --> FB & PUSH
+  H -.-> ISSUE["GitHub issue<br/>if something breaks"]
+```
 
-**Turn alerts off:** set `"enabled": false` under `alerts` in `config.json`, or disable the *Storm alerts* workflow in the Actions tab.
+Everything runs on free tiers: GitHub Actions and Pages, the Meta Graph API, OneSignal web push and public NOAA
+and NWS data. There are no servers to maintain.
 
-**Run by hand:** Actions → pick the workflow → Run workflow. Untick *Post to Facebook* to test without posting.
+## Repository layout
 
-**Preview locally:** `pip install -r requirements.txt && python -m playwright install chromium`, then `python -m weather_post.main --sample --sample-alerts` and `python -m weather_post.alerts --sample` (graphics land in `site/` and `build/`).
+| Path | What it is |
+|---|---|
+| `weather_post/main.py` | Daily graphic, captions, posting and the website build |
+| `weather_post/alerts.py` | Storm-alert watch, alert graphics and all-clears |
+| `weather_post/rainnow.py` | "Rain near me" radar nowcast and alerts |
+| `weather_post/extras.py` · `timing.py` | Extra posts and the smart-timing planner |
+| `weather_post/fishing.py` · `reel.py` | Fishing reports and the daily Reel |
+| `weather_post/notify.py` | Phone notifications (OneSignal) |
+| `weather_post/health.py` · `control.py` · `sponsors.py` | Health monitor, pause switch and sponsor spots |
+| `web/` · `app/` | Website pages, radar and the phone app |
+| `config.json` | Towns, posts, alert rules, brand and hashtags |
+| `sponsors.json` | Sponsor spots (see the advertise page) |
+| `status/` | What has been posted and learned, so nothing posts twice |
+| `.github/workflows/` | The schedules: daily, alerts, extras, health and test runs |
 
-Updraft is an independent page. For official warnings, always follow the National Weather Service (weather.gov/hgx), NOAA Weather Radio and local emergency officials.
+## Operating it
 
-**Extra posts** (`weather_post/extras.py`, runs hourly from `.github/workflows/extras.yml`):
-evening "tomorrow" forecast (7:30 PM), rain recap after a day with 0.25"+ at a Brazoria County gauge (7 PM),
-weekend marine forecast for Freeport (Fridays 3 PM), week in review (Sundays 5:30 PM), and tropical updates
-when the National Hurricane Center is watching the Gulf (once a day, plus right away for a new storm).
-Change times or turn any of them off in `config.json` under `extras`. To test one without posting:
-Actions → Extra posts → Run workflow → pick the post and untick "Post"; the graphic lands in `preview/`.
-Storm alerts also post an **all clear** when an alert we posted ends (`alerts.all_clear` in `config.json`).
+The day-to-day guide covers secrets, test runs, the pause switch, sponsors and turning things on and off:
+**[docs/OPERATIONS.md](docs/OPERATIONS.md)**.
+
+The quick version:
+
+- **Test without posting:** Actions → pick a workflow → *Run workflow*, and untick *Post to Facebook*.
+- **Pause everything:** open an issue titled `pause`. Close it to resume.
+- **Something broke?** The health check opens an issue titled *Updraft needs attention* and @-mentions the owner.
+
+## Data and credits
+
+Forecasts, alerts and observations come from the [National Weather Service](https://www.weather.gov/hgx). Radar
+comes from NWS NEXRAD via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu). Hourly and marine
+data comes from [Open-Meteo](https://open-meteo.com), tropical outlooks from the
+[National Hurricane Center](https://www.nhc.noaa.gov), and climate records from NOAA ACIS. Maps are by Esri and
+OpenStreetMap contributors.
+
+> **Updraft is an independent page, not an official source.** For warnings, always follow the National Weather
+> Service, NOAA Weather Radio and local emergency officials.
+
+<sub>© 2026 Updraft. All rights reserved.</sub>

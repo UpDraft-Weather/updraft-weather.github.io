@@ -122,6 +122,12 @@ def ending_soon(today: date, days: int = 14) -> list[tuple[dict, int]]:
 def problems() -> list[str]:
     """Entries in sponsors.json that can't be used (so the health check can point them out)."""
     out = []
+    try:
+        json.loads(FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        pass
+    except ValueError as e:
+        return [f"sponsors.json has a typo, so no sponsors are showing ({e}). Check the brackets and commas near there."]
     for i, s in enumerate(load()["sponsors"]):
         if not valid(s):
             out.append(f"sponsors.json entry {i + 1} ({s.get('name') or 'no name'}) needs a name and start/end dates (YYYY-MM-DD)")
