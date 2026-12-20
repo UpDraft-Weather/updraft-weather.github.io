@@ -104,7 +104,9 @@ UD.boot('index.html', async L => {
     const m = window.L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer:coarse)').matches})
       .setView([L.lat, L.lon], 8);
     window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(m);
-    window.L.tileLayer(UD.IEM(UD.radarLayer(0)), {opacity: .75, maxNativeZoom: 10}).addTo(m);
+    // the Houston/Galveston radar's own high-resolution scan when it covers this place; the national composite otherwise
+    const nearHGX = Math.hypot(L.lat - 29.472, (L.lon + 95.079) * .87) < 2.3;
+    window.L.tileLayer(UD.IEM(nearHGX ? 'ridge::HGX-N0B-0' : UD.radarLayer(0)), {opacity: .8, maxNativeZoom: nearHGX ? 11 : 10}).addTo(m);
     window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
     $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);

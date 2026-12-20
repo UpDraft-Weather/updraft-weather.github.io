@@ -984,8 +984,9 @@ const pushConfigured = ONESIGNAL_APP_ID && !ONESIGNAL_APP_ID.startsWith('__');
 const townTag = n => 'town_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let OS = null, osLoading = null;
 let prefs = store.get('notify', { towns: [current === '@gps' ? 'Angleton' : current], daily: true, on: false });
-const EXTRA_TOPICS = [['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates'], ['fishing', 'Daily fishing report'], ['fishgood', 'Good fishing alerts']];
+const EXTRA_TOPICS = [['rain', 'Rain near me'], ['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates'], ['fishing', 'Daily fishing report'], ['fishgood', 'Good fishing alerts']];
 if (prefs.tropical === undefined) prefs.tropical = true;
+if (prefs.rain === undefined) prefs.rain = true;
 
 function loadOneSignal() {
   if (osLoading) return osLoading;
@@ -1045,6 +1046,41 @@ function drawNotify(state, msg) {
 }
 // Ask iOS/Android for permission (already requested inside the tap), then subscribe and tag the phone.
 // Returns 'ok' | 'denied' | 'dismissed' | 'offline' | 'error'.
+// Rain alerts follow the phone: it is tagged with the 0.05° grid square (about 5 km) it is in.
+// The server's radar nowcast sends to the squares rain is about to reach.
+const cellOf = (lat, lon) => Math.round(lat * 20) + '_' + Math.round(-lon * 20);
+function fallbackSpot() {
+  if (gps && gps.lat) return {lat: gps.lat, lon: gps.lon};
+  const t = places.find(p => p.name === prefs.towns[0]) || places[0];
+  return t ? {lat: t.lat, lon: t.lon} : null;
+}
+function hereNow(ask) {
+  return new Promise(async res => {
+    if (!navigator.geolocation) return res(fallbackSpot());
+    let state = 'prompt';
+    try { state = (await navigator.permissions.query({name: 'geolocation'})).state; } catch (e) {}
+    if (state === 'denied' || (state !== 'granted' && !ask)) return res(store.get('rainSpot', null) || fallbackSpot());
+    navigator.geolocation.getCurrentPosition(p => { const v = {lat: p.coords.latitude, lon: p.coords.longitude}; store.set('rainSpot', v); res(v); },
+      () => res(store.get('rainSpot', null) || fallbackSpot()), {timeout: 12000, maximumAge: 10 * 60e3, enableHighAccuracy: false});
+  });
+}
+async function waitForSub(O) {
+  for (let i = 0; i < 60 && !(O.User.PushSubscription.id && O.User.onesignalId); i++) await new Promise(r => setTimeout(r, 250));
+  return O.User.PushSubscription.id;
+}
+// Write this phone's choices to OneSignal. Done after the subscription exists (tags sent earlier can be lost),
+// and again on every open so a phone whose tags went missing fixes itself.
+async function pushTags(O, askLocation) {
+  await waitForSub(O);
+  const tags = {}, drop = [];
+  places.forEach(p => (prefs.towns.includes(p.name) ? (tags[townTag(p.name)] = '1') : drop.push(townTag(p.name))));
+  EXTRA_TOPICS.forEach(([k]) => prefs[k] ? (tags[k] = '1') : drop.push(k));
+  if (prefs.rain) { const at = await hereNow(askLocation); if (at) tags.rcell = cellOf(at.lat, at.lon); else drop.push('rcell'); } else drop.push('rcell');
+  if (Object.keys(tags).length) await O.User.addTags(tags);
+  if (drop.length) await O.User.removeTags(drop).catch(() => {});
+  store.set('tagsAt', {t: Date.now(), cell: tags.rcell || ''});
+  return tags;
+}
 async function subscribe(ask) {
   const perm = await ask.catch(() => Notification.permission);
   if (perm !== 'granted') { prefs.on = false; store.set('notify', prefs); return perm === 'denied' ? 'denied' : 'dismissed'; }
@@ -1054,11 +1090,8 @@ async function subscribe(ask) {
     if (!O.Notifications.permission) await O.Notifications.requestPermission();
     if (!O.Notifications.permission) { prefs.on = false; store.set('notify', prefs); return 'denied'; }
     await O.User.PushSubscription.optIn();
-    const tags = {}, drop = [];
-    places.forEach(p => (prefs.towns.includes(p.name) ? (tags[townTag(p.name)] = '1') : drop.push(townTag(p.name))));
-    EXTRA_TOPICS.forEach(([k]) => prefs[k] ? (tags[k] = '1') : drop.push(k));
-    if (Object.keys(tags).length) await O.User.addTags(tags);
-    if (drop.length) await O.User.removeTags(drop);
+    if (!(await waitForSub(O))) return 'error';
+    await pushTags(O, true);
     prefs.on = true; store.set('notify', prefs);
     return 'ok';
   } catch (e) { return 'error'; }
@@ -1075,6 +1108,7 @@ async function enablePush(ask) {
 
 /* ---------- full-screen notification setup (first open of the installed app) ---------- */
 const ONB_TOPICS = [
+  ['rain', '☔', 'Rain near me', 'A heads-up before rain reaches where you are'],
   ['daily', '☀️', 'Morning forecast', 'Today\'s weather at 6 AM'],
   ['evening', '🌙', 'Tomorrow\'s forecast', 'Each evening, what tomorrow brings'],
   ['tropical', '🌀', 'Tropical updates', 'Storms headed for the Gulf'],
@@ -1097,7 +1131,7 @@ function onbChoose() {
     <div class="sec"><h4>Also send me</h4><div class="hint">Optional. Change these any time.</div>
       <div class="opts">${ONB_TOPICS.map(([k, e, t, d]) => `<button class="opt" role="switch" aria-checked="${!!prefs[k]}" data-k="${k}"><span class="e">${e}</span><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')}</div></div>
     <div class="cta"><button class="go" id="onb-go">Turn on notifications</button>
-      <div class="note">Next, ${ios ? 'iPhone' : 'your phone'} will ask. Tap <b>Allow</b>.</div></div>`;
+      <div class="note">Next, ${ios ? 'iPhone' : 'your phone'} will ask. Tap <b>Allow</b>${prefs.rain ? ', then allow your location for rain alerts' : ''}.</div></div>`;
   $('onb-skip').onclick = () => onbClose();
   $('onb-in').querySelectorAll('#onb-towns .chip').forEach(b => b.onclick = () => {
     const t = b.dataset.t; prefs.towns = prefs.towns.includes(t) ? prefs.towns.filter(x => x !== t) : [...prefs.towns, t]; b.classList.toggle('on');
@@ -1153,7 +1187,14 @@ function setupNotify() {
   if (ios && !standalone) { drawNotify('install'); return; }
   if (!canPush()) { drawNotify('unsupported'); return; }
   drawNotify('');
-  loadOneSignal().then(O => { if (O && O.Notifications.permission && O.User.PushSubscription.optedIn && !prefs.on) { prefs.on = true; store.set('notify', prefs); drawNotify('ok'); } });
+  loadOneSignal().then(async O => {
+    if (!(O && O.Notifications.permission && O.User.PushSubscription.optedIn)) return;
+    if (!prefs.on) { prefs.on = true; store.set('notify', prefs); drawNotify('ok'); }
+    // keep this phone's tags (towns, extras, rain square) current: every open if the square changed, else twice a day
+    const last = store.get('tagsAt', {t: 0, cell: ''});
+    const at = prefs.rain ? await hereNow(false) : null, cell = at ? cellOf(at.lat, at.lon) : '';
+    if (Date.now() - last.t > 12 * 36e5 || cell !== last.cell) pushTags(O, false).catch(() => {});
+  });
 }
 // First open from the Home Screen: show the full-screen setup once, then again after a week if they tapped Not now (max 3 times)
 (() => {

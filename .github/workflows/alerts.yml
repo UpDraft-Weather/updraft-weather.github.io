@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       post_to_facebook:
-        description: "Post new alerts to Facebook (untick for a one-time test check)"
+        description: "Post new alerts to Facebook and send phone alerts (untick for a one-time test check)"
         type: boolean
         default: true
 
@@ -62,6 +62,19 @@ jobs:
               git add status
               if git commit -q -m "Alerts posted $(TZ=America/Chicago date '+%F %H:%M')"; then
                 for i in 1 2 3; do git pull --rebase --autostash --quiet && git push --quiet && break; sleep 5; done
+              fi
+            fi
+            # rain-is-coming alerts for each phone's own spot: every other check (radar updates every 5 minutes)
+            N=$(( ${N:-0} + 1 ))
+            if [ $(( N % 2 )) -eq 1 ]; then
+              rm -f /tmp/rain.txt
+              GITHUB_OUTPUT=/tmp/rain.txt python -m weather_post.rainnow $ARGS || echo "Rain nowcast failed; will retry next check"
+              # save which squares were alerted (always after a send, otherwise about once an hour)
+              if [ -z "$ARGS" ] && { grep -q "sent=[1-9]" /tmp/rain.txt 2>/dev/null || [ $(( N % 19 )) -eq 0 ]; }; then
+                git add status/rain_now.json
+                if git commit -q -m "Rain alerts $(TZ=America/Chicago date '+%F %H:%M')"; then
+                  for i in 1 2 3; do git pull --rebase --autostash --quiet && git push --quiet && break; sleep 5; done
+                fi
               fi
             fi
             [ "$(date +%s)" -ge "$END" ] && break
