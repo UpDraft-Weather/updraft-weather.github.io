@@ -103,32 +103,35 @@ def latest_valid() -> datetime:
     return datetime.fromisoformat(j["meta"]["valid"].replace("Z", "+00:00"))
 
 
-def motion(prev: np.ndarray, now: np.ndarray, max_px: int = 45) -> tuple[float, float] | None:
-    """Pixel shift of the rain field over the 10 minutes between prev and now (dy, dx), by phase correlation."""
-    a = np.clip(prev - 15, 0, 40)
-    b = np.clip(now - 15, 0, 40)
-    if (a > 7).sum() < 400 or (b > 7).sum() < 400:
+def motion(prev: np.ndarray, now: np.ndarray, max_px: int = 44) -> tuple[float, float] | None:
+    """Pixel shift (dy, dx) of the rain field over the 10 minutes between prev and now.
+    Block matching: try every shift up to max_px on a 4x smaller grid, keep the one where the shifted old
+    radar best matches the new one, then refine to the nearest pixel at full size."""
+    if (prev >= RAIN_DBZ).sum() < 400 or (now >= RAIN_DBZ).sum() < 400:
         return None
-    win = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1]))
-    A, B = np.fft.fft2(a * win), np.fft.fft2(b * win)
-    R = B * np.conj(A)
-    R /= np.abs(R) + 1e-6
-    r = np.fft.ifft2(R).real
-    r[max_px + 1:-max_px, :] = -1
-    r[:, max_px + 1:-max_px] = -1
-    py, px = np.unravel_index(r.argmax(), r.shape)
-    dy = py if py <= r.shape[0] // 2 else py - r.shape[0]
-    dx = px if px <= r.shape[1] // 2 else px - r.shape[1]
-    # sub-pixel: parabola through the peak
-    def sub(m, p, n):
-        d = m - 2 * p + n
-        return 0.0 if d == 0 else 0.5 * (m - n) / d
-    fy = sub(r[(py - 1) % r.shape[0], px], r[py, px], r[(py + 1) % r.shape[0], px])
-    fx = sub(r[py, (px - 1) % r.shape[1]], r[py, px], r[py, (px + 1) % r.shape[1]])
-    peak = r[py, px]
-    if peak < 0.05:
-        return None
-    return dy + fy, dx + fx
+
+    def small(f: np.ndarray) -> np.ndarray:
+        h, w = f.shape[0] // 4 * 4, f.shape[1] // 4 * 4
+        return np.clip(f[:h, :w] - 15, 0, 40).reshape(h // 4, 4, w // 4, 4).mean((1, 3))
+
+    def score(a: np.ndarray, b: np.ndarray, dy: int, dx: int, m: int) -> float:
+        # mean abs difference between b and a moved by (dy, dx), inside a margin m that both cover
+        H, W = a.shape
+        A = a[m - dy:H - m - dy, m - dx:W - m - dx]
+        Bb = b[m:H - m, m:W - m]
+        wet = (A > 2) | (Bb > 2)
+        return float(np.abs(A - Bb)[wet].mean()) if wet.sum() > 50 else 1e9
+
+    a, b = small(prev), small(now)
+    r = max_px // 4
+    best = min(((score(a, b, dy, dx, r + 1), dy, dx) for dy in range(-r, r + 1) for dx in range(-r, r + 1)))
+    _, dy4, dx4 = best
+    A, B = np.clip(prev - 15, 0, 40), np.clip(now - 15, 0, 40)
+    m = max_px + 4
+    fine = min(((score(A, B, dy4 * 4 + j, dx4 * 4 + i, m), dy4 * 4 + j, dx4 * 4 + i) for j in range(-3, 4) for i in range(-3, 4)))
+    still = score(A, B, 0, 0, m)
+    print(f"  motion: {fine[1]:+d},{fine[2]:+d} px per 10 min (match {fine[0]:.2f} vs {still:.2f} if still)")
+    return float(fine[1]), float(fine[2])
 
 
 def window(f: np.ndarray, y: float, x: float, h: int) -> np.ndarray:
