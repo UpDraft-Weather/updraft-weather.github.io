@@ -159,7 +159,9 @@ def nowcast(prev: np.ndarray, now: np.ndarray, origin: tuple[int, int]) -> dict:
             w = window(now, y - dy * k, x - dx * k, 2)        # where the rain that will be here in L minutes is now
             w2 = window(now, y - dy * (k + .5), x - dx * (k + .5), 2)
             if w.size and (w >= RAIN_DBZ).sum() >= 5 and w2.size and (w2 >= RAIN_DBZ).sum() >= 3:
-                res["coming"][cid] = (L, float(max(w.max(), w2.max())))
+                # heavy only when a real core is coming (several pixels at 45+ dBZ), not one bright speck
+                heavy_px = int((w >= HEAVY_DBZ).sum() + (w2 >= HEAVY_DBZ).sum())
+                res["coming"][cid] = (L, float(HEAVY_DBZ if heavy_px >= 10 else min(float(w.max()), HEAVY_DBZ - 1)))
                 break
     return res
 
