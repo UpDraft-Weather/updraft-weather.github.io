@@ -2,8 +2,10 @@ name: Storm alerts
 
 # GitHub starts scheduled runs late on small accounts (often every 60-90 minutes instead of every 10),
 # which is too slow for warnings. So each run stays on watch for about 4 hours and checks the National
-# Weather Service every 3 minutes. The schedule below keeps the next run queued behind it, so the
-# watch hands over without a gap. (Free: Actions minutes are unlimited for public repositories.)
+# Weather Service every 3 minutes. When a watch ends it starts the next one itself, so there is no gap.
+# The schedule is only a backup: each scheduled start first looks for a watch that is already running
+# and, if there is one, finishes at once (green) instead of queueing and being cancelled.
+# (Free: Actions minutes are unlimited for public repositories.)
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -13,19 +15,48 @@ on:
         description: "Post new alerts to Facebook and send phone alerts (untick for a one-time test check)"
         type: boolean
         default: true
+      handover:
+        description: "Internal: set when a finishing watch starts the next one"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   issues: read     # the pause switch
-
-concurrency:
-  group: storm-alerts
-  cancel-in-progress: false
+  actions: write   # see if a watch is already running, and start the next watch
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.look.outputs.start }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a handover or a hand-started test always runs; a scheduled start only runs if no watch is on
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "start=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          others=$(gh api "repos/${{ github.repository }}/actions/workflows/alerts.yml/runs?per_page=30" \
+            --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\")] | length" || echo 0)
+          if [ "${others:-0}" -gt 0 ]; then
+            echo "A storm watch is already running ($others). Nothing to do."
+            echo "start=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No storm watch running: starting one."
+            echo "start=true" >> "$GITHUB_OUTPUT"
+          fi
+
   alerts:
+    needs: gate
+    if: needs.gate.outputs.start == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 260
+    concurrency:
+      # one watch at a time; a hand-started test (posting unticked) runs at once beside it
+      group: ${{ (github.event_name == 'workflow_dispatch' && !inputs.post_to_facebook) && format('alerts-test-{0}', github.run_id) || 'storm-alerts' }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -80,6 +111,15 @@ jobs:
             [ "$(date +%s)" -ge "$END" ] && break
             sleep 180
           done
+
+      - name: Start the next watch
+        if: always() && (github.event_name == 'schedule' || inputs.handover || inputs.post_to_facebook)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # hand over to a fresh run (it waits a few seconds for this one to finish, then keeps watching)
+          gh workflow run alerts.yml --repo "${{ github.repository }}" --ref main -f post_to_facebook=true -f handover=true \
+            && echo "Next storm watch started." || echo "Could not start the next watch; the schedule will start one."
 
       - name: Keep the alert graphics
         if: always()

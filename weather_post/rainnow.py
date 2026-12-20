@@ -27,11 +27,20 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import requests
 from PIL import Image
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "status" / "rain_now.json"
 IEM = "https://mesonet.agron.iastate.edu"
 UA = {"User-Agent": "Updraft Weather (updraft-weather.github.io)"}
+
+# IEM sometimes drops a connection: retry quietly instead of losing the whole check
+HTTP = requests.Session()
+HTTP.mount("https://", HTTPAdapter(max_retries=Retry(total=3, connect=3, read=3, backoff_factor=1.5,
+                                                     status_forcelist=(429, 500, 502, 503, 504),
+                                                     allowed_methods=("GET",))))
+HTTP.headers.update(UA)
 
 Z = 8                                   # tile zoom: about 0.5 km per pixel here
 AREA = (28.25, 30.75, -97.0, -94.0)     # radar read for this box (lat S, lat N, lon W, lon E)
@@ -41,6 +50,7 @@ HEAVY_DBZ = 45
 LEADS = list(range(10, 50, 5))          # minutes ahead
 COOLDOWN = timedelta(hours=3)
 DRY_BEFORE = timedelta(minutes=90)      # don't alert a square that was wet this recently
+EMPTY_RETRY = timedelta(minutes=20)     # squares where no phone has rain alerts: ask again only this often
 QUIET = (22, 6)                         # local hours with no alerts unless heavy
 
 # NWS reflectivity colors (5 dBZ steps) used by IEM's NEXRAD tiles
@@ -91,7 +101,7 @@ def mosaic(layer: str) -> tuple[np.ndarray, tuple[int, int]]:
     img = np.zeros(((ty1 - ty0 + 1) * 256, (tx1 - tx0 + 1) * 256), dtype=np.float32)
     for ty in range(ty0, ty1 + 1):
         for tx in range(tx0, tx1 + 1):
-            r = requests.get(f"{IEM}/cache/tile.py/1.0.0/{layer}/{Z}/{tx}/{ty}.png", headers=UA, timeout=30)
+            r = HTTP.get(f"{IEM}/cache/tile.py/1.0.0/{layer}/{Z}/{tx}/{ty}.png", timeout=30)
             r.raise_for_status()
             t = np.asarray(Image.open(io.BytesIO(r.content)).convert("RGBA"))
             img[(ty - ty0) * 256:(ty - ty0 + 1) * 256, (tx - tx0) * 256:(tx - tx0 + 1) * 256] = _to_dbz(t)
@@ -99,7 +109,7 @@ def mosaic(layer: str) -> tuple[np.ndarray, tuple[int, int]]:
 
 
 def latest_valid() -> datetime:
-    j = requests.get(f"{IEM}/data/gis/images/4326/USCOMP/n0q_0.json", headers=UA, timeout=20).json()
+    j = HTTP.get(f"{IEM}/data/gis/images/4326/USCOMP/n0q_0.json", timeout=20).json()
     return datetime.fromisoformat(j["meta"]["valid"].replace("Z", "+00:00"))
 
 
@@ -174,6 +184,7 @@ def load_state() -> dict:
         s = {}
     s.setdefault("alerted", {})
     s.setdefault("wet", {})
+    s.setdefault("empty", {})
     return s
 
 
@@ -181,6 +192,7 @@ def save_state(s: dict, now: datetime) -> None:
     keep = now - timedelta(hours=6)
     s["alerted"] = {k: v for k, v in s["alerted"].items() if datetime.fromisoformat(v) > keep}
     s["wet"] = {k: v for k, v in s["wet"].items() if datetime.fromisoformat(v) > keep}
+    s["empty"] = {k: v for k, v in s.get("empty", {}).items() if now - datetime.fromisoformat(v) < EMPTY_RETRY}
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(s, indent=1, sort_keys=True) + "\n")
 
@@ -196,6 +208,9 @@ def messages(coming: dict, state: dict, now: datetime, tz) -> list[dict]:
     for cid, (L, dbz) in coming.items():
         last = state["alerted"].get(cid)
         if last and now - datetime.fromisoformat(last) < COOLDOWN:
+            continue
+        empty = state.get("empty", {}).get(cid)
+        if empty and now - datetime.fromisoformat(empty) < EMPTY_RETRY:
             continue
         wet = state["wet"].get(cid)
         if wet and now - datetime.fromisoformat(wet) < DRY_BEFORE:
@@ -279,6 +294,8 @@ def main() -> int:
             if not r.get("id"):
                 # no phone in these squares has rain alerts on: nothing went out, so don't start their cooldown
                 print(f"    no phones in these squares ({r.get('errors') or 'no recipients'})")
+                for c in m["cells"]:
+                    state["empty"][c] = nowt.isoformat(timespec="seconds")
                 continue
             print(f"    sent: {r['id']}")
             sent += 1
