@@ -126,29 +126,142 @@
               z-index: 50; display: none; align-items: flex-end; justify-content: center; }
   .sheet-bg.show { display: flex; }
   .sheet { width: 100%; max-width: 560px; background: #0F1C42; border: 1px solid var(--line); border-bottom: 0; border-radius: 26px 26px 0 0;
-           padding: 18px 20px calc(env(safe-area-inset-bottom) + 92px); position: relative; animation: up .28s ease-out; }
+           padding: 18px 20px calc(env(safe-area-inset-bottom) + 96px); position: relative; animation: up .28s ease-out; }
   @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
   .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 0 auto 14px; }
-  .sheet .head { display: flex; align-items: center; gap: 12px; }
-  .sheet .head img { width: 54px; height: 54px; border-radius: 13px; }
-  .sheet h3 { font-size: 20px; font-weight: 800; }
-  .sheet .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
-  .steps { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
-  .steps li { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-              padding: 11px 12px; font-size: 15px; line-height: 1.35; counter-increment: s; }
-  .steps li::before { content: counter(s); width: 26px; height: 26px; border-radius: 50%; background: var(--cyan); color: var(--ink);
-                      font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0; }
-  .steps li .ico { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.1); display: grid; place-items: center; flex-shrink: 0; margin-left: auto; }
-  .steps li .ico svg { width: 18px; height: 18px; }
-  .steps small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .sheet .done { margin-top: 16px; width: 100%; padding: 13px; border-radius: 14px; background: var(--cyan); color: var(--ink); font-weight: 800; font-size: 16px; }
+  .sheet .head { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
+  .sheet .head img { width: 50px; height: 50px; border-radius: 12px; }
+  .sheet h3 { font-size: 19px; font-weight: 800; }
+  .sheet .sub { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
   .sheet .x { position: absolute; right: 14px; top: 12px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.1); font-size: 18px; }
-  .pointer { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 10px); transform: translateX(-50%); z-index: 51;
-             display: none; flex-direction: column; align-items: center; color: var(--cyan); font-weight: 800; font-size: 13px;
-             animation: bob 1.1s ease-in-out infinite; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  /* step-by-step install guide */
+  .g-prog { display: flex; gap: 6px; margin: 16px 0 12px; }
+  .g-prog i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.14); transition: background .25s; }
+  .g-prog i.on { background: var(--cyan); }
+  .g-stage { height: 214px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, #1B2C5E 0%, #0A1430 70%);
+             border: 1px solid var(--line); position: relative; overflow: hidden; display: grid; place-items: center; }
+  .g-stage > div { animation: gin .3s ease-out; }
+  @keyframes gin { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .g-k { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); margin-top: 14px; }
+  .g-t { font-size: 19px; font-weight: 800; line-height: 1.3; margin-top: 4px; }
+  .g-t .key { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 8px; background: rgba(255,255,255,.12); font-size: 16px; }
+  .g-s { font-size: 14px; color: var(--muted); line-height: 1.45; margin-top: 6px; min-height: 20px; }
+  .g-nav { display: flex; gap: 10px; margin-top: 16px; }
+  .g-nav button { padding: 13px; border-radius: 14px; font-weight: 800; font-size: 16px; }
+  .g-nav .back { flex: 0 0 96px; background: rgba(255,255,255,.08); color: #fff; }
+  .g-nav .next { flex: 1; background: var(--cyan); color: var(--ink); }
+  .g-nav .back[hidden] + .next { flex: 1; }
+  .g-t .key svg { width: 16px; height: 16px; }
+  .g-alt[hidden] { display: none !important; }
+  .g-alt { display: block; margin: 12px auto 0; font-size: 13.5px; color: var(--cyan); font-weight: 700; }
+  /* mock phone UI inside the guide */
+  .mk { width: 300px; max-width: 92%; font-size: 12.5px; color: #fff; }
+  .mk .mbar { display: flex; align-items: center; gap: 8px; }
+  .mk .pill { flex: 1; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 20px;
+              background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14); }
+  .mk .pill .u { flex: 1; text-align: center; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mk .rnd { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14); flex-shrink: 0; }
+  .mk svg { width: 18px; height: 18px; }
+  .mk .menu, .mk .list { background: rgba(40,52,88,.95); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 6px; }
+  .mk .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13.5px; }
+  .mk .row + .row { border-top: 1px solid rgba(255,255,255,.07); }
+  .mk .row .ic { width: 20px; text-align: center; opacity: .9; }
+  .mk .dim { opacity: .45; }
+  .mk .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-size: 10.5px; }
+  .mk .acts .a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; position: relative; border-radius: 12px; }
+  .mk .acts .a b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-weight: 400; }
+  .mk .hdr { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 10px; font-weight: 700; font-size: 14px; }
+  .mk .btn { padding: 6px 14px; border-radius: 999px; background: #0A84FF; font-weight: 800; }
+  .mk .tog { width: 40px; height: 24px; border-radius: 12px; background: #34C759; position: relative; margin-left: auto; }
+  .mk .tog::after { content: ""; position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  .mk .home { display: grid; grid-template-columns: repeat(4, 54px); gap: 14px 18px; justify-content: center; }
+  .mk .home i { width: 54px; height: 54px; border-radius: 14px; background: rgba(255,255,255,.12); display: block; }
+  .mk .home .app { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; font-style: normal; }
+  .mk .home .app img { width: 54px; height: 54px; border-radius: 14px; }
+  .mk .dlg { background: rgba(48,58,92,.97); border-radius: 18px; padding: 16px 14px 0; text-align: center; border: 1px solid rgba(255,255,255,.12); }
+  .mk .dlg .bt { display: flex; border-top: 1px solid rgba(255,255,255,.12); margin: 12px -14px 0; }
+  .mk .dlg .bt span { flex: 1; padding: 11px; color: #4EA3FF; font-weight: 600; }
+  .mk .dlg .bt span + span { border-left: 1px solid rgba(255,255,255,.12); }
+  .mk .hl { position: relative; z-index: 1; }
+  .mk .hl::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2.5px solid var(--cyan);
+                   box-shadow: 0 0 0 0 rgba(61,220,255,.55); animation: ring 1.4s ease-out infinite; pointer-events: none; }
+  .mk .row.hl, .mk .a.hl { background: rgba(61,220,255,.16); }
+  .mk .row.hl::after, .mk .a.hl::after { border-radius: 12px; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(61,220,255,.55); } 80%, 100% { box-shadow: 0 0 0 12px rgba(61,220,255,0); } }
+  .mk .num { position: absolute; top: -9px; left: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--cyan); color: var(--ink);
+             font-size: 11.5px; font-weight: 900; display: grid; place-items: center; z-index: 2; }
+  .mk .cap { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  /* the arrow that points at the real browser button */
+  .pointer { position: fixed; z-index: 51; display: none; flex-direction: column; align-items: center; gap: 2px; color: var(--cyan);
+             font-weight: 800; font-size: 13px; text-shadow: 0 2px 8px rgba(0,0,0,.7); pointer-events: none; transform: translateX(-50%); }
   .pointer svg { width: 34px; height: 34px; }
-  .sheet-bg.show ~ .pointer.ios { display: flex; }
-  @keyframes bob { 50% { transform: translate(-50%, 8px); } }
+  .pointer.show { display: flex; }
+  .pointer.down { bottom: calc(env(safe-area-inset-bottom) + 6px); animation: bobd 1.1s ease-in-out infinite; }
+  .pointer.up { top: calc(env(safe-area-inset-top) + 6px); flex-direction: column-reverse; animation: bobu 1.1s ease-in-out infinite; }
+  .pointer.up svg { transform: rotate(180deg); }
+  @keyframes bobd { 50% { margin-bottom: -8px; } }
+  @keyframes bobu { 50% { margin-top: -8px; } }
+
+  /* full-screen notification setup */
+  .onb { position: fixed; inset: 0; z-index: 60; background: linear-gradient(180deg, #0B1838 0%, #070D22 60%); overflow-y: auto;
+         -webkit-overflow-scrolling: touch; display: none; }
+  .onb.show { display: block; animation: fadein .25s ease-out; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .onb .in { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 24px); }
+  .onb .top { display: flex; justify-content: flex-end; }
+  .onb .skip { font-size: 15px; color: var(--muted); font-weight: 600; padding: 6px 4px; }
+  .onb .hero { text-align: center; margin-top: 6px; }
+  .onb .bellwrap { width: 84px; height: 84px; border-radius: 26px; margin: 0 auto; display: grid; place-items: center;
+                   background: radial-gradient(circle at 30% 25%, #6BE7FF, #1BA8D8); box-shadow: 0 12px 40px rgba(61,220,255,.35); }
+  .onb .bellwrap svg { width: 44px; height: 44px; animation: ringbell 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
+  @keyframes ringbell { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 82% { transform: rotate(-12deg); } 89% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }
+  .onb h2 { font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; margin-top: 18px; }
+  .onb .lead { font-size: 15.5px; line-height: 1.45; color: rgba(255,255,255,.78); margin: 8px auto 0; max-width: 400px; }
+  .onb .prev { margin: 20px auto 0; max-width: 400px; background: rgba(255,255,255,.1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+               border: 1px solid rgba(255,255,255,.14); border-radius: 20px; padding: 12px 14px; display: flex; gap: 11px; text-align: left; }
+  .onb .prev img { width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0; }
+  .onb .prev .tt { display: flex; justify-content: space-between; font-size: 12.5px; color: rgba(255,255,255,.6); }
+  .onb .prev b { display: block; font-size: 14.5px; margin-top: 1px; }
+  .onb .prev p { font-size: 13.5px; color: rgba(255,255,255,.85); line-height: 1.35; margin-top: 1px; }
+  .onb .sec { margin-top: 24px; }
+  .onb .sec h4 { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+  .onb .sec .hint { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .onb .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .onb .chip { padding: 9px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 600; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+  .onb .chip.on { background: rgba(61,220,255,.18); border-color: var(--cyan); color: var(--cyan); }
+  .onb .chip.on::before { content: "✓ "; }
+  .onb .opts { margin-top: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); overflow: hidden; }
+  .onb .opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
+  .onb .opt + .opt { border-top: 1px solid var(--line); }
+  .onb .opt .e { font-size: 20px; width: 26px; text-align: center; }
+  .onb .opt b { display: block; font-size: 15px; }
+  .onb .opt small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .onb .sw { margin-left: auto; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); position: relative; flex-shrink: 0; transition: background .2s; }
+  .onb .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .onb .opt[aria-checked="true"] .sw { background: #34C759; }
+  .onb .opt[aria-checked="true"] .sw::after { transform: translateX(18px); }
+  .onb .cta { position: sticky; bottom: 0; margin: 22px -20px 0; padding: 14px 20px calc(env(safe-area-inset-bottom) + 10px);
+              background: linear-gradient(180deg, rgba(7,13,34,0), #070D22 30%); }
+  .onb .go { width: 100%; padding: 16px; border-radius: 16px; background: var(--cyan); color: var(--ink); font-weight: 800; font-size: 17px;
+             box-shadow: 0 10px 30px rgba(61,220,255,.3); }
+  .onb .go:disabled { opacity: .7; }
+  .onb .note { text-align: center; font-size: 13px; color: var(--muted); margin-top: 9px; }
+  .onb .note b { color: #fff; }
+  .onb .center { text-align: center; padding-top: 12vh; }
+  .onb .big { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; font-size: 46px; }
+  .onb .big.ok { background: rgba(52,199,89,.18); color: #34C759; animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
+  .onb .big.no { background: rgba(255,159,10,.16); color: #FF9F0A; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  .onb .sum { margin: 20px auto 0; max-width: 400px; text-align: left; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 6px 14px; }
+  .onb .sum div { display: flex; gap: 10px; padding: 9px 0; font-size: 14.5px; line-height: 1.35; }
+  .onb .sum div + div { border-top: 1px solid var(--line); }
+  .onb .fix { margin: 18px auto 0; max-width: 400px; text-align: left; counter-reset: f; list-style: none; padding: 0; }
+  .onb .fix li { counter-increment: f; display: flex; gap: 12px; align-items: center; padding: 10px 0; font-size: 15px; }
+  .onb .fix li::before { content: counter(f); width: 26px; height: 26px; border-radius: 50%; background: var(--cyan); color: var(--ink);
+                         font-weight: 800; font-size: 13px; display: grid; place-items: center; flex-shrink: 0; }
+  .onb .spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: var(--cyan);
+               margin: 0 auto; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   .notify .row2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .notify .pick { padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
@@ -314,15 +427,21 @@
   <a href="more.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg><span>More</span></a>
 </nav>
 <div class="sheet-bg" id="sheet-bg">
-  <div class="sheet" role="dialog" aria-label="Install Updraft">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="g-title">
     <div class="grab"></div>
     <button class="x" id="sheet-x" aria-label="Close">×</button>
-    <div class="head"><img src="apple-touch-icon.png" alt=""><div><h3>Install Updraft</h3><div class="sub">Free · no App Store needed · gets storm alerts</div></div></div>
-    <ol class="steps" id="steps"></ol>
-    <button class="done" id="sheet-done">Got it</button>
+    <div class="head"><img src="apple-touch-icon.png" alt=""><div><h3 id="g-title">Install Updraft</h3><div class="sub" id="g-sub">Free · no App Store · about 20 seconds</div></div></div>
+    <div class="g-prog" id="g-prog" aria-hidden="true"></div>
+    <div class="g-stage" id="g-stage" aria-hidden="true"></div>
+    <div class="g-k" id="g-k"></div>
+    <div class="g-t" id="g-t" aria-live="polite"></div>
+    <div class="g-s" id="g-s"></div>
+    <div class="g-nav"><button class="back" id="g-back">Back</button><button class="next" id="g-next">Next</button></div>
+    <button class="g-alt" id="g-alt" hidden></button>
   </div>
 </div>
-<div class="pointer" id="pointer"><span>Share is down here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg></div>
+<div class="pointer" id="pointer" aria-hidden="true"><span id="pointer-t">Tap here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg></div>
+<div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Turn on storm alerts"><div class="in" id="onb-in"></div></div>
 
 <script>
 'use strict';
@@ -592,58 +711,147 @@ function render(d, loc, stale) {
 $('refresh').onclick = () => (store.get('view', 'weather') === 'fishing' ? loadFishing() : current === '@gps' ? locate() : load());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt > 10 * 60e3) load(); });
 
-/* ---------- install prompt ---------- */
+/* ---------- install guide ---------- */
 const ua = navigator.userAgent;
 const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-const iosSafari = ios && !/crios|fxios|edgios|opios/i.test(ua);
+const ipad = ios && (/ipad/i.test(ua) || /macintosh/i.test(ua));
+const android = /android/i.test(ua);
+const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|Snapchat|musical_ly|TikTok|Twitter|LinkedInApp|Pinterest|GSA\//i.test(ua);
+const iosChrome = ios && /crios/i.test(ua);
+const iosOther = ios && /fxios|edgios|opios|duckduckgo/i.test(ua);
+const iosSafari = ios && !iosChrome && !iosOther && !inApp;
+const safariMajor = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);
+const newSafari = iosSafari && safariMajor >= 26;   // iOS 26: Share lives in the ••• menu in the address bar
 const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 let deferredInstall = null;
-const ICO = {
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="#3DDCFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
-  add: '<svg viewBox="0 0 24 24" fill="none" stroke="#3DDCFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
-  more: '<svg viewBox="0 0 24 24" fill="#3DDCFF"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
-  app: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#3DDCFF"/><path d="M13 31 L24 20 L35 31" fill="none" stroke="#0A1430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="#3DDCFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+const SV = {
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  vmore: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  tabs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
 };
-function installSteps() {
+const ICON = '<img src="apple-touch-icon.png" alt="">';
+const URLTXT = location.host + '/app';
+// little pictures of the phone screen for each step (the button to tap glows)
+const MOCK = {
+  safari26Bar: () => `<div class="mk"><div class="mbar"><span class="rnd">${SV.back}</span><span class="pill"><span class="hl" style="border-radius:8px;display:grid;place-items:center;width:26px;height:26px">${SV.more}</span><span class="u">${URLTXT}</span>${SV.reload}</span><span class="rnd">${SV.tabs}</span></div><div class="cap">The bar at the bottom of Safari</div></div>`,
+  safari26Menu: () => `<div class="mk"><div class="menu"><div class="row dim"><span class="ic">✦</span>Ask Siri</div><div class="row hl"><span class="ic">${SV.share}</span><b>Share</b></div><div class="row dim"><span class="ic">${SV.book}</span>Add to Bookmarks</div><div class="row dim"><span class="ic">⌕</span>Find on Page</div></div></div>`,
+  shareViewMore: () => `<div class="mk"><div class="acts"><div class="a dim"><b>⧉</b>Copy</div><div class="a dim"><b>${SV.book}</b>Bookmark</div><div class="a dim"><b>◎</b>Reading List</div><div class="a hl"><span class="num">1</span><b>${SV.down}</b>View More</div></div>
+    <div class="list" style="margin-top:12px"><div class="row hl"><span class="num">2</span><span class="ic">${SV.plus}</span><b>Add to Home Screen</b></div><div class="row dim"><span class="ic">✎</span>Markup</div></div></div>`,
+  shareList: () => `<div class="mk"><div class="list"><div class="row dim"><span class="ic">⧉</span>Copy</div><div class="row dim"><span class="ic">◎</span>Add to Reading List</div><div class="row dim"><span class="ic">${SV.book}</span>Add Bookmark</div><div class="row hl"><span class="ic">${SV.plus}</span><b>Add to Home Screen</b></div></div><div class="cap">Scroll down in the Share menu</div></div>`,
+  addSheet: () => `<div class="mk"><div class="list" style="padding:10px"><div class="hdr"><span style="opacity:.6">Cancel</span><span>Add to Home Screen</span><span class="btn hl">Add</span></div>
+    <div class="row" style="gap:12px">${ICON.replace('alt=""', 'alt="" style="width:36px;height:36px;border-radius:9px"')}<b>Updraft</b></div><div class="row">Open as Web App<span class="tog"></span></div></div></div>`,
+  home: () => `<div class="mk"><div class="home"><i></i><i></i><i></i><span class="app hl" style="border-radius:14px">${ICON}<em style="font-style:normal">Updraft</em></span><i></i><i></i><i></i><i></i></div></div>`,
+  oldSafariBar: () => `<div class="mk"><div class="mbar" style="justify-content:space-around;background:rgba(255,255,255,.08);border-radius:16px;padding:10px 6px">${SV.back}${SV.fwd}<span class="hl" style="border-radius:8px;display:grid;place-items:center;width:30px;height:30px">${SV.share}</span>${SV.book}${SV.tabs}</div><div class="cap">The toolbar at the bottom of Safari</div></div>`,
+  topBarShare: label => `<div class="mk"><div class="mbar"><span class="pill"><span class="u">${URLTXT}</span><span class="hl" style="border-radius:8px;display:grid;place-items:center;width:28px;height:28px">${SV.share}</span></span></div><div class="cap">${label}</div></div>`,
+  inAppBar: () => `<div class="mk"><div class="mbar"><span class="rnd">✕</span><span class="pill"><span class="u">${URLTXT}</span></span><span class="rnd hl">${SV.more}</span></div>
+    <div class="menu" style="margin-top:10px"><div class="row hl"><span class="ic">↗</span><b>Open in ${android ? 'browser' : 'Safari'}</b></div><div class="row dim"><span class="ic">⧉</span>Copy link</div></div></div>`,
+  androidMenu: () => `<div class="mk"><div class="mbar"><span class="pill"><span class="u">${URLTXT}</span></span><span class="rnd hl">${SV.vmore}</span></div>
+    <div class="menu" style="margin-top:10px"><div class="row dim">New tab</div><div class="row hl"><span class="ic">${SV.plus}</span><b>Install app</b> <span style="opacity:.6">or Add to Home screen</span></div></div></div>`,
+  androidDlg: () => `<div class="mk"><div class="dlg">${ICON.replace('alt=""', 'alt="" style="width:46px;height:46px;border-radius:12px"')}<div style="font-weight:800;margin-top:8px">Install app</div><div style="opacity:.7;margin-top:2px">Updraft · ${location.host}</div><div class="bt"><span>Cancel</span><span class="hl" style="font-weight:800">Install</span></div></div></div>`,
+  desktop: () => `<div class="mk" style="text-align:center"><div style="font-size:40px">📱</div><div style="font-size:15px;font-weight:800;margin-top:6px">${URLTXT}</div><div class="cap">Open this on your phone</div></div>`,
+};
+// [title, detail, mock, pointer: [where, x%, label] | null]
+function guideSteps() {
+  const open = ['Open <b>Updraft</b> from your Home Screen', 'It opens full screen like any app. Then we\'ll help you turn on storm alerts.', MOCK.home, null];
+  if (inApp) return [
+    [`Open this page in ${android ? 'your browser' : '<b>Safari</b>'}`, `Apps can't be installed from inside ${/instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB|FBIOS/.test(ua) ? 'Facebook' : 'this app'}. Tap <b>•••</b> at the top, then <b>Open in ${android ? 'browser' : 'Safari'}</b>. No menu? Tap <b>Copy link</b> below and paste it into ${android ? 'Chrome' : 'Safari'}.`, MOCK.inAppBar, ['up', 88, 'Tap •••']],
+    [`Follow the install steps there`, `Updraft will show you the same steps in ${android ? 'Chrome' : 'Safari'}, matched to your phone.`, MOCK.home, null],
+  ];
+  if (newSafari && !ipad) return [
+    [`Tap <span class="key">•••</span> in the address bar`, 'It\'s at the left end of the bar at the bottom of Safari.', MOCK.safari26Bar, ['down', 19, 'Tap •••']],
+    ['Tap <b>Share</b>', 'It\'s near the top of the menu that opens.', MOCK.safari26Menu, null],
+    ['Tap <b>View More</b>, then <b>Add to Home Screen</b>', 'View More is the last button in the row of round icons. Add to Home Screen is in the list that opens.', MOCK.shareViewMore, null],
+    ['Leave <b>Open as Web App</b> on and tap <b>Add</b>', 'That\'s what makes Updraft open like a real app and lets it send alerts.', MOCK.addSheet, null],
+    open,
+  ];
+  if (iosSafari && ipad) return [
+    [`Tap the <span class="key">${SV.share}</span> <b>Share</b> button`, 'It\'s at the top right of Safari' + (safariMajor >= 26 ? ' (or inside the ••• menu).' : '.'), () => MOCK.topBarShare('The top of Safari on iPad'), ['up', 90, 'Share']],
+    ['Tap <b>Add to Home Screen</b>', 'Scroll down the Share menu if you don\'t see it right away.', MOCK.shareList, null],
+    ['Tap <b>Add</b>', 'Leave Open as Web App on if you see it.', MOCK.addSheet, null],
+    open,
+  ];
   if (iosSafari) return [
-    [`Tap the <b>Share</b> button at the bottom of Safari<small>On some iPhones it's inside the ••• button.</small>`, ICO.share],
-    [`Scroll down and tap <b>Add to Home Screen</b>`, ICO.add],
-    [`Leave <b>Open as Web App</b> on, then tap <b>Add</b>`, ICO.app],
-    [`Open <b>Updraft</b> from your Home Screen and turn on alerts`, ICO.bell],
+    [`Tap the <span class="key">${SV.share}</span> <b>Share</b> button`, 'It\'s in the middle of the toolbar at the bottom of Safari. Scroll up a little if the toolbar is hidden.', MOCK.oldSafariBar, ['down', 50, 'Share']],
+    ['Scroll down and tap <b>Add to Home Screen</b>', 'It\'s in the list below the row of apps.', MOCK.shareList, null],
+    ['Tap <b>Add</b>', 'Leave Open as Web App on if you see it.', MOCK.addSheet, null],
+    open,
+  ];
+  if (iosChrome) return [
+    [`Tap the <span class="key">${SV.share}</span> <b>Share</b> button`, 'It\'s at the right end of Chrome\'s address bar.', () => MOCK.topBarShare('Chrome\'s address bar'), ['up', 86, 'Share']],
+    ['Tap <b>Add to Home Screen</b>', 'Tap View More or scroll down if you don\'t see it. Still missing? Open this page in Safari instead.', MOCK.shareViewMore, null],
+    ['Tap <b>Add</b>', 'Leave Open as Web App on if you see it.', MOCK.addSheet, null],
+    open,
   ];
   if (ios) return [
-    [`Tap the <b>Share</b> button<small>In Chrome it's in the address bar; in other apps look under ••• or the menu.</small>`, ICO.share],
-    [`Tap <b>Add to Home Screen</b><small>Don't see it? Open this page in Safari instead.</small>`, ICO.add],
-    [`Tap <b>Add</b>`, ICO.app],
-    [`Open <b>Updraft</b> from your Home Screen and turn on alerts`, ICO.bell],
+    ['Open your browser\'s menu, then tap <b>Share</b>', 'Look for ••• or ☰. If you can\'t find Add to Home Screen, open this page in Safari instead.', MOCK.inAppBar, null],
+    ['Tap <b>Add to Home Screen</b>', 'Scroll down the Share menu if you don\'t see it.', MOCK.shareList, null],
+    ['Tap <b>Add</b>', '', MOCK.addSheet, null],
+    open,
   ];
-  if (deferredInstall) return [[`Tap <b>Got it</b> below, then confirm <b>Install</b>`, ICO.add], [`Open <b>Updraft</b> from your home screen or app list`, ICO.app]];
-  return [
-    [`On Android Chrome: tap <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>`, ICO.more],
-    [`On iPhone: open this page in <b>Safari</b>, tap <b>Share</b>, then <b>Add to Home Screen</b>`, ICO.share],
-    [`Open <b>Updraft</b> from your home screen and turn on alerts`, ICO.bell],
+  if (android && deferredInstall) return [
+    ['Tap <b>Install</b>', 'Tap Install now below, then confirm Install. No app store needed.', MOCK.androidDlg, null],
+    ['Open <b>Updraft</b> from your home screen', 'Then turn on storm alerts.', MOCK.home, null],
   ];
+  if (android) return [
+    [`Tap <span class="key">⋮</span> at the top right`, 'In Samsung Internet, tap ☰ at the bottom instead.', MOCK.androidMenu, ['up', 92, 'Menu']],
+    ['Tap <b>Install app</b> or <b>Add to Home screen</b>', 'Then confirm Install or Add.', MOCK.androidDlg, null],
+    ['Open <b>Updraft</b> from your home screen', 'Then turn on storm alerts.', MOCK.home, null],
+  ];
+  return [['Open Updraft on your phone', `On your phone, go to <b>${URLTXT}</b>. We'll show you how to add it to your Home Screen.` + (deferredInstall ? ' Or install it on this computer with the button below.' : ''), MOCK.desktop, null]];
+}
+let gStep = 0, gSteps = [];
+function drawGuide() {
+  const [t, sub, mock, point] = gSteps[gStep], last = gStep === gSteps.length - 1;
+  $('g-prog').innerHTML = gSteps.map((_, i) => `<i class="${i <= gStep ? 'on' : ''}"></i>`).join('');
+  $('g-stage').innerHTML = mock();
+  $('g-k').textContent = gSteps.length > 1 ? `Step ${gStep + 1} of ${gSteps.length}` : '';
+  $('g-t').innerHTML = t; $('g-s').innerHTML = sub;
+  $('g-back').hidden = gStep === 0;
+  $('g-next').textContent = deferredInstall && gStep === 0 ? 'Install now' : last ? 'Got it' : 'Next';
+  const alt = $('g-alt');
+  alt.hidden = !(inApp && gStep === 0);
+  if (inApp) { alt.textContent = 'Copy link'; alt.onclick = async () => { try { await navigator.clipboard.writeText(location.origin + '/app/'); alt.textContent = 'Copied: paste it into ' + (android ? 'Chrome' : 'Safari'); } catch (e) { alt.textContent = location.origin + '/app/'; } }; }
+  const ptr = $('pointer');
+  ptr.className = 'pointer' + (point ? ' show ' + point[0] : '');
+  if (point) { ptr.style.left = point[1] + '%'; $('pointer-t').textContent = point[2]; }
 }
 function openSheet() {
-  $('steps').innerHTML = installSteps().map(([t, i]) => `<li><span>${t}</span><span class="ico">${i}</span></li>`).join('');
-  $('sheet-bg').classList.add('show');
-  $('pointer').classList.toggle('ios', iosSafari);
+  gSteps = guideSteps(); gStep = 0;
+  $('g-title').textContent = inApp ? 'Open Updraft in ' + (android ? 'your browser' : 'Safari') : 'Install Updraft';
+  $('sheet-bg').classList.add('show'); drawGuide();
 }
-function closeSheet() { $('sheet-bg').classList.remove('show'); store.set('sheetSeen', Date.now()); }
+function closeSheet() { $('sheet-bg').classList.remove('show'); $('pointer').className = 'pointer'; store.set('sheetSeen', Date.now()); }
 $('sheet-x').onclick = closeSheet;
 $('sheet-bg').onclick = e => { if (e.target === $('sheet-bg')) closeSheet(); };
-$('sheet-done').onclick = async () => {
-  closeSheet();
-  if (deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; }
+$('g-back').onclick = () => { if (gStep > 0) { gStep--; drawGuide(); } };
+$('g-next').onclick = async () => {
+  if (deferredInstall && gStep === 0) {
+    deferredInstall.prompt(); const r = await deferredInstall.userChoice.catch(() => ({})); deferredInstall = null;
+    if (r && r.outcome === 'accepted') { gSteps = guideSteps(); gStep = gSteps.length - 1; drawGuide(); }
+    return;
+  }
+  if (gStep < gSteps.length - 1) { gStep++; drawGuide(); } else closeSheet();
 };
+// swipe left/right between steps
+(() => { let x0 = null; const st = $('g-stage');
+  st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  st.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (dx < -40 && gStep < gSteps.length - 1) { gStep++; drawGuide(); } else if (dx > 40 && gStep > 0) { gStep--; drawGuide(); } }, {passive: true}); })();
 $('getapp').onclick = openSheet;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('getapp').classList.add('show'); });
+window.addEventListener('appinstalled', () => { $('getapp').classList.remove('show'); closeSheet(); });
 if (!standalone) {
   $('getapp').classList.add('show');
-  // show the how-to sheet once on a phone's first visit, then again at most every 3 days
+  // show the guide once on a phone's first visit, then again at most every 3 days
   const seen = store.get('sheetSeen', 0);
-  if ((ios || /android/i.test(ua)) && Date.now() - seen > 3 * 864e5) setTimeout(openSheet, 1200);
+  if ((ios || android) && Date.now() - seen > 3 * 864e5) setTimeout(openSheet, 1200);
 }
 
 
@@ -806,7 +1014,7 @@ function drawNotify(state, msg) {
     if (prefs.on) $('status').before(card);
     body.innerHTML = `<button class="nmini" id="n-open"><span class="bell">🔔</span><span class="tx"><b>${prefs.on ? 'Storm alerts are on' : 'Get storm alerts on this phone'}</b>
       <small>${prefs.on ? prefs.towns.join(', ') : 'Warnings for your towns, plus a daily forecast if you want'}</small></span><span class="go">${prefs.on ? 'Change' : 'Set up'}</span></button>`;
-    $('n-open').onclick = () => { notifyOpen = true; drawNotify(state, msg); };
+    $('n-open').onclick = () => { if (!prefs.on && canPush() && Notification.permission !== 'denied' && openOnboard()) return; notifyOpen = true; drawNotify(state, msg); };
     return;
   }
   if (state === 'install') {
@@ -835,23 +1043,16 @@ function drawNotify(state, msg) {
     enablePush(ask);
   };
 }
-async function enablePush(ask) {
-  $('n-go').disabled = true; $('n-state').textContent = 'Working…';
+// Ask iOS/Android for permission (already requested inside the tap), then subscribe and tag the phone.
+// Returns 'ok' | 'denied' | 'dismissed' | 'offline' | 'error'.
+async function subscribe(ask) {
   const perm = await ask.catch(() => Notification.permission);
-  if (perm !== 'granted') {
-    prefs.on = false; store.set('notify', prefs);
-    drawNotify('', perm === 'denied'
-      ? 'Notifications are blocked for Updraft. Turn them on in Settings › Notifications › Updraft, then try again.'
-      : 'Tap Turn on notifications again and choose Allow.'); return;
-  }
+  if (perm !== 'granted') { prefs.on = false; store.set('notify', prefs); return perm === 'denied' ? 'denied' : 'dismissed'; }
   const O = await loadOneSignal();
-  if (!O) { drawNotify('', 'Could not reach the notification service. Try again in a minute.'); return; }
+  if (!O) return 'offline';
   try {
     if (!O.Notifications.permission) await O.Notifications.requestPermission();
-    if (!O.Notifications.permission) {
-      prefs.on = false; store.set('notify', prefs);
-      drawNotify('', 'Notifications are blocked. Turn them on in Settings › Notifications › Updraft, then try again.'); return;
-    }
+    if (!O.Notifications.permission) { prefs.on = false; store.set('notify', prefs); return 'denied'; }
     await O.User.PushSubscription.optIn();
     const tags = {}, drop = [];
     places.forEach(p => (prefs.towns.includes(p.name) ? (tags[townTag(p.name)] = '1') : drop.push(townTag(p.name))));
@@ -859,16 +1060,109 @@ async function enablePush(ask) {
     if (Object.keys(tags).length) await O.User.addTags(tags);
     if (drop.length) await O.User.removeTags(drop);
     prefs.on = true; store.set('notify', prefs);
-    drawNotify('ok', prefs.towns.length ? `Alerts are on for ${prefs.towns.join(', ')}.` : 'Saved. Pick at least one town to get storm alerts.');
-  } catch (e) { drawNotify('', 'Something went wrong turning on notifications. Try again.'); }
+    return 'ok';
+  } catch (e) { return 'error'; }
+}
+const SETTINGS_PATH = ios ? 'Settings › Notifications › Updraft' : 'your phone\'s Settings › Apps › Updraft › Notifications';
+async function enablePush(ask) {
+  $('n-go').disabled = true; $('n-state').textContent = 'Working…';
+  const r = await subscribe(ask);
+  if (r === 'ok') drawNotify('ok', prefs.towns.length ? `Alerts are on for ${prefs.towns.join(', ')}.` : 'Saved. Pick at least one town to get storm alerts.');
+  else drawNotify('', {denied: `Notifications are blocked for Updraft. Turn them on in ${SETTINGS_PATH}, then try again.`,
+    dismissed: 'Tap Turn on notifications again and choose Allow.', offline: 'Could not reach the notification service. Try again in a minute.'}[r]
+    || 'Something went wrong turning on notifications. Try again.');
+}
+
+/* ---------- full-screen notification setup (first open of the installed app) ---------- */
+const ONB_TOPICS = [
+  ['daily', '☀️', 'Morning forecast', 'Today\'s weather at 6 AM'],
+  ['evening', '🌙', 'Tomorrow\'s forecast', 'Each evening, what tomorrow brings'],
+  ['tropical', '🌀', 'Tropical updates', 'Storms headed for the Gulf'],
+  ['marine', '⛵', 'Weekend marine', 'Wind and seas every Friday'],
+  ['fishing', '🎣', 'Fishing report', 'Daily bite outlook'],
+  ['fishgood', '🐟', 'Good fishing alerts', 'Only when conditions line up'],
+];
+function onbClose(seen = true) { $('onb').classList.remove('show'); document.body.style.overflow = ''; if (seen) store.set('onbSeen', Date.now()); setupNotify(); }
+function onbChoose() {
+  if (!prefs.towns.length) prefs.towns = [current === '@gps' ? 'Angleton' : current];
+  const town = prefs.towns[0];
+  $('onb-in').innerHTML = `<div class="top"><button class="skip" id="onb-skip">Not now</button></div>
+    <div class="hero"><div class="bellwrap"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.6A6.5 6.5 0 0 1 18.5 10.5v3.8l1.6 2.6a1 1 0 0 1-.85 1.6H4.75a1 1 0 0 1-.85-1.6l1.6-2.6v-3.8A6.5 6.5 0 0 1 10.5 4.1v-.6A1.5 1.5 0 0 1 12 2zm-2.5 17.5h5a2.5 2.5 0 0 1-5 0z"/></svg></div>
+      <h2>Know before the storm hits</h2>
+      <p class="lead">Updraft can alert this phone the moment the National Weather Service issues a warning for your town. Free, and no spam.</p>
+      <div class="prev"><img src="apple-touch-icon.png" alt=""><div style="flex:1;min-width:0"><div class="tt"><span>UPDRAFT</span><span>now</span></div>
+        <b>⚠️ Severe Thunderstorm Warning</b><p>${town} until 4:45 PM. 60 mph wind gusts and quarter-size hail possible.</p></div></div></div>
+    <div class="sec"><h4>Your towns</h4><div class="hint">Warnings and watches for any town you pick.</div>
+      <div class="chips" id="onb-towns">${places.map(p => `<button class="chip${prefs.towns.includes(p.name) ? ' on' : ''}" data-t="${p.name}">${p.name}</button>`).join('')}</div></div>
+    <div class="sec"><h4>Also send me</h4><div class="hint">Optional. Change these any time.</div>
+      <div class="opts">${ONB_TOPICS.map(([k, e, t, d]) => `<button class="opt" role="switch" aria-checked="${!!prefs[k]}" data-k="${k}"><span class="e">${e}</span><span><b>${t}</b><small>${d}</small></span><span class="sw"></span></button>`).join('')}</div></div>
+    <div class="cta"><button class="go" id="onb-go">Turn on notifications</button>
+      <div class="note">Next, ${ios ? 'iPhone' : 'your phone'} will ask. Tap <b>Allow</b>.</div></div>`;
+  $('onb-skip').onclick = () => onbClose();
+  $('onb-in').querySelectorAll('#onb-towns .chip').forEach(b => b.onclick = () => {
+    const t = b.dataset.t; prefs.towns = prefs.towns.includes(t) ? prefs.towns.filter(x => x !== t) : [...prefs.towns, t]; b.classList.toggle('on');
+    $('onb-go').disabled = !prefs.towns.length; $('onb-go').textContent = prefs.towns.length ? 'Turn on notifications' : 'Pick at least one town';
+  });
+  $('onb-in').querySelectorAll('.opt').forEach(b => b.onclick = () => { const k = b.dataset.k; prefs[k] = !prefs[k]; b.setAttribute('aria-checked', prefs[k]); });
+  // iPhone only shows the Allow prompt when it is asked for right inside the tap
+  $('onb-go').onclick = () => {
+    const ask = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+    store.set('notify', prefs); onbWorking(); subscribe(ask).then(onbResult);
+  };
+  $('onb').scrollTop = 0;
+}
+function onbWorking() {
+  $('onb-in').innerHTML = `<div class="center"><div class="spin"></div><h2 style="font-size:22px">Setting up your alerts…</h2><p class="lead">If ${ios ? 'iPhone' : 'your phone'} asks, tap <b>Allow</b>.</p></div>`;
+}
+function onbResult(r) {
+  const extras = ONB_TOPICS.filter(([k]) => prefs[k]).map(([, e, t]) => `${e} ${t}`);
+  if (r === 'ok') {
+    $('onb-in').innerHTML = `<div class="center"><div class="big ok">✓</div><h2>You're all set</h2>
+      <p class="lead">We'll only buzz this phone when it matters.</p>
+      <div class="sum"><div><span>⚠️</span><span>Storm warnings for <b>${prefs.towns.join(', ')}</b></span></div>${extras.map(x => `<div><span>${x.slice(0, 2)}</span><span>${x.slice(2).trim()}</span></div>`).join('')}</div>
+      <p class="note" style="margin-top:14px">Change these any time at the bottom of the Today tab.</p>
+      <div class="cta" style="position:static"><button class="go" id="onb-done">Show me the forecast</button></div></div>`;
+    $('onb-done').onclick = () => onbClose();
+    return;
+  }
+  if (r === 'denied') {
+    $('onb-in').innerHTML = `<div class="center"><div class="big no">🔕</div><h2>Notifications are off</h2>
+      <p class="lead">${ios ? 'iPhone' : 'Your phone'} is blocking Updraft's alerts. Turn them on in a few taps:</p>
+      <ol class="fix">${ios
+        ? '<li><span>Open the <b>Settings</b> app</span></li><li><span>Tap <b>Notifications</b></span></li><li><span>Scroll down and tap <b>Updraft</b></span></li><li><span>Turn on <b>Allow Notifications</b></span></li><li><span>Come back here and tap Try again</span></li>'
+        : '<li><span>Open your phone\'s <b>Settings</b></span></li><li><span>Tap <b>Apps</b>, then <b>Updraft</b></span></li><li><span>Tap <b>Notifications</b> and turn them on</span></li><li><span>Come back here and tap Try again</span></li>'}</ol>
+      <div class="cta" style="position:static"><button class="go" id="onb-retry">Try again</button><button class="skip" id="onb-later" style="display:block;margin:10px auto 0">Maybe later</button></div></div>`;
+    $('onb-retry').onclick = () => { onbWorking(); subscribe(Promise.resolve(Notification.permission)).then(onbResult); };
+    $('onb-later').onclick = () => onbClose();
+    return;
+  }
+  const msg = r === 'dismissed' ? 'The Allow prompt closed before you chose. Tap below and pick <b>Allow</b>.'
+    : r === 'offline' ? 'We couldn\'t reach the alert service. Check your connection and try again.' : 'Something went wrong. Give it another try.';
+  $('onb-in').innerHTML = `<div class="center"><div class="big no">!</div><h2>Almost there</h2><p class="lead">${msg}</p>
+    <div class="cta" style="position:static"><button class="go" id="onb-retry">Try again</button><button class="skip" id="onb-later" style="display:block;margin:10px auto 0">Not now</button></div></div>`;
+  $('onb-retry').onclick = () => { const ask = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission); onbWorking(); subscribe(ask).then(onbResult); };
+  $('onb-later').onclick = () => onbClose();
+}
+function canPush() { return pushConfigured && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window; }
+function openOnboard() {
+  if (!canPush()) return false;
+  $('onb').classList.add('show'); document.body.style.overflow = 'hidden'; onbChoose(); return true;
 }
 function setupNotify() {
   if (!pushConfigured) return;
   if (ios && !standalone) { drawNotify('install'); return; }
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) { drawNotify('unsupported'); return; }
+  if (!canPush()) { drawNotify('unsupported'); return; }
   drawNotify('');
   loadOneSignal().then(O => { if (O && O.Notifications.permission && O.User.PushSubscription.optedIn && !prefs.on) { prefs.on = true; store.set('notify', prefs); drawNotify('ok'); } });
 }
+// First open from the Home Screen: show the full-screen setup once, then again after a week if they tapped Not now (max 3 times)
+(() => {
+  const n = store.get('onbCount', 0), last = store.get('onbSeen', 0);
+  const forced = /[?&]onboard\b/.test(location.search);
+  if (forced || (standalone && canPush() && !prefs.on && Notification.permission === 'default' && n < 3 && Date.now() - last > 7 * 864e5)) {
+    setTimeout(() => { if (openOnboard()) store.set('onbCount', n + 1); }, forced ? 300 : 900);
+  }
+})();
 setupNotify();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
