@@ -159,9 +159,12 @@ kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px sol
 UD.boot('radar.html', async LOC => {
   const $ = UD.$, esc = UD.esc, Lf = window.L, TZ = UD.TZ_HOME;
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  // Dark and Light are clean vector maps (OpenFreeMap: free, no key): only land, water, state and county lines,
+  // highways and place names, drawn sharp at any zoom, with the names on top of the radar. Phones that can't
+  // draw vector maps (or if it fails to load) get the Esri tile map instead.
   const BASES = {
-    dark: {name: 'Dark', url: ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/7/53/29'},
-    light: {name: 'Light', url: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/7/53/29'},
+    dark: {name: 'Dark', gl: 'https://tiles.openfreemap.org/styles/dark', url: ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/7/53/29'},
+    light: {name: 'Light', gl: 'https://tiles.openfreemap.org/styles/positron', url: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/7/53/29'},
     sat: {name: 'Satellite', url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'World_Imagery/MapServer/tile/7/53/29'},
   };
   const pref = UD.store.get('radar', {base: 'dark', on: ['radar', 'warn'], op: 80, rain: 'q2-p24h-900913', speed: 1});
@@ -175,8 +178,49 @@ UD.boot('radar.html', async LOC => {
     .setView([LOC.lat, LOC.lon], +q.get('z') || 8);
   map.createPane('labels'); map.getPane('labels').style.zIndex = 460; map.getPane('labels').style.pointerEvents = 'none';
   map.createPane('alerts'); map.getPane('alerts').style.zIndex = 440;
-  const baseL = Lf.tileLayer(BASES[base].url, {maxZoom: 13, attribution: 'Map &copy; Esri, HERE, Garmin, OSM contributors · Radar: NWS NEXRAD (super-res Level III) via <a href="https://mesonet.agron.iastate.edu/">IEM</a> · Alerts: NWS'}).addTo(map);
-  const labL = Lf.tileLayer(BASES[base].labels, {maxZoom: 13, pane: 'labels'}).addTo(map);
+  map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (Esri fallback/satellite) · Radar &amp; alerts: NOAA/NWS');
+  const addScript = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.append(e); });
+  let glReady = null;
+  const loadGL = () => glReady || (glReady = (async () => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css'; document.head.append(css);
+    await addScript('https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js');
+    await addScript('https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.min.js');
+    const t = document.createElement('canvas'); if (!(t.getContext('webgl2') || t.getContext('webgl'))) throw new Error('no webgl');
+    return true;
+  })());
+  const styleCache = {};
+  async function cleanStyles(k) {
+    if (styleCache[k]) return styleCache[k];
+    const st = await (await fetch(BASES[k].gl, {signal: AbortSignal.timeout(8000)})).json(), dark = k === 'dark';
+    const sl = l => l['source-layer'];
+    const baseLayers = st.layers.filter(l => l.type !== 'symbol' && (l.type === 'background' || ['water', 'waterway', 'boundary'].includes(sl(l))
+      || (sl(l) === 'transportation' && l.type === 'line' && /motorway/.test(l.id) && !/casing/.test(l.id))));
+    const county = {id: 'county', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary', minzoom: 6.5,
+      filter: ['==', ['get', 'admin_level'], 6], paint: {'line-color': dark ? '#3b4558' : '#b9c0cc', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 12, 1.2], 'line-dasharray': [3, 2]}};
+    const wi = baseLayers.findIndex(l => sl(l) === 'boundary'); baseLayers.splice(wi < 0 ? baseLayers.length : wi, 0, county);
+    if (dark) baseLayers.forEach(l => {
+      const P = {background: {'background-color': '#161c27'}, water: {'fill-color': '#0b1019'}, waterway: {'line-color': '#0b1019'}}[sl(l) || l.type];
+      if (P) l.paint = {...l.paint, ...P};
+      if (sl(l) === 'boundary' && l.id !== 'county') l.paint = {...l.paint, 'line-color': '#66708a'};
+      if (sl(l) === 'transportation') l.paint = {...l.paint, 'line-color': '#323b4d', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, .4, 13, 2.2]};
+    });
+    const labels = st.layers.filter(l => l.type === 'symbol' && ['place', 'water_name'].includes(sl(l)) && !/country|suburb|other/.test(l.id))
+      .map(l => dark ? {...l, paint: {...l.paint, 'text-color': '#dde3ee', 'text-halo-color': '#0b0f17', 'text-halo-width': 1.4}} : l);
+    return (styleCache[k] = [{...st, layers: baseLayers}, {...st, layers: labels}]);
+  }
+  let baseSet = [], baseGen = 0;
+  const swapBase = next => { const old = baseSet; baseSet = next; next.forEach(l => l.addTo(map)); setTimeout(() => old.forEach(l => map.removeLayer(l)), 600); };
+  async function setBase(k) {
+    const my = ++baseGen, b = BASES[k];
+    if (!b.gl || !baseSet.length || !(baseSet[0] instanceof Lf.TileLayer)) swapBase([Lf.tileLayer(b.url, {maxZoom: 13}), Lf.tileLayer(b.labels, {maxZoom: 13, pane: 'labels'})]);
+    if (!b.gl) return;
+    try {
+      await loadGL(); const [bs, ls] = await cleanStyles(k);
+      if (my !== baseGen) return;
+      swapBase([Lf.maplibreGL({style: bs, interactive: false, attributionControl: false}), Lf.maplibreGL({style: ls, interactive: false, attributionControl: false, pane: 'labels'})]);
+    } catch (e) { /* keep the Esri tiles */ }
+  }
+  setBase(base);
   Lf.marker([LOC.lat, LOC.lon], {icon: Lf.divIcon({className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8]}), pane: 'labels', interactive: false}).addTo(map);
   $('#lname').textContent = LOC.name;
 
@@ -205,6 +249,12 @@ UD.boot('radar.html', async LOC => {
   const IDX = new Map();
   for (const hex of ['000000000000836c92846e9085718f85718f86738d87758b87758b8877898979878979878a7b858b7d848b7d848c7f828d81808d81808e837e8f857c8f857c90877b918979918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ecf005ecf005dde005dde005dde005cdd005cdd004bdc004bdc004bdc004aeb004aeb0049ea0049ea0049ea0038e90038e90038e90037e80037e80036f70036f70036f70025f60025f60024f50024f50024f50023f40023f40023f400130300130300120200120200120203a67b53a67b5ffffff', '00000085718f85728f86738d87758b87768b887789897987897a878a7b858b7d848b7e848c7f828d81808d82808e837e8f847c8f857c90877b918879918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ebf005eaf005dde005dce005dbe005cdd005ccd004bdc004bcc004bbc004aeb004adb0049ea0049da0049ca0038e90038d90038c90037e80037d80036f70036e70036d70025f60025e60024f50024e50024d50023f40023e40023d40013030012f30012020011f20011e203a67b53a66b53a65b53a64b53a63b53a62b5'])
     for (let i = 1; i < 256; i++) { const k = parseInt(hex.substr(i * 6, 6), 16); if (!IDX.has(k)) IDX.set(k, i); }
+  const PAL = [...IDX.entries()].map(([k, i]) => [k >> 16, (k >> 8) & 255, k & 255, i]);
+  const NEAR = new Map();
+  const palIndex = k => { let i = IDX.get(k); if (i !== undefined) return i; i = NEAR.get(k); if (i !== undefined) return i;
+    const r = k >> 16, g = (k >> 8) & 255, b = k & 255; let best = 0, bd = 45 * 45;
+    for (const [R, G, B, j] of PAL) { const d = (r - R) ** 2 + (g - G) ** 2 + (b - B) ** 2; if (d < bd) { bd = d; best = j; } }
+    NEAR.set(k, best); return best; };
   const MIN = 15;   // dBZ shown from here up
   const STOPS = [[15, '6ee07a'], [20, '33c447'], [25, '159e2a'], [30, '0b7c1b'], [35, 'f0e21c'], [40, 'f6b40c'], [45, 'f57d0c'],
     [50, 'e5261b'], [55, 'b8121e'], [60, '8c0b3e'], [65, 'd326c6'], [70, 'f5a3f2'], [75, 'ffffff']]
@@ -219,12 +269,12 @@ UD.boot('radar.html', async LOC => {
   }
   const S = 512, PD = 16, N = 256 + 2 * PD;
   const loadImg = url => new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
-  const CleanTL = Lf.TileLayer.extend({
+  const cleanTile = {
     createTile(coords, done) {
       const c = document.createElement('canvas'); c.width = c.height = S;
       const max = 2 ** coords.z;
       const urlAt = (dx, dy) => { const y = coords.y + dy; if (y < 0 || y >= max) return null;
-        return this.getTileUrl({x: (coords.x + dx + max) % max, y, z: coords.z}); };
+        const pt = Lf.point((coords.x + dx + max) % max, y); pt.z = coords.z; return this.getTileUrl(pt); };   // a real point: map-service (WMS) layers need one
       const offs = [[0, 0], [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
       Promise.all(offs.map(([dx, dy]) => { const u = urlAt(dx, dy); return u ? loadImg(u) : null; })).then(imgs => {
         if (!imgs[0]) { done(new Error('tile'), c); return; }
@@ -236,7 +286,7 @@ UD.boot('radar.html', async LOC => {
           // colors back to dBZ
           let f = new Float32Array(NN);
           for (let p = 0, k = 0; p < NN; p++, k += 4) {
-            const i = a[k + 3] ? IDX.get((a[k] << 16) | (a[k + 1] << 8) | a[k + 2]) : 0;
+            const i = a[k + 3] > 127 ? palIndex((a[k] << 16) | (a[k + 1] << 8) | a[k + 2]) : 0;
             const v = i ? i * .5 - 32.5 : FLOOR;
             f[p] = v >= MIN ? v : FLOOR;
           }
@@ -277,11 +327,33 @@ UD.boot('radar.html', async LOC => {
       });
       return c;
     }
-  });
+  };
+  const CleanTL = Lf.TileLayer.extend(cleanTile), CleanWMS = Lf.TileLayer.WMS.extend(cleanTile);
+  // NOAA/NWS radar server (official, fast): each radar's own super-res scans, and the national MRMS mosaic.
+  // IEM (Iowa State) is the backup when NOAA can't be reached.
+  const NOAA = (ws, layer) => `https://opengeo.ncep.noaa.gov/geoserver/${ws}/${layer}/ows`;
+  async function noaaTimes(ws, layer) {
+    try {
+      const r = await fetch(NOAA(ws, layer) + '?service=WMS&version=1.3.0&request=GetCapabilities&_=' + Math.floor(Date.now() / 6e4), {signal: AbortSignal.timeout(10000)});
+      if (!r.ok) return [];
+      const d = new DOMParser().parseFromString(await r.text(), 'text/xml');
+      const dim = [...d.getElementsByTagName('Dimension')].find(x => x.getAttribute('name') === 'time');
+      return dim ? dim.textContent.trim().split(',').map(v => v.trim()).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+  // keep scans at least `gap` minutes apart, newest last
+  const spaced = (times, n, gap) => { const out = []; for (let i = times.length - 1; i >= 0 && out.length < n; i--) {
+    const t = new Date(times[i]); if (isNaN(t)) continue; if (!out.length || (out[0].t - t) >= gap * 60e3 - 20e3) out.unshift({t, time: times[i]}); } return out; };
   async function frameList() {
     if (mode !== 'all') {
       const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
       if (d < 260) {
+        const ws = 'k' + R[0].toLowerCase(), layer = `${ws}_sr_${mode === 'vel' ? 'bvel' : 'bref'}`;
+        const ts = spaced(await noaaTimes(ws, layer), 12, 3);
+        if (ts.length >= 3) {
+          site = R; srcNote = `K${R[0]} ${R[1]} · ${mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity'} · NWS`;
+          return ts.map(x => ({t: x.t, name: `${layer}@${x.time}`, wms: {url: NOAA(ws, layer), layers: layer, time: x.time}, native: 11, clean: mode !== 'vel'}));
+        }
         const prod = mode === 'vel' ? 'N0S' : 'N0B', now = new Date();
         const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=${R[0]}&product=${prod}&start=${iso(new Date(now - 75 * 60e3))}&end=${iso(now)}`, {ttl: 0, timeout: 12000}));
         const scans = (j && j.scans || []).map(x => new Date(x.ts)).filter(t => !isNaN(t)).slice(-12);
@@ -293,6 +365,8 @@ UD.boot('radar.html', async LOC => {
       srcNote = d >= 260 ? 'Too far from a local radar: showing all radars' : 'Local radar is offline: showing all radars';
     } else srcNote = 'NWS national composite, every 5 minutes';
     site = null;
+    const ct = spaced(await noaaTimes('conus', 'conus_bref_qcd'), 11, 5);
+    if (ct.length >= 3) return ct.map(x => ({t: x.t, name: `conus@${x.time}`, wms: {url: NOAA('conus', 'conus_bref_qcd'), layers: 'conus_bref_qcd', time: x.time}, native: 10, clean: true}));
     let latest = null;
     try { const m = await UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 0}); latest = new Date(m.meta.valid); } catch (e) {}
     if (!latest || isNaN(latest)) { latest = new Date(Date.now() - 7 * 60e3); latest.setMinutes(Math.floor(latest.getMinutes() / 5) * 5, 0, 0); }
@@ -310,8 +384,10 @@ UD.boot('radar.html', async LOC => {
     frames.forEach(f => map.removeLayer(f.layer));
     loaded = 0;
     frames = list.map((x, i) => {
-      const mk = (u, o) => x.clean ? new CleanTL(u, o) : Lf.tileLayer(u, o);
-      const layer = mk(UD.IEM(x.name), {opacity: 0, maxNativeZoom: x.native, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: innerWidth < 700 ? 1 : 3, updateWhenZooming: false});
+      const o = {opacity: 0, maxNativeZoom: x.native, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: innerWidth < 700 ? 1 : 3, updateWhenZooming: false};
+      const layer = x.wms
+        ? new (x.clean ? CleanWMS : Lf.TileLayer.WMS)(x.wms.url, {...o, layers: x.wms.layers, time: x.wms.time, format: 'image/png', transparent: true, version: '1.3.0', crossOrigin: 'anonymous'})
+        : new (x.clean ? CleanTL : Lf.TileLayer)(UD.IEM(x.name), o);
       const f = {t: x.t, name: x.name, layer, ready: false};
       layer.on('load', () => { if (!f.ready) { f.ready = true; loaded++; progress(); } });
       layer.on('loading', () => { if (f.ready) { f.ready = false; loaded--; progress(); } });
@@ -411,7 +487,7 @@ UD.boot('radar.html', async LOC => {
     UD.$$('#layers [data-m]').forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; mode = b.dataset.m; save(); drawLayers(); buildFrames(); });
     UD.$$('#layers [data-r]').forEach(b => b.onclick = () => { rainLayer = b.dataset.r; rainTL.setUrl(UD.IEM(rainLayer)); save(); apply(); });
     $('#bases').innerHTML = Object.entries(BASES).map(([k, b]) => `<button class="${k === base ? 'on' : ''}" data-b="${k}" aria-pressed="${k === base}"><span style="background-image:url('${b.thumb}')"></span><em>${b.name}</em></button>`).join('');
-    UD.$$('#bases button').forEach(b => b.onclick = () => { base = b.dataset.b; baseL.setUrl(BASES[base].url); labL.setUrl(BASES[base].labels); save(); apply(); });
+    UD.$$('#bases button').forEach(b => b.onclick = () => { base = b.dataset.b; setBase(base); save(); apply(); });
     legend();
   }
   function legend() {

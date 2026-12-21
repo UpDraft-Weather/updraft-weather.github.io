@@ -106,7 +106,10 @@ UD.boot('index.html', async L => {
     window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(m);
     // the Houston/Galveston radar's own high-resolution scan when it covers this place; the national composite otherwise
     const nearHGX = Math.hypot(L.lat - 29.472, (L.lon + 95.079) * .87) < 2.3;
-    window.L.tileLayer(UD.IEM(nearHGX ? 'ridge::HGX-N0B-0' : UD.radarLayer(0)), {opacity: .8, maxNativeZoom: nearHGX ? 11 : 10}).addTo(m);
+    // straight from the NOAA/NWS radar server (latest scan); fresh every 5 minutes
+    const lyr = nearHGX ? 'khgx_sr_bref' : 'conus_bref_qcd', ws = nearHGX ? 'khgx' : 'conus';
+    window.L.tileLayer.wms(`https://opengeo.ncep.noaa.gov/geoserver/${ws}/${lyr}/ows`, {layers: lyr, format: 'image/png', transparent: true, version: '1.3.0',
+      _: Math.floor(Date.now() / 3e5), opacity: .8, maxNativeZoom: nearHGX ? 11 : 10}).addTo(m);
     window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
     $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);

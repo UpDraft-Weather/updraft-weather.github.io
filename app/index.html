@@ -954,19 +954,22 @@ function needLeaflet() {
 function showRadar(loc) {
   miniLoc = loc;
   const box = $('minimap');
+  // latest scan from the NOAA/NWS radar server: the Houston radar's own high-res scan near it, else the national mosaic
+  const miniRadar = ([lat, lon]) => { const near = Math.hypot(lat - 29.472, (lon + 95.079) * .87) < 2.3, ws = near ? 'khgx' : 'conus', lyr = near ? 'khgx_sr_bref' : 'conus_bref_qcd';
+    return {url: `https://opengeo.ncep.noaa.gov/geoserver/${ws}/${lyr}/ows`, p: {layers: lyr, format: 'image/png', transparent: true, version: '1.3.0', _: Math.floor(Date.now() / 3e5)}}; };
   const draw = () => needLeaflet().then(() => {
     const ll = [miniLoc.lat, miniLoc.lon];
     if (!mini) {
       mini = L.map(box, {zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tap: false, attributionControl: true}).setView(ll, 8);
       const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
-      L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom: 13, attribution: 'Esri · NEXRAD via IEM'}).addTo(mini);
-      mini.radar = L.tileLayer('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=' + Math.floor(Date.now() / 3e5), {opacity: .8, maxNativeZoom: 10}).addTo(mini);
+      L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom: 13, attribution: 'Esri · Radar: NOAA/NWS'}).addTo(mini);
+      mini.radar = L.tileLayer.wms(miniRadar(ll).url, {...miniRadar(ll).p, opacity: .8, maxNativeZoom: 11}).addTo(mini);
       L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {maxZoom: 13}).addTo(mini);
       setTimeout(() => mini.invalidateSize(), 50);
       mini.dot = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="mdot"></div>', iconSize: [14, 14]}), interactive: false}).addTo(mini);
     } else {
       mini.setView(ll, 8); mini.dot.setLatLng(ll);
-      mini.radar.setUrl('https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=' + Math.floor(Date.now() / 3e5));
+      const r = miniRadar(ll); mini.radar.setUrl(r.url, true); mini.radar.setParams(r.p);
     }
     $('radarname').textContent = 'Updated ' + clock(new Date());
   }).catch(() => { box.innerHTML = '<p style="padding:20px;color:var(--muted)">Tap to open the live radar.</p>'; });
@@ -1076,19 +1079,46 @@ async function waitForSub(O) {
 const TOWN_BITS = ['Angleton', 'Lake Jackson', 'Freeport', 'West Columbia', 'Alvin', 'Pearland'];
 const TOPIC_BITS = ['rain', 'daily', 'evening', 'marine', 'tropical', 'fishing', 'fishgood'];
 const OLD_TAGS = [...TOWN_BITS.map(townTag), ...TOPIC_BITS];   // the old one-tag-per-choice format
+// The OneSignal library batches "remove old tags" with "add new tags" into one oversized update that the
+// free plan rejects, so tags are written straight to OneSignal's user API (the same call the library makes)
+// and then read back to make sure they stuck.
+const OS_USER = id => `https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/users/by/onesignal_id/${id}`;
+async function serverTags(id) {
+  const r = await fetch(OS_USER(id) + '?_=' + Date.now(), {cache: 'no-store'});
+  if (!r.ok) throw new Error('read ' + r.status);
+  return ((await r.json()).properties || {}).tags || {};
+}
+async function writeTags(id, tags) {
+  const r = await fetch(OS_USER(id), {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({properties: {tags}})});
+  if (!r.ok) throw new Error('write ' + r.status);
+}
 async function pushTags(O, askLocation) {
   await waitForSub(O);
+  const id = O.User.onesignalId;
+  if (!id) return false;
   const tw = TOWN_BITS.reduce((m, t, i) => prefs.towns.includes(t) ? m | (1 << i) : m, 0);
   const tp = TOPIC_BITS.reduce((m, k, i) => prefs[k] ? m | (1 << i) : m, 0);
-  const tags = {}, drop = [...OLD_TAGS];
-  if (tw) tags.tw = String(tw); else drop.push('tw');
-  if (tp) tags.tp = String(tp); else drop.push('tp');
-  if (prefs.rain) { const at = await hereNow(askLocation); if (at) tags.rcell = cellOf(at.lat, at.lon); else drop.push('rcell'); } else drop.push('rcell');
-  // clear the old tags first so the phone never goes over the limit while switching formats
-  await O.User.removeTags(drop).catch(() => {});
-  if (Object.keys(tags).length) await O.User.addTags(tags);
-  store.set('tagsAt3', {t: Date.now(), cell: tags.rcell || ''});
-  return tags;
+  const tags = {};
+  if (tw) tags.tw = String(tw);
+  if (tp) tags.tp = String(tp);
+  if (prefs.rain) { const at = await hereNow(askLocation); if (at) tags.rcell = cellOf(at.lat, at.lon); }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      // 1) clear anything else on this phone (old-format tags, choices turned off), 2) write the new ones
+      const cur = await serverTags(id);
+      const stale = Object.keys(cur).filter(k => !(k in tags));
+      if (stale.length) await writeTags(id, Object.fromEntries(stale.map(k => [k, ''])));
+      await writeTags(id, tags);
+      await new Promise(r => setTimeout(r, 1500 + attempt * 1500));
+      const now = await serverTags(id);
+      if (Object.entries(tags).every(([k, v]) => now[k] === v) && Object.keys(now).every(k => k in tags)) {
+        store.set('tagsAt3', {t: Date.now(), cell: tags.rcell || ''});
+        return true;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  return false;
 }
 async function subscribe(ask) {
   const perm = await ask.catch(() => Notification.permission);
@@ -1100,18 +1130,18 @@ async function subscribe(ask) {
     if (!O.Notifications.permission) { prefs.on = false; store.set('notify', prefs); return 'denied'; }
     await O.User.PushSubscription.optIn();
     if (!(await waitForSub(O))) return 'error';
-    await pushTags(O, true);
     prefs.on = true; store.set('notify', prefs);
-    return 'ok';
+    return (await pushTags(O, true)) ? 'ok' : 'unsaved';
   } catch (e) { return 'error'; }
 }
 const SETTINGS_PATH = ios ? 'Settings › Notifications › Updraft' : 'your phone\'s Settings › Apps › Updraft › Notifications';
 async function enablePush(ask) {
   $('n-go').disabled = true; $('n-state').textContent = 'Working…';
   const r = await subscribe(ask);
-  if (r === 'ok') drawNotify('ok', prefs.towns.length ? `Alerts are on for ${prefs.towns.join(', ')}.` : 'Saved. Pick at least one town to get storm alerts.');
+  if (r === 'ok') drawNotify('ok', prefs.towns.length ? `✓ Saved and confirmed. Alerts are on for ${prefs.towns.join(', ')}${prefs.rain ? ', plus rain headed your way' : ''}.` : 'Saved. Pick at least one town to get storm alerts.');
   else drawNotify('', {denied: `Notifications are blocked for Updraft. Turn them on in ${SETTINGS_PATH}, then try again.`,
-    dismissed: 'Tap Turn on notifications again and choose Allow.', offline: 'Could not reach the notification service. Try again in a minute.'}[r]
+    dismissed: 'Tap Turn on notifications again and choose Allow.', offline: 'Could not reach the notification service. Try again in a minute.',
+    unsaved: 'Notifications are on, but your choices did not save. Check your connection and tap Save again.'}[r]
     || 'Something went wrong turning on notifications. Try again.');
 }
 
@@ -1180,7 +1210,8 @@ function onbResult(r) {
     return;
   }
   const msg = r === 'dismissed' ? 'The Allow prompt closed before you chose. Tap below and pick <b>Allow</b>.'
-    : r === 'offline' ? 'We couldn\'t reach the alert service. Check your connection and try again.' : 'Something went wrong. Give it another try.';
+    : r === 'offline' ? 'We couldn\'t reach the alert service. Check your connection and try again.'
+    : r === 'unsaved' ? 'Notifications are on, but your choices didn\'t save. Check your connection and try again.' : 'Something went wrong. Give it another try.';
   $('onb-in').innerHTML = `<div class="center"><div class="big no">!</div><h2>Almost there</h2><p class="lead">${msg}</p>
     <div class="cta" style="position:static"><button class="go" id="onb-retry">Try again</button><button class="skip" id="onb-later" style="display:block;margin:10px auto 0">Not now</button></div></div>`;
   $('onb-retry').onclick = () => { const ask = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission); onbWorking(); subscribe(ask).then(onbResult); };

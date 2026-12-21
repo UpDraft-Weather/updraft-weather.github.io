@@ -389,7 +389,7 @@ UD.strip = async (l, el) => {
 /* ---------------------------------------------------------------- maps */
 UD.BASE = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
 UD.BASE_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
-UD.ATTR = 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors · Radar: <a href="https://mesonet.agron.iastate.edu/">IEM</a>/NWS';
+UD.ATTR = 'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors · Radar: NOAA/NWS';
 UD.IEM = layer => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
 UD.radarFrames = () => { const f = []; for (let m = 50; m >= 0; m -= 5) f.push(m); return f; }; // minutes ago
 UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '');
