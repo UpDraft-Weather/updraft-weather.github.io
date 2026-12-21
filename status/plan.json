@@ -1,17 +1,17 @@
 {
   "date": "2026-12-21",
-  "made": "2026-12-21T01:40-06:00",
+  "made": "2026-12-21T03:16-06:00",
   "weather": {
     "morning_rain_chance": 4,
     "rain_today_in": 0.03,
-    "rain_ended": null,
+    "rain_ended": "2026-12-21T02:00-06:00",
     "raining_now": false,
-    "tomorrow_rain_chance": 77,
-    "tomorrow_high": 72,
-    "today_high": 67,
-    "tomorrow_low": 61,
-    "tomorrow_gust": 34,
-    "tomorrow_notable": "77% rain chance"
+    "tomorrow_rain_chance": 55,
+    "tomorrow_high": 73,
+    "today_high": 66,
+    "tomorrow_low": 62,
+    "tomorrow_gust": 35,
+    "tomorrow_notable": "55% rain chance, gusts to 35 mph"
   },
   "posts": {
     "fishing": {
@@ -24,7 +24,7 @@
     },
     "evening": {
       "at": "6:00 PM",
-      "why": "tomorrow is notable (77% rain chance): early heads-up"
+      "why": "tomorrow is notable (55% rain chance, gusts to 35 mph): early heads-up"
     }
   }
 }
