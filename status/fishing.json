@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T15:04:24.651816-06:00",
+ "generated": "2026-12-20T19:43:20.335570-06:00",
  "date": "2026-12-20",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,10 +9,10 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 649,
-   "stage_ft": 4.97,
+   "cfs": 801,
+   "stage_ft": 5.34,
    "trend": "rising",
-   "change_pct": 42,
+   "change_pct": 59,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 19,
-   "stage_ft": 2.89,
-   "trend": "steady",
-   "change_pct": 4,
+   "cfs": 26,
+   "stage_ft": 3.04,
+   "trend": "rising",
+   "change_pct": 46,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -40,12 +40,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Sun Dec 20",
-   "air_high": 64,
+   "air_high": 62,
    "cond": "Rain Showers Likely",
-   "wind": "E 15 mph",
-   "rain": 59,
-   "seas_near": "3\u20135 ft",
-   "seas_off": "4\u20136 ft (to 8)",
+   "wind": "E 10\u201315 mph",
+   "rain": 57,
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
    "advisory": true,
    "moon": {
     "name": "Waxing gibbous",
@@ -116,21 +116,21 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "E 15 mph, 2.0 ft tide swing"
+     "why": "E 10\u201315 mph, 2.0 ft tide swing"
     },
     "surf": {
-     "score": 22,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 3\u20135 ft, E wind"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 5,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8) offshore, advisory out"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
      "score": 58,
@@ -572,8 +572,8 @@
    "cond": "Sunny",
    "wind": "S 5\u201310 mph",
    "rain": 0,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "2\u20133 ft",
+   "seas_off": "2\u20133 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -647,18 +647,18 @@
      "why": "S 5\u201310 mph, 2.9 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 68,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 2\u20133 ft, S wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 66,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 2\u20133 ft offshore"
     },
     "rivers": {
      "score": 66,
