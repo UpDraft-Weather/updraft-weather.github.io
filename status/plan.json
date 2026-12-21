@@ -1,6 +1,6 @@
 {
   "date": "2026-12-21",
-  "made": "2026-12-21T09:04-06:00",
+  "made": "2026-12-21T10:00-06:00",
   "weather": {
     "morning_rain_chance": 1,
     "rain_today_in": 0.04,
@@ -8,16 +8,12 @@
     "raining_now": false,
     "tomorrow_rain_chance": 48,
     "tomorrow_high": 72,
-    "today_high": 68,
+    "today_high": 67,
     "tomorrow_low": 62,
     "tomorrow_gust": 31,
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "8:30 AM",
-      "why": "testing a different time to learn (untested)"
-    },
     "evening": {
       "at": "7:00 PM",
       "why": "testing a different time to learn (untested)"
