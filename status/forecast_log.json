@@ -38,7 +38,14 @@
    "fc_low": 60,
    "fc_rain": 91,
    "fc_cond": "Sl. Chance Showers And T-storms"
+  },
+  {
+   "date": "2026-12-21",
+   "fc_high": 70,
+   "fc_low": 62,
+   "fc_rain": 21,
+   "fc_cond": "Areas Of Fog"
   }
  ],
- "updated": "2026-12-20T16:49:17+00:00"
+ "updated": "2026-12-21T12:03:30+00:00"
 }
