@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Live radar &amp; maps — Updraft</title>
-<meta name="description" content="Live animated radar, warnings, rain totals, satellite and temperatures.">
+<title>Radar &amp; storm tracker — Updraft</title>
+<meta name="description" content="Live radar with every warned storm's path and when it reaches each town, plus warnings, rain totals, satellite and temperatures.">
 <meta name="theme-color" content="#070D22">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,32 +58,70 @@ body>footer,.strip{display:none}
 .wleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
 
 /* map buttons */
-.tools{right:16px;bottom:120px;display:flex;flex-direction:column;gap:8px}
+.tools{right:16px;bottom:calc(var(--sh,140px) + 26px);display:flex;flex-direction:column;gap:8px}
 .tools button{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:18px;padding:0}
 .tools button:hover{border-color:var(--cyan)}
 .tools svg{width:20px;height:20px}
 
-/* timeline */
-.tl{left:50%;transform:translateX(-50%);bottom:18px;width:min(860px,calc(100% - 32px));padding:12px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+/* bottom sheet: storm summary, storm cards (expand), radar timeline */
+.sheet{left:50%;transform:translateX(-50%);bottom:26px;width:min(920px,calc(100% - 28px));display:flex;flex-direction:column;max-height:calc(100% - 84px);border-radius:22px;overflow:hidden}
+.sum{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:none;border:0;text-align:left;color:#fff;font-size:14.5px;line-height:1.3;cursor:pointer}
+.sum .dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;background:var(--c,#34D399);box-shadow:0 0 0 5px color-mix(in srgb,var(--c,#34D399) 25%,transparent)}
+.sum.alarm .dot{animation:sp 1.4s infinite}
+@keyframes sp{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--c) 10%,transparent)}}
+.sum .tx{flex:1;min-width:0}.sum .tx b{font-weight:800}.sum .tx small{display:block;color:var(--dim);font-size:12.5px;margin-top:1px}
+.sum .chev{width:20px;height:20px;flex:0 0 20px;color:var(--dim);transition:transform .2s}
+.sheet.open .sum .chev{transform:rotate(180deg)}
+.sbody{display:none;overflow:auto;min-height:0;padding:0 16px 12px;border-top:1px solid rgba(255,255,255,.08)}
+.sheet.open .sbody{display:block;max-height:46vh}
+.leaflet-control-attribution{font-size:9.5px!important;line-height:1.3}
+.shd{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan2);margin:14px 2px 8px}
+.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.scard{flex:0 0 min(340px,86%);scroll-snap-align:start;border-radius:18px;padding:14px 15px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-top:4px solid var(--c)}
+.scard h3{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.scard h3 small{font-size:12px;color:var(--dim);font-weight:600;white-space:nowrap}
+.scard .mv{font-size:13.5px;color:var(--muted);margin-top:4px}.scard .mv b{color:#fff}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tg span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08)}
+.tg .hot{background:rgba(244,63,94,.22);color:#FFC2CD}
+.eta{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:10px}
+.eta div{background:rgba(7,13,34,.55);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--muted)}.eta b{display:block;color:#fff;font-size:14px}
+.eta .soon{background:rgba(244,63,94,.18);outline:1px solid rgba(244,63,94,.5)}
+.sacts{display:flex;gap:8px;margin-top:10px}.sacts button,.sacts a{font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#fff}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tw{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:12.5px;color:var(--muted)}.tw b{display:block;color:#fff;font-size:14px}
+.tw.soon{background:rgba(244,63,94,.14);outline:1px solid rgba(244,63,94,.5)}
+.calm{border-radius:14px;padding:12px 14px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);font-size:13.5px;margin-top:12px}
+.note{font-size:11.5px;color:var(--dim);margin:10px 2px 0}
+.tl{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:10px 16px 12px;border-top:1px solid rgba(255,255,255,.08)}
 .btns{display:flex;gap:6px;align-items:center}
 .btns button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);display:grid;place-items:center;padding:0}
-.btns .play{width:48px;height:48px;background:var(--cyan);border:0;color:var(--ink)}
+.btns .play{width:46px;height:46px;background:var(--cyan);border:0;color:var(--ink)}
 .btns svg{width:18px;height:18px}
 .track{position:relative;height:44px}
 .track .rail{position:absolute;left:0;right:0;top:12px;height:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+.track .futz{position:absolute;right:0;top:12px;height:6px;border-radius:0 6px 6px 0;background:repeating-linear-gradient(90deg,rgba(255,159,28,.65) 0 5px,rgba(255,159,28,.15) 5px 9px)}
 .track .fill{position:absolute;left:0;top:12px;height:6px;border-radius:6px;background:linear-gradient(90deg,#3DDCFF,#8FE3FF)}
 .track .tick{position:absolute;top:8px;width:2px;height:14px;margin-left:-1px;background:rgba(255,255,255,.25);border-radius:2px}
-.track .tick.ld{background:rgba(143,227,255,.7)}
+.track .tick.ld{background:rgba(143,227,255,.7)}.track .tick.f{background:rgba(255,159,28,.8)}
 .track .knob{position:absolute;top:5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(61,220,255,.35);transition:left .12s}
+.track .knob.f{box-shadow:0 0 0 4px rgba(255,159,28,.5)}
 .track .lbl{position:absolute;top:27px;font-size:11px;color:var(--dim);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.track .lbl.f{color:#FFB65C}
 .track input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;margin:0}
 .clock{text-align:right;min-width:118px}
 .clock .tm{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
 .clock .ago{font-size:12px;color:var(--dim);margin-top:4px}
 .live{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.12em;padding:2px 6px;border-radius:5px;background:#F43F5E;color:#fff;vertical-align:3px;margin-right:6px}
-.live.off{background:rgba(255,255,255,.14);color:var(--dim)}
+.live.off{background:rgba(255,255,255,.14);color:var(--dim)}.live.fut{background:#FF9F1C;color:#0A1430}
 .spd{font-size:12px;font-weight:800;width:auto!important;padding:0 10px!important}
-.loading{position:absolute;left:0;top:-3px;height:3px;background:var(--cyan);border-radius:3px;transition:width .2s}
+.loading{position:absolute;left:0;top:-1px;height:3px;background:var(--cyan);border-radius:3px;transition:width .2s}
+
+/* storms on the map */
+.stm{width:26px;height:26px;border-radius:50%;background:var(--c);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent),0 4px 14px rgba(0,0,0,.5)}
+.stm svg{width:14px;height:14px}
+.stm.t{animation:sp 1.4s infinite}
+.tdot{background:rgba(7,13,34,.9);color:#fff;border:0;border-radius:7px;font:700 11px Inter,sans-serif;padding:1px 5px;box-shadow:none}
+.tdot:before{display:none}
 
 /* crossfade + labels */
 .radar-frame{transition:opacity .28s linear}
@@ -95,14 +133,18 @@ body>footer,.strip{display:none}
 kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--muted)}
 
 @media (max-width:900px){
-  .panel{left:8px;right:8px;top:auto;bottom:96px;width:auto;max-height:55%}
+  .panel{left:8px;right:8px;top:auto;bottom:calc(var(--sh,140px) + 16px);width:auto;max-height:50%}
   .panel.closed{display:none}
   .open-panel{display:flex;left:8px;top:8px}
   .legend{right:8px;top:8px;width:200px;padding:9px 11px}
   .legend .words,.legend .wleg{display:none}
-  .tools{right:8px;bottom:104px}
+  .tools{right:8px;bottom:calc(var(--sh,140px) + 16px)}
+  .sheet{bottom:22px;width:calc(100% - 16px);max-height:calc(100% - 64px)}
+  .sheet.open .sbody{max-height:38vh}
+  body.sheet-open .tools,body.sheet-open .legend,body.sheet-open .open-panel{display:none}
+  .sum{padding:11px 14px;font-size:14px}
   .tools .fs{display:none}
-  .tl{bottom:8px;width:calc(100% - 16px);grid-template-columns:auto 1fr;gap:10px;padding:10px 12px}
+  .tl{grid-template-columns:auto 1fr;gap:10px;padding:8px 12px 10px}
   .tl .clock{grid-column:1/-1;grid-row:1;display:flex;align-items:baseline;gap:10px;text-align:left}
   .clock .tm{font-size:18px}.clock .ago{margin:0}
   .btns .step,.btns .spd{display:none}
@@ -139,18 +181,23 @@ kbd{font:inherit;font-size:11px;padding:1px 5px;border-radius:4px;border:1px sol
     <button class="glass fs" id="fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 
-  <div class="ov glass tl" id="tl">
-    <div class="loading" id="ldbar" style="width:0"></div>
-    <div class="btns">
-      <button class="step" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
-      <button class="step" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <button class="spd" id="spd" aria-label="Animation speed">1×</button>
+  <section class="ov glass sheet" id="sheet" aria-label="Storms and radar timeline">
+    <button class="sum" id="sum" aria-expanded="false" aria-controls="sbody"><span class="dot"></span><span class="tx" id="sumt"><b>Checking for storms…</b></span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
+    <div class="sbody" id="sbody"></div>
+    <div class="tl" id="tl">
+      <div class="loading" id="ldbar" style="width:0"></div>
+      <div class="btns">
+        <button class="step" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="step" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <button class="spd" id="spd" aria-label="Animation speed">1×</button>
+      </div>
+      <div class="track" id="track"><div class="rail"></div><div class="futz" id="futz" hidden></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div>
+        <input type="range" id="tlr" min="0" max="10" value="10" aria-label="Radar time"></div>
+      <div class="clock"><div class="tm" id="tm">—</div><div class="ago" id="ago"><span class="live">LIVE</span>Loading radar…</div></div>
     </div>
-    <div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div>
-      <input type="range" id="tlr" min="0" max="10" value="10" aria-label="Radar time"></div>
-    <div class="clock"><div class="tm" id="tm">—</div><div class="ago" id="ago"><span class="live">LIVE</span>Loading radar…</div></div>
-  </div>
+  </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -167,10 +214,11 @@ UD.boot('radar.html', async LOC => {
     light: {name: 'Light', gl: 'https://tiles.openfreemap.org/styles/positron', url: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/7/53/29'},
     sat: {name: 'Satellite', url: ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', labels: ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', thumb: ESRI + 'World_Imagery/MapServer/tile/7/53/29'},
   };
-  const pref = UD.store.get('radar', {base: 'dark', on: ['radar', 'warn'], op: 80, rain: 'q2-p24h-900913', speed: 1});
+  const pref = UD.store.get('radar', {base: 'dark', on: ['radar', 'warn', 'storms'], op: 80, rain: 'q2-p24h-900913', speed: 1, v: 2});
+  if (pref.v !== 2) { pref.on = [...new Set([...(pref.on || []), 'storms'])]; pref.v = 2; }
   let base = BASES[pref.base] ? pref.base : 'dark', opacity = pref.op / 100, rainLayer = pref.rain, speed = pref.speed;
   const on = new Set(pref.on);
-  const save = () => UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode});
+  const save = () => UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, v: 2});
 
   /* map */
   const q = new URLSearchParams(location.search);
@@ -395,32 +443,49 @@ UD.boot('radar.html', async LOC => {
     });
     idx = frames.length - 1;
     const n = frames.length - 1;
-    $('#ticks').innerHTML = frames.map((f, i) => `<div class="tick" style="left:${i / n * 100}%"></div>` + ((n - i) % 2 === 0 ? `<div class="lbl" style="left:${i / n * 100}%">${UD.time(f.t, TZ).replace(' AM', 'a').replace(' PM', 'p')}</div>` : '')).join('');
-    $('#tlr').max = n;
+    drawTicks();
     // live scan first, then older scans newest first, so the map paints fast
     const live = frames[n]; live.layer.addTo(map);
     let rest = false;
     const loadRest = () => { if (rest || my !== gen) return; rest = true; frames.slice(0, -1).reverse().forEach((f, k) => setTimeout(() => my === gen && f.layer.addTo(map), k * 110)); };
     live.layer.once('load', loadRest); setTimeout(loadRest, 2500);
-    show(idx); progress(); legend(); drawLayers();
+    show(idx); legend(); drawLayers();
     if (wasPlaying) play();
+  }
+  /* the timeline: past radar scans, then (when warned storms are around) +15 … +60 minutes, where the radar
+     holds on the latest scan and each storm moves along its projected path */
+  let FUT = [];
+  const total = () => frames.length + FUT.length;
+  const liveT = () => frames.length ? frames[frames.length - 1].t.getTime() : Date.now();
+  const shortT = t => UD.time(t, TZ).replace(' AM', 'a').replace(' PM', 'p');
+  function drawTicks() {
+    const T = total(), n = Math.max(1, T - 1), L = frames.length - 1;
+    $('#ticks').innerHTML = frames.map((f, i) => `<div class="tick" style="left:${i / n * 100}%"></div>` + ((L - i) % 2 === 0 && (!FUT.length || i !== L) ? `<div class="lbl" style="left:${i / n * 100}%">${shortT(f.t)}</div>` : '')).join('')
+      + FUT.map((t, k) => `<div class="tick f" style="left:${(L + 1 + k) / n * 100}%"></div>` + (k % 2 ? `<div class="lbl f" style="left:${(L + 1 + k) / n * 100}%">+${(k + 1) * 15}m</div>` : '')).join('')
+      + (FUT.length ? `<div class="lbl" style="left:${L / n * 100}%;color:#fff;font-weight:800">Now</div>` : '');
+    $('#futz').hidden = !FUT.length; $('#futz').style.left = L / n * 100 + '%';
+    $('#tlr').max = n; progress();
   }
   function show(i) {
     if (!frames.length) return;
-    idx = i;
-    frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === i ? opacity : 0));
-    const f = frames[i], n = frames.length - 1, pct = i / n * 100;
-    $('#knob').style.left = pct + '%'; $('#fill').style.width = pct + '%'; $('#tlr').value = i;
-    $('#tm').textContent = UD.time(f.t, TZ);
-    const ago = Math.round((Date.now() - f.t) / 60e3);
-    $('#ago').innerHTML = `<span class="live ${i === n ? '' : 'off'}">${i === n ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · K${site[0]}` : ''}`;
+    i = Math.max(0, Math.min(i, total() - 1)); idx = i;
+    const L = frames.length - 1, fut = i > L;
+    frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && (k === i || (fut && k === L)) ? opacity * (fut ? .5 : 1) : 0));
+    const n = Math.max(1, total() - 1), pct = i / n * 100;
+    $('#knob').style.left = pct + '%'; $('#knob').classList.toggle('f', fut); $('#fill').style.width = Math.min(pct, L / n * 100) + '%'; $('#tlr').value = i;
+    const t = fut ? new Date(FUT[i - L - 1]) : frames[i].t;
+    $('#tm').textContent = UD.time(t, TZ);
+    if (fut) $('#ago').innerHTML = `<span class="live fut">FUTURE</span>projected storm paths`;
+    else { const ago = Math.round((Date.now() - t) / 60e3);
+      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · K${site[0]}` : ''}`; }
+    stormsAt(t);
   }
-  function tick() { show((idx + 1) % frames.length); timer = setTimeout(tick, (idx === frames.length - 1 ? 1600 : 420) / speed); }
+  function tick() { show((idx + 1) % total()); timer = setTimeout(tick, (idx === frames.length - 1 ? 1600 : idx === total() - 1 ? 1400 : idx > frames.length - 1 ? 650 : 420) / speed); }
   function play() { if (timer || !frames.length) return; $('#play').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'; $('#play').setAttribute('aria-label', 'Pause'); tick(); }
   function stop() { clearTimeout(timer); timer = null; $('#play').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'; $('#play').setAttribute('aria-label', 'Play'); }
   $('#play').onclick = () => timer ? stop() : play();
-  $('#prev').onclick = () => { stop(); show((idx - 1 + frames.length) % frames.length); };
-  $('#next').onclick = () => { stop(); show((idx + 1) % frames.length); };
+  $('#prev').onclick = () => { stop(); show((idx - 1 + total()) % total()); };
+  $('#next').onclick = () => { stop(); show((idx + 1) % total()); };
   $('#tlr').oninput = e => { stop(); show(+e.target.value); };
   const SPEEDS = [1, 2, .5];
   $('#spd').textContent = speed + '×';
@@ -428,8 +493,8 @@ UD.boot('radar.html', async LOC => {
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
     if (e.code === 'Space') { e.preventDefault(); timer ? stop() : play(); }
-    else if (e.key === 'ArrowLeft') { stop(); show((idx - 1 + frames.length) % frames.length); }
-    else if (e.key === 'ArrowRight') { stop(); show((idx + 1) % frames.length); }
+    else if (e.key === 'ArrowLeft') { stop(); show((idx - 1 + total()) % total()); }
+    else if (e.key === 'ArrowRight') { stop(); show((idx + 1) % total()); }
   });
   // new scans: check every 2 minutes; when the map moves closer to a different radar, switch to it
   setInterval(async () => { if (document.hidden) return; const l = frames[frames.length - 1]; const list = await frameList(); if (l && list.length && list[list.length - 1].name !== l.name) buildFrames(); }, 2 * 60e3);
@@ -466,7 +531,7 @@ UD.boot('radar.html', async LOC => {
   map.on('moveend', () => { clearTimeout(map._t); map._t = setTimeout(loadTemps, 400); });
 
   const LAYERS = [
-    ['radar', '📡', 'Radar', () => srcNote || 'Loading…'], ['warn', '⚠️', 'Watches & warnings', 'From the National Weather Service'],
+    ['radar', '📡', 'Radar', () => srcNote || 'Loading…'], ['storms', '🌪️', 'Storm tracks', 'Warned storms: path, speed, arrival times'], ['warn', '⚠️', 'Watches & warnings', 'From the National Weather Service'],
     ['rain', '💧', 'Rain totals', 'Radar + gauge estimate (MRMS)'], ['sat', '🛰️', 'Satellite', 'GOES-East infrared cloud tops'], ['temp', '🌡️', 'Temperatures', 'Right now, across the map']];
   const RAIN = [['1 hr', 'q2-n1p-900913'], ['24 hr', 'q2-p24h-900913'], ['48 hr', 'q2-p48h-900913'], ['72 hr', 'q2-p72h-900913']];
   function apply() {
@@ -476,6 +541,7 @@ UD.boot('radar.html', async LOC => {
     rainTL.setOpacity(opacity);
     if (on.has('warn') && !warnG.getLayers().length) loadWarn();
     if (on.has('temp')) loadTemps();
+    stormDraw();
     drawLayers();
   }
   function drawLayers() {
@@ -501,10 +567,160 @@ UD.boot('radar.html', async LOC => {
     if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
   }
+  /* ---------------- storm tracker
+     Every NWS storm warning carries the storm's latest position, heading and speed ("eventMotionDescription").
+     From that: where it will be every 15 minutes, a cone of where it could go, and when it reaches each town. */
+  const SEV = ['Tornado Warning', 'Severe Thunderstorm Warning', 'Special Weather Statement'];
+  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
+  const SCOL = ev => /Tornado/.test(ev) ? '#FF3B5C' : /Thunderstorm/.test(ev) ? '#FF9F1C' : '#FFD84D';
+  const mph = kt => Math.round(kt * 1.15078);
+  function parseMotion(x) {
+    const m = /^(\S+)\.\.\.\w+\.\.\.(\d+)DEG\.\.\.(\d+)KT\.\.\.(.+)$/.exec(String(x || '').trim()); if (!m) return null;
+    const pts = m[4].trim().split(/\s+/).map(p => p.split(',').map(Number)).filter(p => p.length === 2 && !p.some(isNaN));
+    return pts.length ? {t: new Date(m[1]).getTime(), from: +m[2], kt: +m[3], pts} : null;
+  }
+  const ahead = (mo, mins) => { const h = (mo.from + 180) % 360 * Math.PI / 180, d = mo.kt * 1.852 * mins / 60;
+    return mo.pts.map(([a, b]) => [a + d * Math.cos(h) / 110.57, b + d * Math.sin(h) / (111.32 * Math.cos(a * Math.PI / 180))]); };
+  function arrival(mo, lat, lon, width = 12) {  // minutes after the motion time, or null if the track misses by more than `width` km
+    const lat0 = mo.pts[0][0], kx = 111.32 * Math.cos(lat0 * Math.PI / 180), ky = 110.57, xy = ([a, b]) => [(b - mo.pts[0][1]) * kx, (a - lat0) * ky];
+    const h = (mo.from + 180) % 360 * Math.PI / 180, u = [Math.sin(h), Math.cos(h)], nn = [u[1], -u[0]], kmh = mo.kt * 1.852; if (kmh < 2) return null;
+    const T = xy([lat, lon]), dot = (a, b) => a[0] * b[0] + a[1] * b[1], P = mo.pts.map(xy); let best = null;
+    if (P.length === 1) { const r = [T[0] - P[0][0], T[1] - P[0][1]], al = dot(r, u); if (Math.abs(dot(r, nn)) <= width && al > -width) best = al / kmh * 60; }
+    else for (let i = 0; i < P.length - 1; i++) {
+      const A = P[i], B = P[i + 1], ca = dot(A, nn), cb = dot(B, nn), ct = dot(T, nn);
+      if (ct < Math.min(ca, cb) - width / 2 || ct > Math.max(ca, cb) + width / 2) continue;
+      const f = cb === ca ? 0 : Math.max(0, Math.min(1, (ct - ca) / (cb - ca))), S = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], al = dot([T[0] - S[0], T[1] - S[1]], u);
+      if (al > -width && (best == null || al / kmh * 60 < best)) best = al / kmh * 60;
+    }
+    return best;
+  }
+  const places = [...(TOWNS.some(t => km(t[1], t[2], LOC.lat, LOC.lon) < 3) ? [] : [[LOC.name, LOC.lat, LOC.lon]]), ...TOWNS.filter(t => km(t[1], t[2], LOC.lat, LOC.lon) < 150)];
+  const stormG = Lf.layerGroup(), coneG = Lf.layerGroup();
+  let storms = [], locAlerts = [], viaMirror = false, fitted = false;
+  const sheet = $('#sheet');
+  const sheetSize = () => document.documentElement.style.setProperty('--sh', sheet.offsetHeight + 'px');
+  new ResizeObserver(sheetSize).observe(sheet);
+  const setOpen = o => { sheet.classList.toggle('open', o); document.body.classList.toggle('sheet-open', o); $('#sum').setAttribute('aria-expanded', o); };
+  $('#sum').onclick = () => setOpen(!sheet.classList.contains('open'));
+  async function loadStorms() {
+    const [j, a] = await Promise.all([
+      UD.safe(UD.json('https://api.weather.gov/alerts/active?event=' + SEV.map(encodeURIComponent).join(','), {headers: UD.UA, ttl: 50, timeout: 20000})),
+      UD.safe(UD.alerts(LOC))]);
+    if (a) locAlerts = a;
+    if (j) {
+      viaMirror = !!j.mirror;
+      storms = (j.features || []).map(f => { const p = f.properties; if (p.status !== 'Actual' || p.messageType === 'Cancel') return null;
+        const mo = parseMotion(((p.parameters || {}).eventMotionDescription || [])[0]); if (!mo) return null;
+        const etas = places.map(([n, la, lo]) => { const m = arrival(mo, la, lo), at = m == null ? null : mo.t + m * 6e4;
+          return {n, at, left: at == null ? null : (at - Date.now()) / 6e4}; }).filter(e => e.left != null && e.left > -10 && e.left < 120);
+        const near = Math.min(...mo.pts.map(([la, lo]) => km(la, lo, LOC.lat, LOC.lon)));
+        return {f, p, mo, etas, near, tor: /Tornado/.test(p.event)}; }).filter(Boolean)
+        .sort((x, y) => (y.tor - x.tor) || (y.etas.length - x.etas.length) || x.near - y.near);
+    }
+    const close = storms.filter(x => x.near < 400);
+    const had = FUT.length;
+    FUT = on.has('storms') && close.length ? [15, 30, 45, 60].map(m => liveT() + m * 6e4) : [];
+    if (had !== FUT.length && frames.length) { const wasLive = idx >= frames.length - 1 && idx <= frames.length - 1 + had && !had; drawTicks(); show(wasLive ? frames.length - 1 : Math.min(idx, total() - 1)); }
+    stormDraw(); renderSheet();
+    if (!fitted && (q.get('storms') === '1' || q.has('storm'))) {
+      fitted = true; const b = Lf.latLngBounds([[LOC.lat, LOC.lon]]); close.slice(0, 4).forEach(x => x.mo.pts.forEach(p => b.extend(p)));
+      if (close.length) map.fitBounds(b.pad(.3), {maxZoom: 9, paddingBottomRight: [0, sheet.offsetHeight]});
+      if (close.some(x => x.etas.length) || q.get('storms') === '1') setOpen(true);
+    }
+  }
+  function stormDraw() {
+    stormG.clearLayers(); coneG.clearLayers();
+    const want = on.has('storms');
+    [stormG, coneG].forEach(g => want ? g.addTo(map) : map.removeLayer(g));
+    if (!want) return;
+    for (const x of storms) {
+      const c = SCOL(x.p.event), mo = x.mo, line = mo.pts.length > 1, base = (Date.now() - mo.t) / 6e4;
+      // cone: where the storm can be over the next hour (widens with time)
+      if (!line) {
+        const h = (mo.from + 180) % 360 * Math.PI / 180, side = (p, km_) => [p[0] + km_ * Math.cos(h + Math.PI / 2) / 110.57, p[1] + km_ * Math.sin(h + Math.PI / 2) / (111.32 * Math.cos(p[0] * Math.PI / 180))];
+        const st = ahead(mo, base)[0], steps = [0, 15, 30, 45, 60].map(m => ahead(mo, base + m)[0]);
+        const L = steps.map((p, k) => side(p, 2 + k * 3)), R = steps.map((p, k) => side(p, -(2 + k * 3))).reverse();
+        Lf.polygon([...L, ...R], {pane: 'alerts', color: c, weight: 1, opacity: .7, fillColor: c, fillOpacity: .13, interactive: false}).addTo(coneG);
+        Lf.polyline([st, steps[4]], {pane: 'alerts', color: c, weight: 2, dashArray: '5 6', interactive: false}).addTo(coneG);
+      } else {
+        [30, 60].forEach(m => Lf.polyline(ahead(mo, base + m), {pane: 'alerts', color: c, weight: 2, dashArray: '6 6', opacity: m === 30 ? .8 : .5, interactive: false}).addTo(coneG));
+      }
+      [15, 30, 45, 60].forEach(m => { const pt = ahead(mo, base + m), mid = pt[Math.floor(pt.length / 2)];
+        Lf.circleMarker(mid, {pane: 'labels', radius: 4, color: c, weight: 2, fillColor: '#070D22', fillOpacity: 1, interactive: false}).addTo(coneG)
+          .bindTooltip(shortT(Date.now() + m * 6e4), {permanent: m === 30 || m === 60, direction: 'right', offset: [6, 0], className: 'tdot'}); });
+      // the storm itself (moved by the timeline)
+      const head = (mo.from + 180) % 360;
+      const icon = Lf.divIcon({className: '', iconSize: [26, 26], iconAnchor: [13, 13],
+        html: `<div class="stm${x.tor ? ' t' : ''}" style="--c:${c}"><svg viewBox="0 0 24 24" style="transform:rotate(${head}deg)"><path d="M12 3l6 14-6-3-6 3z" fill="#fff"/></svg></div>`});
+      x.mk = line ? Lf.polyline(mo.pts, {pane: 'labels', color: c, weight: 6, opacity: .95}) : Lf.marker(mo.pts[0], {icon, pane: 'labels'});
+      x.mk.bindTooltip(`${esc(x.p.event.replace(' Warning', ''))} · ${UD.compass(head)} ${mph(mo.kt)} mph`, {direction: 'top', offset: [0, -12]})
+        .on('click', () => openStorm(x)).addTo(stormG);
+    }
+    stormsAt(idx > frames.length - 1 ? FUT[idx - frames.length] : frames.length ? frames[idx].t : Date.now());
+  }
+  function stormsAt(t) {  // put each storm where it is (or will be) at time t
+    for (const x of storms) { if (!x.mk) continue;
+      const m = Math.max(-60, Math.min(90, (new Date(t) - x.mo.t) / 6e4)), pts = ahead(x.mo, m);
+      x.mk.setLatLngs ? x.mk.setLatLngs(pts) : x.mk.setLatLng(pts[0]); }
+  }
+  function openStorm(x) {
+    setOpen(true);
+    const b = Lf.latLngBounds(x.mo.pts); ahead(x.mo, (Date.now() - x.mo.t) / 6e4 + 60).forEach(p => b.extend(p));
+    map.fitBounds(b.pad(.4), {maxZoom: 10, paddingBottomRight: [0, sheet.offsetHeight]});
+    const el = document.getElementById('st-' + storms.indexOf(x)); if (el) el.scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'});
+  }
+  const when = e => e.left <= 1 ? '<b>Arriving now</b>' : `<b>${shortT(e.at)}</b>in ${Math.round(e.left)} min`;
+  function renderSheet() {
+    const sum = $('#sum'), view = map.getBounds().pad(.2);
+    const shown = storms.filter(x => x.near < 300 || x.mo.pts.some(p => view.contains(p)));
+    const hits = shown.flatMap(x => x.etas.map(e => ({...e, x}))).sort((a, b) => (b.x.tor - a.x.tor) || a.left - b.left);
+    const watch = locAlerts.find(a => /Watch|Warning/.test(a.event)), inWarn = locAlerts.find(a => SEV.slice(0, 2).includes(a.event) || /Extreme Wind|Flash Flood Warning/.test(a.event));
+    let c, txt, sub = '';
+    if (inWarn && !hits.some(h => h.n === LOC.name && h.left > 1)) { c = SCOL(inWarn.event);
+      txt = `<b>${/Tornado/.test(inWarn.event) ? '🌪️' : '⛈️'} ${esc(inWarn.event)} for ${esc(LOC.name)}</b>`;
+      sub = `Until ${shortT(inWarn.ends || inWarn.expires)} · ${/Tornado/.test(inWarn.event) ? 'take shelter now' : 'get inside, away from windows'} · tap for details`; }
+    else if (hits.length) { const h = hits[0]; c = SCOL(h.x.p.event);
+      txt = `<b>${h.x.tor ? '🌪️ Tornado-warned storm' : '⛈️ Severe storm'} reaching ${esc(h.n)} ${h.left <= 1 ? 'now' : '~' + shortT(h.at)}</b>`;
+      sub = `${h.left > 1 ? 'In about ' + Math.round(h.left) + ' min · ' : ''}${hits.length > 1 ? hits.length - 1 + ' more arrival' + (hits.length > 2 ? 's' : '') + ' · ' : ''}tap for details`; }
+    else if (shown.length) { c = '#FFD84D'; txt = `<b>${shown.length} warned storm${shown.length > 1 ? 's' : ''} nearby</b>`; sub = 'None headed for your towns on the current track · tap for details'; }
+    else if (watch) { c = UD.alertColor(watch.event); txt = `<b>${esc(watch.event)} until ${shortT(watch.ends || watch.expires)}</b>`; sub = 'No warned storms nearby right now'; }
+    else { c = '#34D399'; txt = '<b>No warned storms nearby</b>'; sub = 'Storms the Weather Service warns on show up here with their path and arrival times'; }
+    sum.style.setProperty('--c', c); sum.classList.toggle('alarm', !!inWarn || (!!hits.length && hits[0].left < 45));
+    $('#sumt').innerHTML = txt + `<small>${sub}</small>`;
+    let h = '';
+    if (watch) h += `<div class="calm" style="background:${UD.alertColor(watch.event)}18;border-color:${UD.alertColor(watch.event)}66">${/Tornado/.test(watch.event) ? '🌪️' : '⚠️'} <b>${esc(watch.event)}</b> for ${esc(LOC.name)} until ${esc(shortT(watch.ends || watch.expires))}. ${/Watch/.test(watch.event) ? 'Conditions are right for it. Be ready to act if a warning is issued.' : ''} <a href="severe.html">Details →</a></div>`;
+    if (shown.length) {
+      h += `<div class="shd">Storms being tracked</div><div class="cards">` + shown.map(x => {
+        const P = x.p.parameters || {}, tags = [], head = (x.mo.from + 180) % 360;
+        if (P.tornadoDetection) tags.push([`Tornado ${P.tornadoDetection[0].toLowerCase()}`, 1]);
+        if (P.tornadoDamageThreat) tags.push([`${P.tornadoDamageThreat[0].toLowerCase()} tornado`, 1]);
+        if (P.maxWindGust && P.maxWindGust[0] !== '0 MPH') tags.push([`Gusts ${P.maxWindGust[0].toLowerCase()}`, /[89]\d|1\d\d/.test(P.maxWindGust[0])]);
+        if (P.maxHailSize && +P.maxHailSize[0] > 0) tags.push([`${P.maxHailSize[0]}" hail`, +P.maxHailSize[0] >= 1.75]);
+        if (P.thunderstormDamageThreat) tags.push([`${P.thunderstormDamageThreat[0].toLowerCase()} damage`, P.thunderstormDamageThreat[0] === 'DESTRUCTIVE']);
+        return `<div class="scard" id="st-${storms.indexOf(x)}" style="--c:${SCOL(x.p.event)}"><h3>${x.tor ? '🌪️' : /Special/.test(x.p.event) ? '🌦️' : '⛈️'} ${esc(x.p.event)}<small>until ${esc(shortT(x.p.ends || x.p.expires))}</small></h3>
+          <div class="mv">${x.mo.pts.length > 1 ? 'Line of storms' : 'Storm'} moving <b>${UD.compass(head)} at ${mph(x.mo.kt)} mph</b> · ${Math.round(x.near / 1.609)} mi from ${esc(LOC.name)}<br>${esc(x.p.areaDesc.split(';').slice(0, 3).join(','))}</div>
+          ${tags.length ? `<div class="tg">${tags.map(([t, hot]) => `<span class="${hot ? 'hot' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
+          ${x.etas.length ? `<div class="eta">${x.etas.sort((a, b) => a.left - b.left).map(e => `<div class="${e.left < 30 ? 'soon' : ''}">${esc(e.n)}${when(e)}</div>`).join('')}</div>` : '<div class="mv" style="margin-top:8px">Not headed for your towns on its current track.</div>'}
+          <div class="sacts"><button type="button" data-go="${storms.indexOf(x)}">Show on map</button><a href="severe.html">Full warning</a></div></div>`; }).join('') + '</div>';
+      h += `<div class="shd">Arrival times</div><div class="board">` + places.map(([n]) => { const e = hits.find(k => k.n === n);
+        return `<div class="tw ${e && e.left < 30 ? 'soon' : ''}">${esc(n)}${e ? `<b>${e.left <= 1 ? 'Arriving now' : shortT(e.at)}</b>${e.left > 1 ? 'in ' + Math.round(e.left) + ' min · ' : ''}${esc(e.x.p.event.replace(' Warning', ''))}` : '<b style="color:var(--dim);font-weight:600">Nothing headed this way</b>'}</div>`; }).join('') + '</div>';
+      h += `<p class="note">Times assume each storm keeps its current speed and direction from the latest Weather Service update. Storms can turn or speed up: act on the warning itself. Press play to watch the next hour.</p>`;
+    } else h += `<div class="calm">✔ No warned storms within about 190 miles. When the Weather Service warns on a storm, its path, speed and arrival times show up here and on the map.</div>`;
+    if (viaMirror) h += `<p class="note">Using Updraft's backup alert feed (the Weather Service is busy).</p>`;
+    $('#sbody').innerHTML = h;
+    UD.$$('#sbody [data-go]').forEach(b => b.onclick = () => openStorm(storms[+b.dataset.go]));
+    sheetSize();
+  }
+  map.on('moveend', () => { clearTimeout(map._s); map._s = setTimeout(renderSheet, 300); });
+  setInterval(() => { if (!document.hidden) loadStorms(); }, 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStorms(); });
+
   $('#op').value = Math.round(opacity * 100); $('#opv').textContent = Math.round(opacity * 100) + '%';
   $('#op').oninput = e => { opacity = e.target.value / 100; $('#opv').textContent = e.target.value + '%'; save(); apply(); };
   apply();
   buildFrames();
+  loadStorms();
 
   /* ---------------- controls */
   const panel = $('#panel');
