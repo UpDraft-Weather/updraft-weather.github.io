@@ -134,9 +134,9 @@ UD.boot('tracker.html', async L => {
     let feats;
     try {
       const j = await UD.json('https://api.weather.gov/alerts/active?area=TX,LA&event=' + EVENTS.map(encodeURIComponent).join(','), {ttl: 45, headers: UD.UA});
-      feats = j.features || [];
+      feats = j.features || []; window.__mirror = !!j.mirror;
     } catch (e) { $('#storms').innerHTML = '<p class="err">The Weather Service feed is not answering. Trying again in a minute.</p>'; return; }
-    $('#upd').textContent = 'Updated ' + UD.time(Date.now(), tz);
+    $('#upd').textContent = 'Updated ' + UD.time(Date.now(), tz) + (window.__mirror ? ' · backup feed (Weather Service busy)' : '');
     // watches covering this place
     const pt = await UD.safe(UD.point(L)), zone = pt && pt.forecastZone ? pt.forecastZone.split('/').pop() : '', county = pt && pt.county ? pt.county.split('/').pop() : '';
     const watches = feats.filter(f => /Watch/.test(f.properties.event) && (f.properties.affectedZones || []).some(z => z.endsWith(zone) || z.endsWith(county)));

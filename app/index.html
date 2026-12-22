@@ -521,6 +521,20 @@ async function getJSON(url) {
   throw new Error('The weather service did not answer. Try again in a minute.');
 }
 
+/* Backup when the Weather Service refuses the app: Updraft's own copy of active Texas/Louisiana alerts
+   (status/live_alerts.json, refreshed by the storm watch every few minutes). */
+async function mirrorAlerts(loc, pts) {
+  try {
+    const m = await (await fetch('https://raw.githubusercontent.com/UpDraft-Weather/updraft-weather.github.io/main/status/live_alerts.json?t=' + Math.floor(Date.now() / 6e4))).json();
+    if (Date.now() - new Date(m.updated) > 6 * 3600e3) return [];
+    const zid = z => String(z || '').split('/').pop(), zones = [pts.forecastZone, pts.county, pts.fireWeatherZone].filter(Boolean).map(zid);
+    const inside = g => g && (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).some(p => { let c = false; const r = p[0];
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+        if ((yi > loc.lat) !== (yj > loc.lat) && loc.lon < (xj - xi) * (loc.lat - yi) / (yj - yi) + xi) c = !c; } return c; });
+    return m.features.filter(f => inside(f.geometry) || (f.properties.affectedZones || []).some(z => zones.includes(zid(z)))).map(f => f.properties);
+  } catch (e) { return []; }
+}
+
 /* ---------- places ---------- */
 let places = TOWNS.map(([name, lat, lon]) => ({ name, lat, lon }));
 let current = store.get('place', 'Angleton');
@@ -571,7 +585,7 @@ async function load() {
       getJSON(pts.forecastHourly).then(j => j.properties.periods),
       getJSON(pts.forecastGridData).then(j => j.properties).catch(() => null),
       getJSON(pts.observationStations).then(j => j.features.slice(0, 1).map(f => f.properties)).catch(() => []),  // nearest station only
-      getJSON(`https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`).then(j => j.features.map(f => f.properties)).catch(() => []),
+      getJSON(`https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`).then(j => j.features.map(f => f.properties)).catch(() => mirrorAlerts(loc, pts)),
     ]);
     let obs = null, station = null;
     for (const s of stations) {

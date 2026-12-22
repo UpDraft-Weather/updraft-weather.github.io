@@ -108,13 +108,20 @@ def storm_key(p: dict) -> str:
 
 def tracked(cfg: dict, now: datetime, ua: str) -> list[dict]:
     """Warned storms near home with their arrival time at each town."""
-    r = requests.get("https://api.weather.gov/alerts/active", params={"area": "TX,LA", "event": ",".join(EVENTS)},
+    r = requests.get("https://api.weather.gov/alerts/active", params={"area": "TX,LA"},
                      headers={"User-Agent": ua, "Accept": "application/geo+json"}, timeout=30)
     r.raise_for_status()
+    feats = r.json().get("features", [])
+    try:
+        write_mirror(feats, now)
+    except Exception as e:  # the backup copy is a bonus; never let it stop tracking
+        print(f"Alert mirror failed: {e}")
     home = next((t for t in cfg["towns"] if t["name"] == cfg.get("outlook_town")), cfg["towns"][0])
     out = []
-    for f in r.json().get("features", []):
+    for f in feats:
         p = f["properties"]
+        if p.get("event") not in EVENTS:
+            continue
         if p.get("status") != "Actual" or p.get("messageType") == "Cancel":
             continue
         mo = parse_motion(((p.get("parameters") or {}).get("eventMotionDescription") or [None])[0])
@@ -134,6 +141,47 @@ def tracked(cfg: dict, now: datetime, ua: str) -> list[dict]:
                 etas[t["name"]] = {"at": at, "left": left}
         out.append({"key": storm_key(p), "event": p["event"], "p": p, "mo": mo, "near_km": near, "etas": etas})
     return out
+
+
+MIRROR = ROOT / "status" / "live_alerts.json"
+MIRROR_PARAMS = ("eventMotionDescription", "VTEC", "NWSheadline", "tornadoDetection", "tornadoDamageThreat", "maxWindGust",
+                 "maxHailSize", "thunderstormDamageThreat", "flashFloodDetection", "flashFloodDamageThreat")
+MIRROR_CHANGED = False
+
+
+def _round_geom(g):
+    if not g:
+        return None
+    r = lambda c: [round(c[0], 3), round(c[1], 3)] if isinstance(c[0], (int, float)) else [r(x) for x in c]
+    return {"type": g["type"], "coordinates": r(g["coordinates"])}
+
+
+def write_mirror(feats: list[dict], now: datetime) -> None:
+    """Keep a copy of every active Texas/Louisiana alert in the repo. The Weather Service sometimes refuses
+    requests from web browsers for a while; the website and app then read this copy instead."""
+    global MIRROR_CHANGED
+    keep = ("id", "event", "status", "messageType", "severity", "certainty", "urgency", "areaDesc", "affectedZones",
+            "sent", "effective", "onset", "ends", "expires", "headline", "description", "instruction", "senderName")
+    out = []
+    for f in feats:
+        p = f.get("properties") or {}
+        if p.get("status") != "Actual":
+            continue
+        q = {k: p.get(k) for k in keep if p.get(k) is not None}
+        q["parameters"] = {k: v for k, v in (p.get("parameters") or {}).items() if k in MIRROR_PARAMS}
+        out.append({"type": "Feature", "id": f.get("id"), "geometry": _round_geom(f.get("geometry")), "properties": q})
+    out.sort(key=lambda f: f["id"] or "")
+    body = json.dumps(out, separators=(",", ":"), sort_keys=True)
+    try:
+        old = json.loads(MIRROR.read_text())
+        if json.dumps(old.get("features"), separators=(",", ":"), sort_keys=True) == body:
+            return  # nothing changed: no commit
+    except (FileNotFoundError, ValueError):
+        pass
+    MIRROR.parent.mkdir(exist_ok=True)
+    MIRROR.write_text('{"type":"FeatureCollection","updated":"' + now.isoformat(timespec="seconds") + '","area":"TX,LA","features":' + body + "}\n")
+    MIRROR_CHANGED = True
+    print(f"Alert mirror updated: {len(out)} active alerts ({MIRROR.stat().st_size // 1024} KB)")
 
 
 def _threats(p: dict) -> str:
@@ -243,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Storm tracker {now:%H:%MZ}: {len(storms)} warned storm(s) within {NEAR_KM} km"
           + "".join(f"\n  {s['event']} {s['key']}: " + (", ".join(f"{n} in {e['left']:.0f} min" for n, e in s['etas'].items()) or "no town in path") for s in storms))
     if not storms:
-        return 0
+        return _finish(live, False)
     state = load_state()
     try:
         alert_posts = json.loads((ROOT / "status" / "alerts.json").read_text()).get("posted", {})
@@ -303,11 +351,23 @@ def main(argv: list[str] | None = None) -> int:
         sent_any = sent_any or bool(where)
     if live:
         save_state(state, now)
-    print(f"sent={1 if sent_any else 0}")
+    return _finish(live, sent_any)
+
+
+def _finish(live: bool, sent_any: bool) -> int:
+    changed = sent_any
+    if live and MIRROR_CHANGED:
+        import subprocess
+        # stage the backup copy so the watch's commit carries it (and status/stormtrack.json must exist to be added)
+        if not STATE.exists():
+            save_state(load_state(), datetime.now(timezone.utc))
+        subprocess.run(["git", "add", str(MIRROR)], cwd=ROOT, check=False)
+        changed = True
+    print(f"sent={1 if sent_any else 0} mirror={'changed' if MIRROR_CHANGED else 'same'}")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a") as fh:
-            fh.write(f"sent={'true' if sent_any else 'false'}\n")
+            fh.write(f"sent={'true' if changed else 'false'}\n")
     return 0
 
 

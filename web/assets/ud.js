@@ -41,22 +41,68 @@ UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
     try { const c = JSON.parse(box.getItem(key)); if (c && c.t > Date.now() - ttl * 1000) return (memo[key] = c).v; } catch (e) {}
   }
   if (inflight[url]) return inflight[url];
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+  const nws = url.startsWith('https://api.weather.gov/');
   const job = (async () => {
     try {
-      const r = await fetch(url, {headers, signal: ctl.signal});
-      if (!r.ok) throw new Error(r.status + ' ' + url);
-      const v = await r.json();
+      let v, err;
+      // the Weather Service sometimes refuses browser requests for a minute or two: try again before giving up
+      for (let i = 0; i < (nws ? 3 : 1); i++) {
+        if (i) await new Promise(r => setTimeout(r, 1200 * i));
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+        try {
+          const r = await fetch(url, {headers, signal: ctl.signal});
+          if (!r.ok) throw new Error(r.status + ' ' + url);
+          v = await r.json(); err = null; break;
+        } catch (e) { err = e; if (/^4\d\d /.test(e.message) && !/^429 /.test(e.message)) break; } finally { clearTimeout(tm); }
+      }
+      if (err) {
+        // alerts: read Updraft's own copy (refreshed every few minutes by the storm watch)
+        if (nws && url.includes('/alerts/active')) { const m = await UD.safe(alertMirror(url)); if (m) return m; }
+        // anything else: the last copy we had, however old, beats an empty page
+        try { const c = JSON.parse(box.getItem(key)) || JSON.parse(localStorage.getItem(key)); if (c && c.v) return c.v; } catch (e) {}
+        throw err;
+      }
       if (ttl) {
         memo[key] = {t: Date.now(), v};
         const txt = JSON.stringify(memo[key]);
         if (!keep || txt.length < 200000) try { box.setItem(key, txt); } catch (e) { if (keep) pruneKept(); }
       }
       return v;
-    } finally { clearTimeout(tm); delete inflight[url]; }
+    } finally { delete inflight[url]; }
   })();
   return (inflight[url] = job);
 };
+/* Backup for active alerts: status/live_alerts.json in the repo holds every active Texas/Louisiana alert.
+   Answers the same questions the alerts API does (area=, event=, point=) for places it covers. */
+async function alertMirror(url) {
+  const q = new URL(url).searchParams, areas = (q.get('area') || '').split(',').filter(Boolean);
+  if (areas.some(a => !['TX', 'LA'].includes(a))) return null;
+  const r = await fetch(UD.RAW + 'status/live_alerts.json?t=' + Math.floor(Date.now() / 6e4));
+  if (!r.ok) return null;
+  const m = await r.json();
+  if (Date.now() - new Date(m.updated) > 6 * 3600e3) return null; // too old to trust
+  let f = m.features;
+  const zid = z => String(z).split('/').pop();
+  if (areas.length) f = f.filter(x => (x.properties.affectedZones || []).some(z => areas.some(a => zid(z).startsWith(a))));
+  if (q.get('event')) { const ev = new Set(q.get('event').split(',')); f = f.filter(x => ev.has(x.properties.event)); }
+  if (q.get('point')) {
+    const [lat, lon] = q.get('point').split(',').map(Number);
+    if (!(lat > 25.5 && lat < 36.8 && lon > -107 && lon < -88.7)) return null; // outside what the copy covers
+    let zones = [];
+    try { const c = JSON.parse(localStorage.getItem('c_https://api.weather.gov/points/' + lat.toFixed(4) + ',' + lon.toFixed(4)));
+      const P = c.v.properties; zones = [P.forecastZone, P.county, P.fireWeatherZone].filter(Boolean).map(zid); } catch (e) {}
+    f = f.filter(x => inside(lat, lon, x.geometry) || (x.properties.affectedZones || []).some(z => zones.includes(zid(z))));
+  }
+  return {type: 'FeatureCollection', features: f, mirror: true, updated: m.updated};
+}
+function inside(lat, lon, g) {
+  if (!g) return false;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return polys.some(p => { let c = false; const r = p[0];
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; }
+    return c; });
+}
 function pruneKept() { try { Object.keys(localStorage).filter(k => k.startsWith('c_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
 UD.safe = async (p, d = null) => { try { return await p; } catch (e) { console.warn(e); return d; } };
 
