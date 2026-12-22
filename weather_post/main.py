@@ -237,7 +237,7 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
     build_web(cfg)
 
 
-WEB_PAGES = ["index.html", "radar.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html",
+WEB_PAGES = ["index.html", "radar.html", "tracker.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html",
              "report.html", "advertise.html"]
 
 

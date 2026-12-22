@@ -309,7 +309,9 @@ def push_alert(v: dict, cfg: dict, p: dict, now: datetime) -> dict:
     until = p.get("ends") or p.get("expires")
     if until:  # no point delivering a warning after it has ended
         ttl = max(15, min(1440, int((datetime.fromisoformat(until) - now).total_seconds() // 60)))
-    return notify.send(cfg, f"{mark} {v['event']}", body, towns=v["towns"], ttl_minutes=ttl)
+    # storm warnings open the live storm tracker (path + arrival times); everything else opens the app
+    url = site_url(cfg).rstrip("/") + "/app/tracker.html" if re.search(r"Tornado|Thunderstorm|Extreme Wind", v["event"]) else None
+    return notify.send(cfg, f"{mark} {v['event']}", body, towns=v["towns"], ttl_minutes=ttl, url=url)
 
 
 # ---------------------------------------------------------------- main

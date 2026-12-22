@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live storm tracker — Updraft</title>
+<meta name="description" content="Every warned storm near Brazoria County, where it's heading, how fast, and when it reaches each town. Live from the National Weather Service.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.tk-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#FF5C7A}
+.live i{width:9px;height:9px;border-radius:50%;background:#FF5C7A;box-shadow:0 0 0 0 rgba(255,92,122,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(255,92,122,0)}100%{box-shadow:0 0 0 0 rgba(255,92,122,0)}}
+.tmap{height:62vh;min-height:380px;border-radius:20px;overflow:hidden;border:1px solid var(--line);margin-top:16px}
+.watch{margin-top:14px;border-radius:16px;padding:14px 18px;border:1px solid;font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px;margin-top:18px}
+.storms{display:flex;flex-direction:column;gap:12px}
+.st{border-radius:18px;padding:16px 18px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-left:6px solid var(--c)}
+.st h3{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.st h3 small{font-weight:600;color:var(--muted,#9aa6c4);font-size:13px}
+.st .mv{margin-top:6px;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08)}
+.tags .hot{background:rgba(255,92,122,.22);color:#FFC2CD}
+.etas{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.eta{background:rgba(7,13,34,.55);border-radius:12px;padding:9px 12px;font-size:14px}
+.eta b{display:block;font-size:16px}
+.eta.soon{background:rgba(255,92,122,.18);outline:1px solid rgba(255,92,122,.5)}
+.eta.in{background:rgba(255,201,77,.15)}
+.calm{border-radius:18px;padding:20px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35)}
+.towns{display:flex;flex-direction:column;gap:8px}
+.town{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.town b{font-size:15px}.town span{font-size:14px;text-align:right}
+.town.soon{border-color:rgba(255,92,122,.7);background:rgba(255,92,122,.12)}
+.legend-k{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted,#9aa6c4)}
+.legend-k i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lbl{background:rgba(7,13,34,.85);color:#fff;border:0;border-radius:8px;font:700 12px Inter,sans-serif;padding:2px 6px;box-shadow:none}
+.lbl:before{display:none}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}.tmap{height:52vh}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h tk-h"><div><span class="live"><i></i>Live storm tracker</span><h1 style="margin-top:4px">Storms near <span id="pl">—</span></h1>
+    <p>Every storm the National Weather Service has warned on, where it's heading and when it reaches each town. Updates itself every minute.</p></div>
+    <a class="btn" href="../app/">🔔 Get storm alerts</a></div>
+
+  <div id="watches"></div>
+  <div class="tmap" id="tmap" role="application" aria-label="Storm tracker map"></div>
+  <div class="legend-k"><span><i style="background:#FF3B5C"></i>Tornado warning</span><span><i style="background:#FF9F1C"></i>Severe thunderstorm warning</span><span><i style="background:#FFD84D"></i>Strong storm (special statement)</span><span>Dots on each path: where the storm will be every 15 minutes</span><span id="upd"></span></div>
+
+  <section class="grid2">
+    <div><div class="card-h"><h2>Storms being tracked</h2></div><div class="storms" id="storms"><p class="muted">Loading…</p></div></div>
+    <div><div class="card-h"><h2>Arrival times</h2></div><div class="towns" id="towns"></div>
+      <p class="muted" style="font-size:13px;margin-top:12px">Times come from the storm's latest position, direction and speed in the Weather Service warning, and assume it keeps going the same way. Storms can turn or speed up, so act on the warning itself, not the exact minute.</p></div>
+  </section>
+</div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/ud.js"></script>
+<script>
+/* Storm motion comes from each warning's "eventMotionDescription":
+   "2026-12-22T20:38:00-00:00...storm...229DEG...44KT...29.42,-95.79 29.30,-95.70"
+   = time of the position, the direction the storm is coming FROM, speed in knots, and the storm's position
+   (one point for a single storm, several for a line). */
+const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+  ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
+const EVENTS = ['Tornado Warning', 'Severe Thunderstorm Warning', 'Special Weather Statement', 'Tornado Watch', 'Severe Thunderstorm Watch'];
+const COLOR = ev => /Tornado W/.test(ev) ? '#FF3B5C' : /Thunderstorm W/.test(ev) ? '#FF9F1C' : /Special/.test(ev) ? '#FFD84D' : /Tornado Watch/.test(ev) ? '#FF6B8A' : '#FFC94D';
+
+function parseMotion(s) {
+  const m = /^(\S+)\.\.\.\w+\.\.\.(\d+)DEG\.\.\.(\d+)KT\.\.\.(.+)$/.exec(String(s || '').trim());
+  if (!m) return null;
+  const pts = m[4].trim().split(/\s+/).map(p => p.split(',').map(Number)).filter(p => p.length === 2 && !p.some(isNaN));
+  return pts.length ? {t: new Date(m[1]), from: +m[2], kt: +m[3], pts} : null;
+}
+// arrival at (lat, lon): minutes after the motion time, or null if the storm won't pass within `width` km
+function arrival(mo, lat, lon, width = 12) {
+  const lat0 = mo.pts[0][0], kx = 111.32 * Math.cos(lat0 * Math.PI / 180), ky = 110.57;
+  const xy = ([a, b]) => [(b - mo.pts[0][1]) * kx, (a - lat0) * ky];
+  const h = (mo.from + 180) % 360 * Math.PI / 180, u = [Math.sin(h), Math.cos(h)], n = [u[1], -u[0]];
+  const kmh = mo.kt * 1.852; if (kmh < 2) return null;
+  const T = xy([lat, lon]), dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  let best = null;
+  const P = mo.pts.map(xy);
+  if (P.length === 1) {
+    const r = [T[0] - P[0][0], T[1] - P[0][1]], along = dot(r, u), cross = Math.abs(dot(r, n));
+    if (cross <= width && along > -width) best = along / kmh * 60;
+  } else {
+    for (let i = 0; i < P.length - 1; i++) {
+      const A = P[i], B = P[i + 1], ca = dot(A, n), cb = dot(B, n), ct = dot(T, n);
+      const lo = Math.min(ca, cb) - width / 2, hi = Math.max(ca, cb) + width / 2;
+      if (ct < lo || ct > hi) continue;
+      const f = cb === ca ? 0 : Math.max(0, Math.min(1, (ct - ca) / (cb - ca)));
+      const S = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+      const along = dot([T[0] - S[0], T[1] - S[1]], u);
+      if (along > -width && (best == null || along / kmh * 60 < best)) best = along / kmh * 60;
+    }
+  }
+  return best;
+}
+const ahead = (mo, mins) => { // the storm's points `mins` minutes after the motion time
+  const h = (mo.from + 180) % 360 * Math.PI / 180, km = mo.kt * 1.852 * mins / 60;
+  return mo.pts.map(([a, b]) => [a + km * Math.cos(h) / 110.57, b + km * Math.sin(h) / (111.32 * Math.cos(a * Math.PI / 180))]); };
+const inPoly = (lat, lon, g) => { if (!g) return false; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return polys.some(p => { let c = false; const r = p[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; }); };
+const mph = kt => Math.round(kt * 1.15078);
+const distKm = (a, b, c, d) => Math.hypot((d - b) * 111.32 * Math.cos(a * Math.PI / 180), (c - a) * 110.57);
+
+UD.boot('tracker.html', async L => {
+  const $ = UD.$, esc = UD.esc, tz = UD.TZ_HOME;
+  $('#pl').textContent = UD.label(L);
+  const map = window.L.map('tmap', {zoomControl: true, scrollWheelZoom: true}).setView([L.lat, L.lon], 8);
+  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 13}).addTo(map);
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
+  window.L.tileLayer(UD.BASE_LABELS, {maxZoom: 13, pane: 'labels'}).addTo(map);
+  // latest radar straight from the NWS server (Houston radar's own high-res scan)
+  const radar = window.L.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/khgx/khgx_sr_bref/ows', {layers: 'khgx_sr_bref', format: 'image/png',
+    transparent: true, version: '1.3.0', opacity: .7, _: Date.now(), maxNativeZoom: 11}).addTo(map);
+  const warnL = window.L.layerGroup().addTo(map), pathL = window.L.layerGroup().addTo(map);
+  const places = [...TOWNS]; if (!TOWNS.some(t => Math.abs(t[1] - L.lat) < .02 && Math.abs(t[2] - L.lon) < .02)) places.unshift([L.name + ' (you)', L.lat, L.lon]);
+  places.forEach(([n, a, b]) => window.L.circleMarker([a, b], {radius: 5, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1, pane: 'labels'})
+    .bindTooltip(n, {permanent: true, direction: 'right', offset: [6, 0], className: 'lbl'}).addTo(map));
+  let fitted = false;
+
+  async function refresh() {
+    radar.setParams({_: Math.floor(Date.now() / 6e4)});
+    let feats;
+    try {
+      const j = await UD.json('https://api.weather.gov/alerts/active?area=TX,LA&event=' + EVENTS.map(encodeURIComponent).join(','), {ttl: 45, headers: UD.UA});
+      feats = j.features || [];
+    } catch (e) { $('#storms').innerHTML = '<p class="err">The Weather Service feed is not answering. Trying again in a minute.</p>'; return; }
+    $('#upd').textContent = 'Updated ' + UD.time(Date.now(), tz);
+    // watches covering this place
+    const pt = await UD.safe(UD.point(L)), zone = pt && pt.forecastZone ? pt.forecastZone.split('/').pop() : '', county = pt && pt.county ? pt.county.split('/').pop() : '';
+    const watches = feats.filter(f => /Watch/.test(f.properties.event) && (f.properties.affectedZones || []).some(z => z.endsWith(zone) || z.endsWith(county)));
+    $('#watches').innerHTML = watches.map(f => `<div class="watch" style="border-color:${COLOR(f.properties.event)};background:${COLOR(f.properties.event)}22">
+      ${/Tornado/.test(f.properties.event) ? '🌪️' : '⛈️'} <b>${esc(f.properties.event)}</b> for ${esc(UD.label(L))} until ${esc(UD.time(f.properties.ends || f.properties.expires, tz))}.
+      <span class="muted">Conditions are right for ${/Tornado/.test(f.properties.event) ? 'tornadoes' : 'severe storms'}. Be ready to act if a warning is issued.</span></div>`).join('');
+    // storms with a motion, near this place
+    const storms = [];
+    for (const f of feats) {
+      const p = f.properties; if (/Watch/.test(p.event)) continue;
+      const mo = parseMotion((p.parameters.eventMotionDescription || [])[0]);
+      if (!mo) continue;
+      const near = Math.min(...mo.pts.map(([a, b]) => distKm(L.lat, L.lon, a, b)));
+      if (near > 220) continue;
+      const etas = places.map(([n, a, b]) => {
+        const m = arrival(mo, a, b), at = m == null ? null : new Date(mo.t.getTime() + m * 6e4), inside = inPoly(a, b, f.geometry);
+        const left = at ? (at - Date.now()) / 6e4 : null;
+        return {n, at, left, inside};
+      }).filter(e => (e.left != null && e.left > -10 && e.left < 120) || e.inside);
+      storms.push({f, p, mo, near, etas});
+    }
+    storms.sort((a, b) => (/Tornado/.test(b.p.event) - /Tornado/.test(a.p.event)) || a.near - b.near);
+    // map
+    warnL.clearLayers(); pathL.clearLayers();
+    for (const s of storms) {
+      const c = COLOR(s.p.event);
+      if (s.f.geometry) window.L.geoJSON(s.f, {style: {color: c, weight: 2.5, fillOpacity: .12}}).bindPopup(`<b>${esc(s.p.event)}</b><br>until ${esc(UD.time(s.p.ends || s.p.expires, tz))}`).addTo(warnL);
+      const now = s.mo.pts, line = now.length > 1;
+      if (line) window.L.polyline(now, {color: c, weight: 5}).addTo(pathL);
+      else window.L.circleMarker(now[0], {radius: 9, color: '#fff', weight: 2.5, fillColor: c, fillOpacity: 1}).bindTooltip(`${s.p.event.replace(' Warning', '')} · ${UD.compass((s.mo.from + 180) % 360)} ${mph(s.mo.kt)} mph`).addTo(pathL);
+      for (const mins of [15, 30, 45, 60]) {
+        const pts = ahead(s.mo, mins + (Date.now() - s.mo.t) / 6e4), when = UD.time(Date.now() + mins * 6e4, tz);
+        if (line) window.L.polyline(pts, {color: c, weight: 2, dashArray: '6 6', opacity: .9 - mins / 120}).bindTooltip(when).addTo(pathL);
+        else window.L.circleMarker(pts[0], {radius: 4, color: c, weight: 2, fillColor: '#070D22', fillOpacity: 1}).bindTooltip(when).addTo(pathL);
+      }
+      if (!line) window.L.polyline([now[0], ahead(s.mo, 60 + (Date.now() - s.mo.t) / 6e4)[0]], {color: c, weight: 2, dashArray: '4 6'}).addTo(pathL);
+    }
+    if (!fitted && storms.length) { fitted = true; const b = window.L.latLngBounds([[L.lat, L.lon]]); storms.forEach(s => s.mo.pts.forEach(p => b.extend(p))); map.fitBounds(b.pad(.25), {maxZoom: 9}); }
+    // list
+    $('#storms').innerHTML = storms.length ? storms.map(s => {
+      const P = s.p.parameters, tor = /Tornado/.test(s.p.event), tags = [];
+      if (P.tornadoDetection) tags.push([`Tornado ${P.tornadoDetection[0].toLowerCase()}`, true]);
+      if (P.tornadoDamageThreat) tags.push([`${P.tornadoDamageThreat[0].toLowerCase()} tornado`, true]);
+      if (P.maxWindGust && P.maxWindGust[0] !== '0 MPH') tags.push([`Gusts ${P.maxWindGust[0].toLowerCase()}`, /[89]\d|1\d\d/.test(P.maxWindGust[0])]);
+      if (P.maxHailSize && +P.maxHailSize[0] > 0) tags.push([`${P.maxHailSize[0]}" hail`, +P.maxHailSize[0] >= 1.75]);
+      if (P.thunderstormDamageThreat) tags.push([`${P.thunderstormDamageThreat[0].toLowerCase()} damage`, P.thunderstormDamageThreat[0] === 'DESTRUCTIVE']);
+      const where = s.p.areaDesc.split(';').slice(0, 4).join(',');
+      return `<div class="st" style="--c:${COLOR(s.p.event)}"><h3>${tor ? '🌪️' : /Special/.test(s.p.event) ? '🌦️' : '⛈️'} ${esc(s.p.event)} <small>until ${esc(UD.time(s.p.ends || s.p.expires, tz))}</small></h3>
+        <div class="mv">${s.mo.pts.length > 1 ? 'Line of storms' : 'Storm'} moving <b>${UD.compass((s.mo.from + 180) % 360)} at ${mph(s.mo.kt)} mph</b> · ${esc(where)} · ${Math.round(s.near / 1.609)} mi away</div>
+        ${tags.length ? `<div class="tags">${tags.map(([t, h]) => `<span class="${h ? 'hot' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${s.etas.length ? `<div class="etas">${s.etas.map(e => `<div class="eta ${e.left != null && e.left < 30 ? 'soon' : e.inside ? 'in' : ''}"><b>${esc(e.n)}</b>${e.at ? (e.left <= 0 ? 'Arriving now' : `${esc(UD.time(e.at, tz))} · in ${Math.round(e.left)} min`) : 'In the warning area'}</div>`).join('')}</div>`
+          : '<div class="muted" style="margin-top:8px;font-size:14px">Not heading for our towns on its current track.</div>'}
+        <details><summary>Weather Service text</summary><pre>${esc(s.p.description)}${s.p.instruction ? '\n\nWHAT TO DO\n' + esc(s.p.instruction) : ''}</pre></details></div>`;
+    }).join('') : `<div class="calm"><b>No warned storms within about 140 miles right now.</b><br><span class="muted">This page updates every minute. When the Weather Service warns on a storm, it appears here with its path and arrival times.</span></div>`;
+    // arrival board
+    $('#towns').innerHTML = places.map(([n]) => {
+      const hits = storms.flatMap(s => s.etas.filter(e => e.n === n).map(e => ({...e, ev: s.p.event}))).sort((a, b) => (a.left ?? 0) - (b.left ?? 0));
+      const h = hits[0];
+      return `<div class="town ${h && (h.left == null || h.left < 30) ? 'soon' : ''}"><b>${esc(n)}</b><span>${h ? `${esc(h.ev.replace(' Warning', ''))}<br>${h.at ? (h.left <= 0 ? '<b>Arriving now</b>' : `<b>${esc(UD.time(h.at, tz))}</b> · in ${Math.round(h.left)} min`) : '<b>In the warning area</b>'}` : '<span class="muted">Nothing headed this way</span>'}</span></div>`;
+    }).join('');
+  }
+  await refresh();
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+});
+</script>
+</body>
+</html>

@@ -75,6 +75,9 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           git config user.name "weather-bot"
@@ -92,6 +95,15 @@ jobs:
               python -m weather_post.alerts $ARGS || echo "Alert post failed; will retry next check"
               git add status
               if git commit -q -m "Alerts posted $(TZ=America/Chicago date '+%F %H:%M')"; then
+                for i in 1 2 3; do git pull --rebase --autostash --quiet && git push --quiet && break; sleep 5; done
+              fi
+            fi
+            # live storm tracking: warned storms headed for our towns -> phones in the path, Facebook comment, Discord/Telegram
+            rm -f /tmp/track.txt
+            GITHUB_OUTPUT=/tmp/track.txt python -m weather_post.stormtrack $ARGS || echo "Storm tracker failed; will retry next check"
+            if grep -q "sent=true" /tmp/track.txt 2>/dev/null; then
+              git add status/stormtrack.json
+              if git commit -q -m "Storm tracker $(TZ=America/Chicago date '+%F %H:%M')"; then
                 for i in 1 2 3; do git pull --rebase --autostash --quiet && git push --quiet && break; sleep 5; done
               fi
             fi

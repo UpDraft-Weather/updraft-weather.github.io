@@ -11,7 +11,7 @@ UD.RAW = 'https://raw.githubusercontent.com/' + UD.REPO + '/main/';
 UD.UA = {Accept: 'application/geo+json'};
 
 const PAGES = [
-  ['index.html', 'Forecast'], ['radar.html', 'Radar & maps'], ['severe.html', 'Severe'], ['hurricane.html', 'Hurricanes'],
+  ['index.html', 'Forecast'], ['radar.html', 'Radar & maps'], ['tracker.html', 'Storm tracker'], ['severe.html', 'Severe'], ['hurricane.html', 'Hurricanes'],
   ['fishing.html', 'Fishing & marine'], ['discussion.html', 'Discussion'], ['climate.html', 'Climate'], ['report.html', 'Report card'],
 ];
 
@@ -117,11 +117,11 @@ UD.TABS = [
 ];
 UD.APP = /\/app\//.test(location.pathname);
 UD.tabbar = active => `<nav class="tabbar" aria-label="App sections">${UD.TABS.map(([h, t, ic]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><span>${t}</span></a>`).join('')}</nav>`;
-const TAB_OF = {'radar.html': 'radar.html', 'severe.html': 'severe.html', 'forecast.html': 'index.html', 'fishing.html': 'index.html#fishing'};
+const TAB_OF = {'radar.html': 'radar.html', 'severe.html': 'severe.html', 'tracker.html': 'severe.html', 'forecast.html': 'index.html', 'fishing.html': 'index.html#fishing'};
 function appChrome(active) {
   document.body.classList.add('app');
   const page = location.pathname.split('/').pop() || 'index.html';
-  const TITLES = {'radar.html': 'Radar', 'severe.html': 'Alerts', 'hurricane.html': 'Hurricanes', 'fishing.html': 'Fishing & marine', 'discussion.html': 'Forecast discussion',
+  const TITLES = {'radar.html': 'Radar', 'severe.html': 'Alerts', 'tracker.html': 'Storm tracker', 'hurricane.html': 'Hurricanes', 'fishing.html': 'Fishing & marine', 'discussion.html': 'Forecast discussion',
     'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'advertise.html': 'Advertise', 'forecast.html': 'Forecast'};
   const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html', 'advertise.html'].includes(page);
   const top = document.createElement('header'); top.className = 'top apptop';
