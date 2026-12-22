@@ -1,6 +1,6 @@
 {
   "date": "2026-12-21",
-  "made": "2026-12-21T21:02-06:00",
+  "made": "2026-12-21T22:00-06:00",
   "weather": {
     "morning_rain_chance": 1,
     "rain_today_in": 0.04,
@@ -9,7 +9,7 @@
     "tomorrow_rain_chance": 66,
     "tomorrow_high": 73,
     "today_high": 69,
-    "tomorrow_low": 64,
+    "tomorrow_low": 62,
     "tomorrow_gust": 28,
     "tomorrow_notable": "66% rain chance"
   },
