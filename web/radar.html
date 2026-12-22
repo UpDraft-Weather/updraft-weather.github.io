@@ -531,7 +531,7 @@ UD.boot('radar.html', async LOC => {
   map.on('moveend', () => { clearTimeout(map._t); map._t = setTimeout(loadTemps, 400); });
 
   const LAYERS = [
-    ['radar', '📡', 'Radar', () => srcNote || 'Loading…'], ['storms', '🌪️', 'Storm tracks', 'Warned storms: path, speed, arrival times'], ['warn', '⚠️', 'Watches & warnings', 'From the National Weather Service'],
+    ['radar', '📡', 'Radar', () => srcNote || 'Loading…'], ['storms', '🌪️', 'Storm tracks', 'Every storm on radar: path, speed, arrival times'], ['warn', '⚠️', 'Watches & warnings', 'From the National Weather Service'],
     ['rain', '💧', 'Rain totals', 'Radar + gauge estimate (MRMS)'], ['sat', '🛰️', 'Satellite', 'GOES-East infrared cloud tops'], ['temp', '🌡️', 'Temperatures', 'Right now, across the map']];
   const RAIN = [['1 hr', 'q2-n1p-900913'], ['24 hr', 'q2-p24h-900913'], ['48 hr', 'q2-p48h-900913'], ['72 hr', 'q2-p72h-900913']];
   function apply() {
@@ -567,13 +567,19 @@ UD.boot('radar.html', async LOC => {
     if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
   }
-  /* ---------------- storm tracker
-     Every NWS storm warning carries the storm's latest position, heading and speed ("eventMotionDescription").
-     From that: where it will be every 15 minutes, a cone of where it could go, and when it reaches each town. */
+  /* ---------------- storm tracker: every storm on radar
+     Each NWS radar tracks the storm cells it sees (position, heading, speed, hail, rotation, tornado signatures, tops);
+     Iowa State's mesonet publishes them for the whole country every few minutes. Each cell is projected forward
+     15–60 minutes, drawn with its path, and checked against our towns for arrival times. Warnings are layered on
+     top (a cell inside a warning is marked warned). If the cell feed is down, warned storms' own motion is used. */
   const SEV = ['Tornado Warning', 'Severe Thunderstorm Warning', 'Special Weather Statement'];
   const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
     ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
   const SCOL = ev => /Tornado/.test(ev) ? '#FF3B5C' : /Thunderstorm/.test(ev) ? '#FF9F1C' : '#FFD84D';
+  const TDWR = new Set('ADW ATL BNA BOS BWI CLE CLT CMH CVG DAL DCA DEN DFW DTW EWR FLL HOU IAD IAH ICT IDS JFK LAS LGA LVE MCI MCO MDW MEM MIA MKE MSP MSY OKC ORD PBI PHL PHX PIT RDU SDF SJU SLC STL TPA TUL'.split(' '));
+  const TCOL = ['#3DDCFF', '#FFD84D', '#FF9F1C', '#D946EF', '#FF3B5C'];
+  const TNAME = ['Storm', 'Strong storm', 'Severe hail storm', 'Rotating storm', 'Tornado signature'];
+  const TICON = ['🌧️', '⛈️', '🧊', '🌀', '🌪️'];
   const mph = kt => Math.round(kt * 1.15078);
   function parseMotion(x) {
     const m = /^(\S+)\.\.\.\w+\.\.\.(\d+)DEG\.\.\.(\d+)KT\.\.\.(.+)$/.exec(String(x || '').trim()); if (!m) return null;
@@ -582,7 +588,7 @@ UD.boot('radar.html', async LOC => {
   }
   const ahead = (mo, mins) => { const h = (mo.from + 180) % 360 * Math.PI / 180, d = mo.kt * 1.852 * mins / 60;
     return mo.pts.map(([a, b]) => [a + d * Math.cos(h) / 110.57, b + d * Math.sin(h) / (111.32 * Math.cos(a * Math.PI / 180))]); };
-  function arrival(mo, lat, lon, width = 12) {  // minutes after the motion time, or null if the track misses by more than `width` km
+  function arrival(mo, lat, lon, width = 10) {  // minutes after the motion time, or null if the track misses by more than `width` km
     const lat0 = mo.pts[0][0], kx = 111.32 * Math.cos(lat0 * Math.PI / 180), ky = 110.57, xy = ([a, b]) => [(b - mo.pts[0][1]) * kx, (a - lat0) * ky];
     const h = (mo.from + 180) % 360 * Math.PI / 180, u = [Math.sin(h), Math.cos(h)], nn = [u[1], -u[0]], kmh = mo.kt * 1.852; if (kmh < 2) return null;
     const T = xy([lat, lon]), dot = (a, b) => a[0] * b[0] + a[1] * b[1], P = mo.pts.map(xy); let best = null;
@@ -595,38 +601,79 @@ UD.boot('radar.html', async LOC => {
     }
     return best;
   }
+  const pip = (lat, lon, g) => { if (!g) return false; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    return polys.some(p => { let c = false; const r = p[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; }); };
   const places = [...(TOWNS.some(t => km(t[1], t[2], LOC.lat, LOC.lon) < 3) ? [] : [[LOC.name, LOC.lat, LOC.lon]]), ...TOWNS.filter(t => km(t[1], t[2], LOC.lat, LOC.lon) < 150)];
   const stormG = Lf.layerGroup(), coneG = Lf.layerGroup();
-  let storms = [], locAlerts = [], viaMirror = false, fitted = false;
+  let storms = [], locAlerts = [], viaMirror = false, fitted = false, source = '', cellTime = 0;
   const sheet = $('#sheet');
   const sheetSize = () => document.documentElement.style.setProperty('--sh', sheet.offsetHeight + 'px');
   new ResizeObserver(sheetSize).observe(sheet);
   const setOpen = o => { sheet.classList.toggle('open', o); document.body.classList.toggle('sheet-open', o); $('#sum').setAttribute('aria-expanded', o); };
   $('#sum').onclick = () => setOpen(!sheet.classList.contains('open'));
+  const etasFor = mo => places.map(([n, la, lo]) => { const m = arrival(mo, la, lo), at = m == null ? null : mo.t + m * 6e4;
+    return {n, at, left: at == null ? null : (at - Date.now()) / 6e4}; }).filter(e => e.left != null && e.left > -10 && e.left < 120);
+  function threat(p) {
+    if (p.tvs && p.tvs !== 'NONE') return 4;
+    if (p.meso && p.meso !== 'NONE') return 3;
+    if (p.posh >= 50 || p.max_size >= 1) return 2;
+    if (p.max_dbz >= 55 || p.vil >= 40 || p.poh >= 70) return 1;
+    return 0;
+  }
   async function loadStorms() {
-    const [j, a] = await Promise.all([
+    const [cj, j, a] = await Promise.all([
+      UD.safe(UD.json('https://mesonet.agron.iastate.edu/geojson/nexrad_attr.geojson', {ttl: 50, timeout: 20000})),
       UD.safe(UD.json('https://api.weather.gov/alerts/active?event=' + SEV.map(encodeURIComponent).join(','), {headers: UD.UA, ttl: 50, timeout: 20000})),
       UD.safe(UD.alerts(LOC))]);
     if (a) locAlerts = a;
-    if (j) {
-      viaMirror = !!j.mirror;
-      storms = (j.features || []).map(f => { const p = f.properties; if (p.status !== 'Actual' || p.messageType === 'Cancel') return null;
-        const mo = parseMotion(((p.parameters || {}).eventMotionDescription || [])[0]); if (!mo) return null;
-        const etas = places.map(([n, la, lo]) => { const m = arrival(mo, la, lo), at = m == null ? null : mo.t + m * 6e4;
-          return {n, at, left: at == null ? null : (at - Date.now()) / 6e4}; }).filter(e => e.left != null && e.left > -10 && e.left < 120);
-        const near = Math.min(...mo.pts.map(([la, lo]) => km(la, lo, LOC.lat, LOC.lon)));
-        return {f, p, mo, etas, near, tor: /Tornado/.test(p.event)}; }).filter(Boolean)
-        .sort((x, y) => (y.tor - x.tor) || (y.etas.length - x.etas.length) || x.near - y.near);
-    }
+    const warns = j ? (j.features || []).filter(f => f.properties.status === 'Actual' && f.properties.messageType !== 'Cancel') : [];
+    if (j) viaMirror = !!j.mirror;
+    const next = [];
+    if (cj && cj.features && cj.features.length) {
+      source = 'cells'; cellTime = Math.max(...cj.features.map(f => Date.parse(f.properties.valid) || 0));
+      // the same storm is often seen by several radars: keep the main NWS radars' view (closest first);
+      // airport radars (TDWR) only fill in storms no main radar is tracking
+      const raw = cj.features.filter(f => f.properties.max_dbz >= 40 && f.properties.sknt != null && f.properties.drct != null && Date.now() - Date.parse(f.properties.valid) < 30 * 6e4)
+        .map(f => ({ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]], p: f.properties})).sort((x, y) => (TDWR.has(x.p.nexrad) - TDWR.has(y.p.nexrad)) || x.p.range - y.p.range);
+      const kept = [];
+      for (const c of raw) if (!kept.some(k => Math.abs(k.ll[0] - c.ll[0]) < .1 && km(k.ll[0], k.ll[1], c.ll[0], c.ll[1]) < 8)) kept.push(c);
+      for (const c of kept) {
+        const P = c.p, t = threat(P), mo = {t: Date.parse(P.valid), from: P.drct, kt: P.sknt, pts: [c.ll]};
+        const w = warns.filter(f => pip(c.ll[0], c.ll[1], f.geometry)).sort((x, y) => /Tornado/.test(y.properties.event) - /Tornado/.test(x.properties.event))[0];
+        const tags = [];
+        if (t === 4) tags.push(['Tornado signature (TVS)', 1]);
+        if (P.meso && P.meso !== 'NONE') tags.push([`Rotation (strength ${P.meso})`, 1]);
+        if (P.poh > 0) tags.push([`Hail ${P.poh}%${P.max_size > 0 ? ` · up to ${P.max_size >= 1 ? P.max_size : P.max_size.toFixed(2).replace(/^0/, '')}"` : ''}`, P.posh >= 50 || P.max_size >= 1]);
+        tags.push([`${P.max_dbz} dBZ`, P.max_dbz >= 60]);
+        if (P.top) tags.push([`Tops ${Math.round(P.top)}k ft`, P.top >= 45]);
+        const tor = t === 4 || (w && /Tornado/.test(w.properties.event));
+        next.push({id: P.nexrad + P.storm_id, mo, near: km(c.ll[0], c.ll[1], LOC.lat, LOC.lon), etas: P.max_dbz >= 45 || t || w ? etasFor(mo) : [],
+          tor, rank: (w ? 10 : 0) + (tor ? 20 : 0) + t * 2 + P.max_dbz / 30, color: w ? SCOL(w.properties.event) : TCOL[t],
+          title: w ? w.properties.event : TNAME[t], icon: tor ? '🌪️' : w ? '⛈️' : TICON[t], size: w || t >= 2 ? 24 : t ? 18 : 13,
+          until: w ? w.properties.ends || w.properties.expires : null, tags, warned: !!w, radar: (TDWR.has(P.nexrad) ? P.nexrad + ' airport radar' : 'K' + P.nexrad + ' radar') + ' · cell ' + P.storm_id});
+      }
+    } else if (warns.length) {
+      source = 'warnings';
+      for (const f of warns) { const p = f.properties, mo = parseMotion(((p.parameters || {}).eventMotionDescription || [])[0]); if (!mo) continue;
+        const P = p.parameters || {}, tags = [];
+        if (P.tornadoDetection) tags.push([`Tornado ${P.tornadoDetection[0].toLowerCase()}`, 1]);
+        if (P.maxWindGust && P.maxWindGust[0] !== '0 MPH') tags.push([`Gusts ${P.maxWindGust[0].toLowerCase()}`, /[89]\d|1\d\d/.test(P.maxWindGust[0])]);
+        if (P.maxHailSize && +P.maxHailSize[0] > 0) tags.push([`${P.maxHailSize[0]}" hail`, +P.maxHailSize[0] >= 1.75]);
+        const tor = /Tornado/.test(p.event);
+        next.push({id: p.id, mo, near: Math.min(...mo.pts.map(([la, lo]) => km(la, lo, LOC.lat, LOC.lon))), etas: etasFor(mo), tor, rank: 10 + (tor ? 20 : 0),
+          color: SCOL(p.event), title: p.event, icon: tor ? '🌪️' : '⛈️', size: 24, until: p.ends || p.expires, tags, warned: true, radar: p.areaDesc.split(';').slice(0, 3).join(',')}); }
+    } else if (!cj && !j) return;   // both feeds down: keep what we have
+    storms = next.sort((x, y) => y.rank - x.rank);
     const close = storms.filter(x => x.near < 400);
     const had = FUT.length;
     FUT = on.has('storms') && close.length ? [15, 30, 45, 60].map(m => liveT() + m * 6e4) : [];
-    if (had !== FUT.length && frames.length) { const wasLive = idx >= frames.length - 1 && idx <= frames.length - 1 + had && !had; drawTicks(); show(wasLive ? frames.length - 1 : Math.min(idx, total() - 1)); }
+    if (had !== FUT.length && frames.length) { const wasLive = !had && idx === frames.length - 1; drawTicks(); show(wasLive ? frames.length - 1 : Math.min(idx, total() - 1)); }
     stormDraw(); renderSheet();
     if (!fitted && (q.get('storms') === '1' || q.has('storm'))) {
-      fitted = true; const b = Lf.latLngBounds([[LOC.lat, LOC.lon]]); close.slice(0, 4).forEach(x => x.mo.pts.forEach(p => b.extend(p)));
-      if (close.length) map.fitBounds(b.pad(.3), {maxZoom: 9, paddingBottomRight: [0, sheet.offsetHeight]});
-      if (close.some(x => x.etas.length) || q.get('storms') === '1') setOpen(true);
+      fitted = true; setOpen(true);
+      const hot = close.filter(x => x.etas.length || x.warned).slice(0, 4);
+      if (hot.length) { const b = Lf.latLngBounds([[LOC.lat, LOC.lon]]); hot.forEach(x => x.mo.pts.forEach(p => b.extend(p))); map.fitBounds(b.pad(.3), {maxZoom: 9, paddingBottomRight: [0, sheet.offsetHeight]}); }
     }
   }
   function stormDraw() {
@@ -634,28 +681,29 @@ UD.boot('radar.html', async LOC => {
     const want = on.has('storms');
     [stormG, coneG].forEach(g => want ? g.addTo(map) : map.removeLayer(g));
     if (!want) return;
+    const view = map.getBounds().pad(.35), z = map.getZoom();
     for (const x of storms) {
-      const c = SCOL(x.p.event), mo = x.mo, line = mo.pts.length > 1, base = (Date.now() - mo.t) / 6e4;
-      // cone: where the storm can be over the next hour (widens with time)
+      x.mk = null;
+      const mo = x.mo, line = mo.pts.length > 1, base = (Date.now() - mo.t) / 6e4, c = x.color;
+      if (!mo.pts.some(p => view.contains(p))) continue;
+      const big = x.warned || x.size >= 18 || x.etas.length;
+      if (!big && z < 7) continue;   // zoomed far out: only the stronger storms
+      // path: a cone for strong/warned storms, a dashed track for the rest
       if (!line) {
-        const h = (mo.from + 180) % 360 * Math.PI / 180, side = (p, km_) => [p[0] + km_ * Math.cos(h + Math.PI / 2) / 110.57, p[1] + km_ * Math.sin(h + Math.PI / 2) / (111.32 * Math.cos(p[0] * Math.PI / 180))];
         const st = ahead(mo, base)[0], steps = [0, 15, 30, 45, 60].map(m => ahead(mo, base + m)[0]);
-        const L = steps.map((p, k) => side(p, 2 + k * 3)), R = steps.map((p, k) => side(p, -(2 + k * 3))).reverse();
-        Lf.polygon([...L, ...R], {pane: 'alerts', color: c, weight: 1, opacity: .7, fillColor: c, fillOpacity: .13, interactive: false}).addTo(coneG);
-        Lf.polyline([st, steps[4]], {pane: 'alerts', color: c, weight: 2, dashArray: '5 6', interactive: false}).addTo(coneG);
-      } else {
-        [30, 60].forEach(m => Lf.polyline(ahead(mo, base + m), {pane: 'alerts', color: c, weight: 2, dashArray: '6 6', opacity: m === 30 ? .8 : .5, interactive: false}).addTo(coneG));
-      }
-      [15, 30, 45, 60].forEach(m => { const pt = ahead(mo, base + m), mid = pt[Math.floor(pt.length / 2)];
-        Lf.circleMarker(mid, {pane: 'labels', radius: 4, color: c, weight: 2, fillColor: '#070D22', fillOpacity: 1, interactive: false}).addTo(coneG)
-          .bindTooltip(shortT(Date.now() + m * 6e4), {permanent: m === 30 || m === 60, direction: 'right', offset: [6, 0], className: 'tdot'}); });
-      // the storm itself (moved by the timeline)
-      const head = (mo.from + 180) % 360;
-      const icon = Lf.divIcon({className: '', iconSize: [26, 26], iconAnchor: [13, 13],
-        html: `<div class="stm${x.tor ? ' t' : ''}" style="--c:${c}"><svg viewBox="0 0 24 24" style="transform:rotate(${head}deg)"><path d="M12 3l6 14-6-3-6 3z" fill="#fff"/></svg></div>`});
-      x.mk = line ? Lf.polyline(mo.pts, {pane: 'labels', color: c, weight: 6, opacity: .95}) : Lf.marker(mo.pts[0], {icon, pane: 'labels'});
-      x.mk.bindTooltip(`${esc(x.p.event.replace(' Warning', ''))} · ${UD.compass(head)} ${mph(mo.kt)} mph`, {direction: 'top', offset: [0, -12]})
-        .on('click', () => openStorm(x)).addTo(stormG);
+        if (big) {
+          const h = (mo.from + 180) % 360 * Math.PI / 180, side = (p, k_) => [p[0] + k_ * Math.cos(h + Math.PI / 2) / 110.57, p[1] + k_ * Math.sin(h + Math.PI / 2) / (111.32 * Math.cos(p[0] * Math.PI / 180))];
+          Lf.polygon([...steps.map((p, k) => side(p, 2 + k * 2.5)), ...steps.map((p, k) => side(p, -(2 + k * 2.5))).reverse()], {pane: 'alerts', color: c, weight: 1, opacity: .6, fillColor: c, fillOpacity: .12, interactive: false}).addTo(coneG);
+        }
+        Lf.polyline([st, steps[4]], {pane: 'alerts', color: c, weight: big ? 2 : 1.5, opacity: big ? .9 : .6, dashArray: '4 6', interactive: false}).addTo(coneG);
+        if (big || z >= 9) [15, 30, 45, 60].forEach(m => { const dot = Lf.circleMarker(steps[m / 15], {pane: 'labels', radius: big ? 3.5 : 2.5, color: c, weight: 2, fillColor: '#070D22', fillOpacity: 1, interactive: false}).addTo(coneG);
+          if (big && (m === 30 || m === 60) && (x.warned || x.etas.length || x.size >= 24)) dot.bindTooltip(shortT(Date.now() + m * 6e4), {permanent: true, direction: 'right', offset: [5, 0], className: 'tdot'}); });
+      } else [30, 60].forEach(m => Lf.polyline(ahead(mo, base + m), {pane: 'alerts', color: c, weight: 2, dashArray: '6 6', opacity: m === 30 ? .8 : .5, interactive: false}).addTo(coneG));
+      const head = (mo.from + 180) % 360, s = x.size;
+      const icon = Lf.divIcon({className: '', iconSize: [s, s], iconAnchor: [s / 2, s / 2],
+        html: `<div class="stm${x.tor ? ' t' : ''}" style="--c:${c};width:${s}px;height:${s}px;border-width:${s > 16 ? 3 : 2}px"><svg viewBox="0 0 24 24" style="transform:rotate(${head}deg);width:${s * .55}px;height:${s * .55}px"><path d="M12 3l6 14-6-3-6 3z" fill="${x.size > 13 ? '#fff' : '#0A1430'}"/></svg></div>`});
+      x.mk = line ? Lf.polyline(mo.pts, {pane: 'labels', color: c, weight: 6, opacity: .95}) : Lf.marker(mo.pts[0], {icon, pane: 'labels', zIndexOffset: Math.round(x.rank * 10)});
+      x.mk.bindTooltip(`${esc(x.title)} · ${UD.compass(head)} ${mph(mo.kt)} mph`, {direction: 'top', offset: [0, -s / 2]}).on('click', () => openStorm(x)).addTo(stormG);
     }
     stormsAt(idx > frames.length - 1 ? FUT[idx - frames.length] : frames.length ? frames[idx].t : Date.now());
   }
@@ -665,54 +713,52 @@ UD.boot('radar.html', async LOC => {
       x.mk.setLatLngs ? x.mk.setLatLngs(pts) : x.mk.setLatLng(pts[0]); }
   }
   function openStorm(x) {
-    setOpen(true);
+    setOpen(true); lastFocus = x; if (!cardList.includes(x)) renderSheet(x);
     const b = Lf.latLngBounds(x.mo.pts); ahead(x.mo, (Date.now() - x.mo.t) / 6e4 + 60).forEach(p => b.extend(p));
-    map.fitBounds(b.pad(.4), {maxZoom: 10, paddingBottomRight: [0, sheet.offsetHeight]});
-    const el = document.getElementById('st-' + storms.indexOf(x)); if (el) el.scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'});
+    map.fitBounds(b.pad(.5), {maxZoom: 10, paddingBottomRight: [0, sheet.offsetHeight]});
+    setTimeout(() => { const el = document.getElementById('st-' + storms.indexOf(x)); if (el) el.scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'}); }, 350);
   }
   const when = e => e.left <= 1 ? '<b>Arriving now</b>' : `<b>${shortT(e.at)}</b>in ${Math.round(e.left)} min`;
-  function renderSheet() {
-    const sum = $('#sum'), view = map.getBounds().pad(.2);
-    const shown = storms.filter(x => x.near < 300 || x.mo.pts.some(p => view.contains(p)));
-    const hits = shown.flatMap(x => x.etas.map(e => ({...e, x}))).sort((a, b) => (b.x.tor - a.x.tor) || a.left - b.left);
+  let cardList = [], lastFocus = null;
+  function renderSheet(focus) {
+    focus = focus || (storms.includes(lastFocus) ? lastFocus : null);
+    const sum = $('#sum'), view = map.getBounds();
+    const hits = storms.flatMap(x => x.etas.map(e => ({...e, x}))).sort((a, b) => (b.x.tor - a.x.tor) || (b.x.warned - a.x.warned) || a.left - b.left);
+    const nearby = storms.filter(x => x.near < 80 && (x.size > 13 || x.warned));
+    cardList = [...new Set([...(focus ? [focus] : []), ...storms.filter(x => x.etas.length), ...storms.filter(x => (x.warned || x.size >= 18) && (x.near < 150 || x.mo.pts.some(p => view.contains(p))))])].slice(0, 14);
     const watch = locAlerts.find(a => /Watch|Warning/.test(a.event)), inWarn = locAlerts.find(a => SEV.slice(0, 2).includes(a.event) || /Extreme Wind|Flash Flood Warning/.test(a.event));
     let c, txt, sub = '';
-    if (inWarn && !hits.some(h => h.n === LOC.name && h.left > 1)) { c = SCOL(inWarn.event);
+    if (inWarn && !hits.some(h => h.n === LOC.name && h.left > 1 && h.x.warned)) { c = SCOL(inWarn.event);
       txt = `<b>${/Tornado/.test(inWarn.event) ? '🌪️' : '⛈️'} ${esc(inWarn.event)} for ${esc(LOC.name)}</b>`;
       sub = `Until ${shortT(inWarn.ends || inWarn.expires)} · ${/Tornado/.test(inWarn.event) ? 'take shelter now' : 'get inside, away from windows'} · tap for details`; }
-    else if (hits.length) { const h = hits[0]; c = SCOL(h.x.p.event);
-      txt = `<b>${h.x.tor ? '🌪️ Tornado-warned storm' : '⛈️ Severe storm'} reaching ${esc(h.n)} ${h.left <= 1 ? 'now' : '~' + shortT(h.at)}</b>`;
+    else if (hits.length) { const h = hits[0]; c = h.x.color;
+      txt = `<b>${h.x.icon} ${esc(h.x.title)} reaching ${esc(h.n)} ${h.left <= 1 ? 'now' : '~' + shortT(h.at)}</b>`;
       sub = `${h.left > 1 ? 'In about ' + Math.round(h.left) + ' min · ' : ''}${hits.length > 1 ? hits.length - 1 + ' more arrival' + (hits.length > 2 ? 's' : '') + ' · ' : ''}tap for details`; }
-    else if (shown.length) { c = '#FFD84D'; txt = `<b>${shown.length} warned storm${shown.length > 1 ? 's' : ''} nearby</b>`; sub = 'None headed for your towns on the current track · tap for details'; }
-    else if (watch) { c = UD.alertColor(watch.event); txt = `<b>${esc(watch.event)} until ${shortT(watch.ends || watch.expires)}</b>`; sub = 'No warned storms nearby right now'; }
-    else { c = '#34D399'; txt = '<b>No warned storms nearby</b>'; sub = 'Storms the Weather Service warns on show up here with their path and arrival times'; }
-    sum.style.setProperty('--c', c); sum.classList.toggle('alarm', !!inWarn || (!!hits.length && hits[0].left < 45));
+    else if (nearby.length) { c = '#FFD84D'; txt = `<b>${nearby.length} storm${nearby.length > 1 ? 's' : ''} within 50 mi</b>`; sub = 'None headed for your towns on their current tracks · tap for details'; }
+    else if (watch) { c = UD.alertColor(watch.event); txt = `<b>${esc(watch.event)} until ${shortT(watch.ends || watch.expires)}</b>`; sub = 'No storms headed your way right now'; }
+    else { c = '#34D399'; txt = '<b>No storms headed your way</b>'; sub = storms.length ? `Tracking ${storms.length} storms on radar nationwide · tap for details` : 'Every storm on radar shows up here with its path and arrival times'; }
+    sum.style.setProperty('--c', c); sum.classList.toggle('alarm', !!inWarn || (!!hits.length && hits[0].left < 45 && (hits[0].x.warned || hits[0].x.size >= 18)));
     $('#sumt').innerHTML = txt + `<small>${sub}</small>`;
     let h = '';
     if (watch) h += `<div class="calm" style="background:${UD.alertColor(watch.event)}18;border-color:${UD.alertColor(watch.event)}66">${/Tornado/.test(watch.event) ? '🌪️' : '⚠️'} <b>${esc(watch.event)}</b> for ${esc(LOC.name)} until ${esc(shortT(watch.ends || watch.expires))}. ${/Watch/.test(watch.event) ? 'Conditions are right for it. Be ready to act if a warning is issued.' : ''} <a href="severe.html">Details →</a></div>`;
-    if (shown.length) {
-      h += `<div class="shd">Storms being tracked</div><div class="cards">` + shown.map(x => {
-        const P = x.p.parameters || {}, tags = [], head = (x.mo.from + 180) % 360;
-        if (P.tornadoDetection) tags.push([`Tornado ${P.tornadoDetection[0].toLowerCase()}`, 1]);
-        if (P.tornadoDamageThreat) tags.push([`${P.tornadoDamageThreat[0].toLowerCase()} tornado`, 1]);
-        if (P.maxWindGust && P.maxWindGust[0] !== '0 MPH') tags.push([`Gusts ${P.maxWindGust[0].toLowerCase()}`, /[89]\d|1\d\d/.test(P.maxWindGust[0])]);
-        if (P.maxHailSize && +P.maxHailSize[0] > 0) tags.push([`${P.maxHailSize[0]}" hail`, +P.maxHailSize[0] >= 1.75]);
-        if (P.thunderstormDamageThreat) tags.push([`${P.thunderstormDamageThreat[0].toLowerCase()} damage`, P.thunderstormDamageThreat[0] === 'DESTRUCTIVE']);
-        return `<div class="scard" id="st-${storms.indexOf(x)}" style="--c:${SCOL(x.p.event)}"><h3>${x.tor ? '🌪️' : /Special/.test(x.p.event) ? '🌦️' : '⛈️'} ${esc(x.p.event)}<small>until ${esc(shortT(x.p.ends || x.p.expires))}</small></h3>
-          <div class="mv">${x.mo.pts.length > 1 ? 'Line of storms' : 'Storm'} moving <b>${UD.compass(head)} at ${mph(x.mo.kt)} mph</b> · ${Math.round(x.near / 1.609)} mi from ${esc(LOC.name)}<br>${esc(x.p.areaDesc.split(';').slice(0, 3).join(','))}</div>
-          ${tags.length ? `<div class="tg">${tags.map(([t, hot]) => `<span class="${hot ? 'hot' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
+    if (cardList.length) {
+      h += `<div class="shd">Storms ${source === 'cells' ? 'on radar' : 'being tracked'}</div><div class="cards">` + cardList.map(x => {
+        const head = (x.mo.from + 180) % 360;
+        return `<div class="scard" id="st-${storms.indexOf(x)}" style="--c:${x.color}"><h3>${x.icon} ${esc(x.title)}${x.until ? `<small>until ${esc(shortT(x.until))}</small>` : x.warned ? '' : '<small>not warned</small>'}</h3>
+          <div class="mv">${x.mo.pts.length > 1 ? 'Line of storms' : 'Moving'} <b>${UD.compass(head)} at ${mph(x.mo.kt)} mph</b> · ${Math.round(x.near / 1.609)} mi from ${esc(LOC.name)}<br>${esc(x.radar)}</div>
+          ${x.tags.length ? `<div class="tg">${x.tags.map(([t, hot]) => `<span class="${hot ? 'hot' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
           ${x.etas.length ? `<div class="eta">${x.etas.sort((a, b) => a.left - b.left).map(e => `<div class="${e.left < 30 ? 'soon' : ''}">${esc(e.n)}${when(e)}</div>`).join('')}</div>` : '<div class="mv" style="margin-top:8px">Not headed for your towns on its current track.</div>'}
-          <div class="sacts"><button type="button" data-go="${storms.indexOf(x)}">Show on map</button><a href="severe.html">Full warning</a></div></div>`; }).join('') + '</div>';
+          <div class="sacts"><button type="button" data-go="${storms.indexOf(x)}">Show on map</button>${x.warned ? '<a href="severe.html">Full warning</a>' : ''}</div></div>`; }).join('') + '</div>';
       h += `<div class="shd">Arrival times</div><div class="board">` + places.map(([n]) => { const e = hits.find(k => k.n === n);
-        return `<div class="tw ${e && e.left < 30 ? 'soon' : ''}">${esc(n)}${e ? `<b>${e.left <= 1 ? 'Arriving now' : shortT(e.at)}</b>${e.left > 1 ? 'in ' + Math.round(e.left) + ' min · ' : ''}${esc(e.x.p.event.replace(' Warning', ''))}` : '<b style="color:var(--dim);font-weight:600">Nothing headed this way</b>'}</div>`; }).join('') + '</div>';
-      h += `<p class="note">Times assume each storm keeps its current speed and direction from the latest Weather Service update. Storms can turn or speed up: act on the warning itself. Press play to watch the next hour.</p>`;
-    } else h += `<div class="calm">✔ No warned storms within about 190 miles. When the Weather Service warns on a storm, its path, speed and arrival times show up here and on the map.</div>`;
-    if (viaMirror) h += `<p class="note">Using Updraft's backup alert feed (the Weather Service is busy).</p>`;
+        return `<div class="tw ${e && e.left < 30 ? 'soon' : ''}">${esc(n)}${e ? `<b>${e.left <= 1 ? 'Arriving now' : shortT(e.at)}</b>${e.left > 1 ? 'in ' + Math.round(e.left) + ' min · ' : ''}${esc(e.x.title)}` : '<b style="color:var(--dim);font-weight:600">Nothing headed this way</b>'}</div>`; }).join('') + '</div>';
+    } else h += `<div class="calm">✔ No storms near ${esc(LOC.name)} right now. Every storm the radars pick up shows here with its path, speed and arrival times.</div>`;
+    h += `<p class="note">${source === 'cells' ? `Tracking ${storms.length} storms from NWS radar storm tracking (updated ${shortT(cellTime)}). ` : source === 'warnings' ? 'Radar storm tracking is unavailable; showing warned storms from the Weather Service. ' : ''}Arrival times assume each storm keeps its current speed and direction. Storms can turn or fall apart: act on warnings. Press play to watch the next hour.</p>`;
+    if (viaMirror) h += `<p class="note">Warnings from Updraft's backup feed (the Weather Service is busy).</p>`;
     $('#sbody').innerHTML = h;
     UD.$$('#sbody [data-go]').forEach(b => b.onclick = () => openStorm(storms[+b.dataset.go]));
     sheetSize();
   }
-  map.on('moveend', () => { clearTimeout(map._s); map._s = setTimeout(renderSheet, 300); });
+  map.on('moveend', () => { clearTimeout(map._s); map._s = setTimeout(() => { stormDraw(); renderSheet(); }, 300); });
   setInterval(() => { if (!document.hidden) loadStorms(); }, 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStorms(); });
 
