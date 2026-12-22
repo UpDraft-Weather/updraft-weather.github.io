@@ -1,0 +1,53 @@
+name: Custom post
+
+# Posts a one-off graphic from the posts/ folder (image + .txt caption with the same name) to the
+# Facebook page and Instagram. The graphic can be a .png/.jpg or a 1080x1350 .html page (rendered first).
+# Nothing is posted unless "Post it" is ticked; unticked, it renders a preview you can download.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "File name in posts/, without the extension (e.g. 2026-12-22-storm-outlook)"
+        type: string
+        required: true
+      post:
+        description: "Post it (leave unticked to just check the files)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: read     # the pause switch
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Check the files
+        run: |
+          ls -la "posts/${{ inputs.name }}".* && echo "---- caption ----" && cat "posts/${{ inputs.name }}.txt"
+      - name: Render the graphic (if it is a page)
+        if: ${{ !inputs.post }}
+        run: |
+          if [ -f "posts/${{ inputs.name }}.html" ]; then python -c "from pathlib import Path; from weather_post import main; n='${{ inputs.name }}'; main.render_html(Path(f'posts/{n}.html').read_text(), Path(f'build/{n}.png'), n + '.html')"; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.post }}
+        with:
+          name: preview
+          path: build/*.png
+          if-no-files-found: ignore
+      - name: Post
+        if: inputs.post
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m weather_post.custompost "posts/${{ inputs.name }}"

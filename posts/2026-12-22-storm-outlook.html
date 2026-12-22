@@ -1,0 +1,71 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-800-normal.woff2)}
+@font-face{font-family:Inter;font-weight:900;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5/files/inter-latin-900-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px}
+body{font-family:Inter,sans-serif;color:#fff;background:#070D22;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+.top{flex-shrink:0;background:#F59E0B;color:#1a1100;padding:38px 52px 34px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(0,0,0,.07) 0 22px,transparent 22px 44px)}
+.row{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:28px;letter-spacing:.16em}
+.brand svg{width:44px;height:44px}
+.pill{font-size:18px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.16)}
+h1{position:relative;z-index:1;margin-top:24px;font-size:60px;font-weight:900;line-height:1.02;letter-spacing:-.02em;text-transform:uppercase}
+.sub{position:relative;z-index:1;margin-top:14px;font-size:30px;font-weight:800}
+.sub span{font-weight:600;opacity:.8}
+.body{flex:1;padding:28px 52px 26px;display:flex;flex-direction:column;gap:22px;background:radial-gradient(900px 500px at 100% 0%,rgba(61,220,255,.12),transparent 60%),#070D22}
+.label{font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#3DDCFF;margin-bottom:12px}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.seg{height:62px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.seg b{font-size:13px;letter-spacing:.1em;opacity:.8}
+.seg.on{background:#FACC15;color:#1a1100;border:0;box-shadow:0 0 0 4px rgba(250,204,21,.3),0 0 30px rgba(250,204,21,.35)}
+.risknote{margin-top:14px;font-size:24px;line-height:1.35;opacity:.92}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-left:6px solid #F59E0B;border-radius:18px;padding:16px 18px}
+.tile.tor{border-left-color:#EF4444;background:rgba(239,68,68,.12)}
+.tile .k{font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.tile .v{font-size:30px;font-weight:800;margin-top:4px;line-height:1.1}
+.tile .d{font-size:20px;margin-top:6px;opacity:.85;line-height:1.3}
+.tl{display:flex;flex-direction:column;gap:12px}
+.step{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 20px}
+.step .w{font-size:24px;font-weight:800;color:#FACC15}
+.step .w small{display:block;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#3DDCFF;margin-bottom:2px}
+.step .t{font-size:23px;line-height:1.35}
+.step.cold .w{color:#93C5FD}
+.safe{background:rgba(61,220,255,.09);border:1px solid rgba(61,220,255,.35);border-radius:18px;padding:18px 22px;font-size:23px;line-height:1.45}
+.safe b{color:#3DDCFF}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:18px;opacity:.75;gap:20px}
+.foot .site{font-weight:800;opacity:1;color:#3DDCFF;font-size:22px;white-space:nowrap}
+</style></head><body>
+<section class="top">
+ <div class="row"><div class="brand"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#3DDCFF"/><g fill="none" stroke="#0A1430" stroke-linecap="round" stroke-linejoin="round"><path d="M13 31 L24 20 L35 31" stroke-width="5"/><path d="M16 39 L24 31 L32 39" stroke-width="5" opacity=".55"/><path d="M18 14 L24 8 L30 14" stroke-width="4" opacity=".8"/></g></svg>UPDRAFT</div><div class="pill">Severe weather outlook</div></div>
+ <h1>Severe storms &amp; tornadoes possible today</h1>
+ <div class="sub">Tuesday, Dec 22 <span>· Brazoria County &amp; south Houston area</span></div>
+</section>
+<section class="body">
+ <div>
+  <div class="label">Storm risk today</div>
+  <div class="meter">
+   <div class="seg"><b>1</b>Marginal</div><div class="seg on"><b>2</b>Slight</div><div class="seg"><b>3</b>Enhanced</div><div class="seg"><b>4</b>Moderate</div><div class="seg"><b>5</b>High</div>
+  </div>
+  <div class="risknote">Not every town will see a severe storm, but the ones that form could be <b>dangerous and fast-moving</b>.</div>
+ </div>
+ <div>
+  <div class="label">What could happen</div>
+  <div class="tiles">
+   <div class="tile tor"><div class="k">Tornadoes</div><div class="v">A few possible</div><div class="d">A couple could be strong</div></div>
+   <div class="tile"><div class="k">Wind</div><div class="v">Damaging gusts</div><div class="d">58+ mph possible</div></div>
+   <div class="tile"><div class="k">Hail</div><div class="v">Large hail</div><div class="d">1 inch or larger possible</div></div>
+  </div>
+ </div>
+ <div class="tl">
+  <div class="label" style="margin-bottom:0">Timing</div>
+  <div class="step"><div class="w"><small>Round 1</small>This afternoon</div><div class="t">Scattered storms; a few could rotate. Ends from southwest to northeast early this evening.</div></div>
+  <div class="step"><div class="w"><small>Round 2</small>Late tonight</div><div class="t">A line of storms with the cold front, into early Wednesday. <b>Damaging winds and tornadoes</b> are the main threats.</div></div>
+  <div class="step cold"><div class="w"><small>Then</small>Much colder</div><div class="t">Freezing temps Thursday and Christmas mornings.</div></div>
+ </div>
+ <div class="safe"><b>Be ready before you go to bed:</b> know your safe place (lowest floor, small interior room, away from windows), keep your phone charged with the volume on, and have two ways to get warnings.</div>
+ <div class="foot"><div>Source: NWS Storm Prediction Center &amp; NWS Houston/Galveston · Updated 12:30 PM</div><div class="site">updraft-weather.github.io</div></div>
+</section></body></html>
