@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- 1080x1920 story for urgent alerts (Facebook + Instagram stories).
+     The top ~220px and bottom ~280px sit under the apps' own buttons, so only brand art and the link go there. -->
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; src: url("{{ font_dir }}/inter-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; src: url("{{ font_dir }}/inter-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; src: url("{{ font_dir }}/inter-latin-800-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; }
+  body { font-family: "Inter", "DejaVu Sans", sans-serif; color: #fff; background: #070D22; overflow: hidden;
+         display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+
+  .top { background: {{ a.color }}; color: {{ a.ink }}; padding: 230px 64px 52px; position: relative; overflow: hidden; flex-shrink: 0; }
+  .top::after { content: ""; position: absolute; inset: 0;
+                background: repeating-linear-gradient(-45deg, rgba(0,0,0,.08) 0 26px, rgba(0,0,0,0) 26px 52px); }
+  .top > * { position: relative; z-index: 1; }
+  .brandrow { position: absolute; top: 120px; left: 64px; right: 64px; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 32px; letter-spacing: .16em; }
+  .brand svg { width: 52px; height: 52px; }
+  .pill { font-size: 24px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; padding: 10px 20px; border-radius: 999px; background: rgba(0,0,0,.2); }
+  .kicker { font-size: 34px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+  h1 { margin-top: 12px; font-size: {{ 118 if a.event|length <= 14 else 100 if a.event|length <= 20 else 84 }}px; font-weight: 800;
+       line-height: .95; letter-spacing: -.025em; text-transform: uppercase; }
+  .until { margin-top: 26px; font-size: 44px; font-weight: 800; }
+  .until span { font-weight: 600; opacity: .85; }
+
+  .body { flex: 1; min-height: 0; padding: 44px 64px 300px; display: flex; flex-direction: column; justify-content: center; gap: 30px;
+          background: radial-gradient(1100px 700px at 100% 0%, rgba(61,220,255,.14), transparent 60%), #070D22; }
+  .label { font-size: 22px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #3DDCFF; margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip { font-size: 34px; font-weight: 800; padding: 10px 20px; border-radius: 14px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
+  .headline { font-size: 40px; font-weight: 800; line-height: 1.22; }
+  .tiles { display: grid; grid-template-columns: repeat({{ [a.hazards|length, 3]|min or 1 }}, 1fr); gap: 16px; }
+  .tile { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-left: 8px solid {{ a.color }}; border-radius: 20px; padding: 16px 20px; }
+  .tile .k { font-size: 20px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+  .tile .v { font-size: 38px; font-weight: 800; margin-top: 4px; }
+  .radar { flex: 1; min-height: 280px; border-radius: 26px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); background: #0D1A3F; position: relative; }
+  .radar img { width: 100%; height: 100%; object-fit: cover; object-position: 46% 62%; display: block; }
+  .radar .tag { position: absolute; left: 16px; top: 16px; font-size: 22px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+                background: rgba(7,13,34,.85); padding: 8px 14px; border-radius: 12px; }
+  .todo { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 22px 26px; }
+  .todo p { font-size: 36px; line-height: 1.32; font-weight: 600; }
+  .cta { position: absolute; left: 64px; right: 64px; bottom: 120px; display: flex; justify-content: center; }
+  .cta div { font-size: 30px; font-weight: 800; padding: 18px 30px; border-radius: 999px; background: #3DDCFF; color: #070D22; }
+</style>
+</head>
+<body>
+  <section class="top">
+    <div class="brandrow"><div class="brand">{{ logo|safe }}{{ brand|upper }}</div><div class="pill">{{ 'Urgent' if a.tier == 'warning' else 'Be ready' }}</div></div>
+    <div class="kicker">⚠ Weather {{ a.tier }}</div>
+    <h1>{{ a.event }}</h1>
+    <div class="until">{% if a.starts %}From {{ a.starts }} <span>·</span> {% endif %}Until {{ a.until }}</div>
+  </section>
+
+  <section class="body">
+    <div><div class="label">For</div><div class="chips">{% for t in a.towns %}<span class="chip">{{ t }}</span>{% endfor %}</div></div>
+    {% if a.headline %}<div class="headline">{{ a.headline }}</div>{% endif %}
+    {% if a.hazards %}<div class="tiles">{% for h in a.hazards[:3] %}<div class="tile"><div class="k">{{ h.label }}</div><div class="v">{{ h.value }}</div></div>{% endfor %}</div>{% endif %}
+    {% if a.show_radar %}<div class="radar"><img src="{{ radar_url }}" alt="" onerror="this.parentNode.style.display='none'"><div class="tag">Radar · {{ issued }}</div></div>{% endif %}
+    <div class="todo"><div class="label">What to do</div><p>{{ todo }}</p></div>
+  </section>
+  <div class="cta"><div>Track storms live · {{ website }}/tracker.html</div></div>
+</body>
+</html>

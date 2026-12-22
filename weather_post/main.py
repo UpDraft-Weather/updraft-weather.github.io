@@ -431,6 +431,65 @@ def post_instagram(cfg: dict, fb_photo_id: str, caption: str) -> dict:
 
 
 # ---------------------------------------------------------------- sample data
+def post_story(cfg: dict, png: Path) -> dict:
+    """Post a 1080x1920 graphic as a Facebook Page story and (if Instagram is on) an Instagram story.
+    Each one is tried on its own: a problem with one never stops the other. Returns what went out."""
+    import time
+    if control.paused(cfg):
+        print("Paused: not posting stories.")
+        return {"paused": True}
+    api = f"https://graph.facebook.com/{cfg.get('graph_api_version', 'v25.0')}"
+    page_id, token = os.environ["FB_PAGE_ID"], os.environ["FB_PAGE_TOKEN"]
+    out: dict = {}
+    # the photo is uploaded once, unpublished (it doesn't appear on the page's feed), then used for both stories
+    with png.open("rb") as fh:
+        r = requests.post(f"{api}/{page_id}/photos", data={"published": "false", "access_token": token},
+                          files={"source": (png.name, fh, "image/png")}, timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"Story photo upload failed: HTTP {r.status_code}: {r.text[:300]}")
+    photo_id = r.json()["id"]
+    try:
+        r = requests.post(f"{api}/{page_id}/photo_stories", data={"photo_id": photo_id, "access_token": token}, timeout=60)
+        data = r.json() if r.content else {}
+        if r.status_code != 200 or "error" in data:
+            raise RuntimeError(f"HTTP {r.status_code}: {str(data)[:300]}")
+        out["facebook_story"] = data.get("post_id") or data.get("id") or True
+        print(f"Posted Facebook story: {data}")
+    except Exception as e:
+        print(f"Facebook story failed: {e}")
+    if cfg.get("instagram", {}).get("enabled"):
+        try:
+            def call(method: str, path: str, **params) -> dict:
+                r = requests.request(method, f"{api}/{path}", params={**params, "access_token": token}, timeout=60)
+                data = r.json() if r.content else {}
+                if r.status_code != 200 or "error" in data:
+                    raise RuntimeError(f"{path}: HTTP {r.status_code}: {str(data)[:300]}")
+                return data
+            if "id" not in _IG_USER:
+                acct = call("GET", page_id, fields="instagram_business_account").get("instagram_business_account")
+                if not acct:
+                    raise RuntimeError("No Instagram professional account is linked to the Facebook page")
+                _IG_USER["id"] = acct["id"]
+            images = call("GET", photo_id, fields="images").get("images") or []
+            if not images:
+                raise RuntimeError("Facebook did not return the photo's image link")
+            image_url = max(images, key=lambda i: i.get("width", 0))["source"]
+            container = call("POST", f"{_IG_USER['id']}/media", media_type="STORIES", image_url=image_url)["id"]
+            for _ in range(20):
+                status = call("GET", container, fields="status_code").get("status_code")
+                if status == "FINISHED":
+                    break
+                if status == "ERROR":
+                    raise RuntimeError("Instagram could not process the story image")
+                time.sleep(3)
+            data = call("POST", f"{_IG_USER['id']}/media_publish", creation_id=container)
+            out["instagram_story"] = data.get("id") or True
+            print(f"Posted Instagram story: {data}")
+        except Exception as e:
+            print(f"Instagram story failed: {e}")
+    return out
+
+
 def sample_periods(town_idx: int, today: date) -> list[dict]:
     import random
     rnd = random.Random(town_idx)

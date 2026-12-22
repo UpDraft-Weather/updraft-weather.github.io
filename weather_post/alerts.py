@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader
 
 from . import icons, notify, nws
-from .main import ROOT, PKG, FONT_CDN, post_facebook, render_html, site_url, display_url
+from .main import ROOT, PKG, FONT_CDN, post_facebook, post_story, render_html, site_url, display_url
 
 STATE = ROOT / "status" / "alerts.json"
 
@@ -40,6 +40,11 @@ COLORS = {
     "Coastal Flood Watch": "#66CDAA", "Special Weather Statement": "#FFE4B5", "Beach Hazards Statement": "#40E0D0",
     "Rip Current Statement": "#40E0D0", "Cold Weather Advisory": "#AFEEEE", "Extreme Cold Warning": "#0000FF",
 }
+# urgent alerts also go out as a Facebook + Instagram story (config.json alerts.story_events overrides this list)
+STORY_EVENTS = ["Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning",
+                "Hurricane Warning", "Tropical Storm Warning", "Storm Surge Warning", "Tornado Watch",
+                "Severe Thunderstorm Watch", "Hurricane Watch", "Tropical Storm Watch", "Storm Surge Watch",
+                "Flash Flood Watch", "Ice Storm Warning", "Hard Freeze Warning", "Extreme Cold Warning", "Extreme Heat Warning"]
 RADAR_WORDS = ("Tornado", "Thunderstorm", "Flood", "Hurricane", "Tropical", "Storm Surge", "Wind", "Special Weather")
 
 
@@ -188,6 +193,53 @@ def render_alert(v: dict, cfg: dict, now: datetime, out_png: Path) -> Path:
         issued=now.strftime("%-I:%M %p"), font_dir=FONT_CDN,
     )
     return render_html(html, out_png, "alert.html")
+
+
+def story_wanted(event: str, cfg: dict) -> bool:
+    a = cfg.get("alerts", {})
+    return a.get("stories", True) and event in a.get("story_events", STORY_EVENTS)
+
+
+def story_todo_text(v: dict) -> str:
+    """One short 'what to do' line for the story (the full instructions are on the regular post)."""
+    e = v["event"]
+    if "Tornado Warning" in e:
+        return "Take shelter now: lowest floor, small interior room, away from windows."
+    if "Tornado Watch" in e:
+        return "Tornadoes are possible. Know where you'd shelter and keep alerts on your phone."
+    if "Thunderstorm Warning" in e or "Extreme Wind" in e:
+        return "Get inside a sturdy building and stay away from windows until it passes."
+    if "Thunderstorm Watch" in e:
+        return "Severe storms are possible. Have a way to get warnings and a place to go."
+    if "Flash Flood" in e:
+        return ("Move to higher ground. Never drive through flooded roads." if e.endswith("Warning")
+                else "Flooding is possible. Never drive through flooded roads.")
+    if any(w in e for w in ("Hurricane", "Tropical", "Storm Surge")):
+        return "Follow local officials' instructions and finish storm preparations now."
+    if any(w in e for w in ("Freeze", "Cold", "Ice")):
+        return "Protect people, pets, plants and exposed pipes. Check on neighbors."
+    if "Heat" in e:
+        return "Stay hydrated, limit time outside, and check on neighbors."
+    return _sentences(v.get("instruction") or "Stay alert and follow official instructions.", 120)
+
+
+def render_story(v: dict, cfg: dict, now: datetime, out_png: Path) -> Path:
+    radar = cfg.get("alerts", {}).get("radar_station", "KHGX")
+    env = Environment(loader=FileSystemLoader(PKG), autoescape=True)
+    html = env.get_template("story_alert.html").render(
+        a=v, brand=cfg["brand"], website=display_url(site_url(cfg)), logo=icons.LOGO, todo=story_todo_text(v),
+        radar_url=os.environ.get("RADAR_URL") or f"https://radar.weather.gov/ridge/standard/{radar}_0.gif?t={int(now.timestamp())}",
+        issued=now.strftime("%-I:%M %p"), font_dir=FONT_CDN,
+    )
+    return render_html(html, out_png, "story.html", size=(1080, 1920))
+
+
+def stories_due(alerts: list[dict], cfg: dict, state: dict) -> list[dict]:
+    """Urgent alerts already posted that are still in effect but have no story yet (a story failed, or
+    stories were switched on after the alert was posted)."""
+    return [a for a in alerts if a["key"] in state["posted"] and story_wanted(a["props"]["event"], cfg)
+            and not state["posted"][a["key"]].get("story") and not state["posted"][a["key"]].get("cleared")
+            and state["posted"][a["key"]].get("story_tries", 0) < 3]
 
 
 # ---------------------------------------------------------------- state
@@ -340,6 +392,9 @@ def main() -> int:
     state = {"posted": {}, "post_times": []} if args.sample else load_state()
     todo = new_alerts(alerts, cfg, state)
     print(f"{len(alerts)} active alert(s); {len(todo)} new to post: {[a['props']['event'] for a in todo]}")
+    late = stories_due(alerts, cfg, state)
+    if late:
+        print(f"{len(late)} posted alert(s) still need a story: {[a['props']['event'] for a in late]}")
 
     ended = []
     if nws_ok and not args.sample and acfg.get("all_clear", True):
@@ -361,7 +416,7 @@ def main() -> int:
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a") as fh:
-                fh.write(f"new={'true' if (todo or ended) else 'false'}\n")
+                fh.write(f"new={'true' if (todo or ended or late) else 'false'}\n")
         return 0
 
     room = acfg.get("max_posts_per_hour", 6) - len(
@@ -396,6 +451,27 @@ def main() -> int:
                                      "push_id": (pushed or {}).get("id")}
         state["post_times"].append(now.isoformat(timespec="seconds"))
         print(f"Posted {p['event']}: {res}")
+        if story_wanted(p["event"], cfg):
+            late.append(a)
+
+    # urgent alerts also go out as a Facebook + Instagram story (new ones above, plus any that are still missing one)
+    if args.sample:
+        late = [a for a in todo if story_wanted(a["props"]["event"], cfg)]
+    for i, a in enumerate(late[:3]):
+        v = view(a, cfg, tz, now)
+        png = render_story(v, cfg, now, ROOT / "build" / f"story-{i + 1}.png")
+        print(f"Rendered {png} (story) for {v['event']} ({a['key']})")
+        if not can_fb:
+            continue
+        rec = state["posted"][a["key"]]
+        rec["story_tries"] = rec.get("story_tries", 0) + 1
+        try:
+            got = post_story(cfg, png)
+        except Exception as e:
+            print(f"Story failed for {v['event']}: {e}")
+            continue
+        if got.get("facebook_story") or got.get("instagram_story"):
+            state["posted"][a["key"]]["story"] = now.isoformat(timespec="seconds")
 
     if ended:
         png, text, push, towns = render_all_clear(ended, alerts, cfg, tz, now)
