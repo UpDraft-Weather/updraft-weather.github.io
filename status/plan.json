@@ -1,9 +1,9 @@
 {
   "date": "2026-12-22",
-  "made": "2026-12-22T03:00-06:00",
+  "made": "2026-12-22T03:59-06:00",
   "weather": {
     "morning_rain_chance": 3,
-    "rain_today_in": 0.05,
+    "rain_today_in": 0.16,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 68,
@@ -25,6 +25,10 @@
     "evening": {
       "at": "6:00 PM",
       "why": "tomorrow is notable (68% rain chance, gusts to 42 mph): early heads-up"
+    },
+    "rainrecap": {
+      "at": "7:00 PM",
+      "why": "testing a different time to learn (untested); moved 6:30 PM → 7:00 PM to keep posts an hour apart"
     }
   }
 }
