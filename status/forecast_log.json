@@ -52,7 +52,15 @@
    "fc_high": 70,
    "fc_low": 62,
    "fc_rain": 21,
-   "fc_cond": "Areas Of Fog"
+   "fc_cond": "Areas Of Fog",
+   "obs_high": 71,
+   "obs_low": 62,
+   "obs_rain": 0.11,
+   "high_err": -1,
+   "low_err": 0,
+   "rain_hit": false,
+   "score": 88,
+   "grade": "B"
   },
   {
    "date": "2026-12-22",
@@ -62,5 +70,5 @@
    "fc_cond": "Patchy Fog"
   }
  ],
- "updated": "2026-12-22T12:02:13+00:00"
+ "updated": "2026-12-22T20:55:28+00:00"
 }
