@@ -1,26 +1,26 @@
 {
   "date": "2026-12-22",
-  "made": "2026-12-22T13:07-06:00",
+  "made": "2026-12-22T13:58-06:00",
   "weather": {
     "morning_rain_chance": 15,
-    "rain_today_in": 0.21,
+    "rain_today_in": 0.03,
     "rain_ended": null,
-    "raining_now": false,
-    "tomorrow_rain_chance": 61,
+    "raining_now": true,
+    "tomorrow_rain_chance": 62,
     "tomorrow_high": 70,
-    "today_high": 74,
-    "tomorrow_low": 55,
-    "tomorrow_gust": 36,
-    "tomorrow_notable": "61% rain chance, gusts to 36 mph"
+    "today_high": 75,
+    "tomorrow_low": 56,
+    "tomorrow_gust": 32,
+    "tomorrow_notable": "62% rain chance"
   },
   "posts": {
     "evening": {
       "at": "6:00 PM",
-      "why": "tomorrow is notable (61% rain chance, gusts to 36 mph): early heads-up"
+      "why": "tomorrow is notable (62% rain chance): early heads-up"
     },
     "rainrecap": {
-      "at": "7:00 PM",
-      "why": "testing a different time to learn (untested); moved 6:30 PM → 7:00 PM to keep posts an hour apart"
+      "at": "9:30 PM",
+      "why": "still raining: holding the totals until it stops"
     }
   }
 }
