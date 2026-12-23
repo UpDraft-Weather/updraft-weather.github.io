@@ -233,7 +233,7 @@ UD.boot('index.html', async L => {
     $('#nhl').textContent = d0 ? [d0.hi != null ? 'High ' + UD.deg(d0.hi) : null, d0.lo != null ? 'Low ' + UD.deg(d0.lo) : null, d0.pop ? `${d0.pop}% chance of rain` : null].filter(Boolean).join(' · ') : '';
     const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
     $('#nstats').innerHTML = st('Feels like', UD.deg(c.feels ?? c.temp))
-      + st('Wind', c.wind != null && Math.round(c.wind) > 0 ? `${UD.compass(c.dir)} ${Math.round(c.wind)}${c.gust && c.gust > c.wind + 3 ? `<span class="dim" style="font-weight:600;font-size:13px"> g${Math.round(c.gust)}</span>` : ''} <span class="dim" style="font-weight:600;font-size:13px">mph</span>` : 'Calm')
+      + st('Wind', c.wind != null && Math.round(c.wind) > 0 ? `${UD.compass(c.dir)} ${Math.round(c.wind)}${c.gust && c.gust > c.wind + 3 ? `<span class="dim" style="font-weight:600;font-size:13px"> · gusts ${Math.round(c.gust)}</span>` : ''} <span class="dim" style="font-weight:600;font-size:13px">mph</span>` : 'Calm')
       + st('Humidity', c.humidity != null ? Math.round(c.humidity) + '%' : '—') + st('Dew point', UD.deg(c.dew))
       + st('Pressure', c.pressure ? c.pressure.toFixed(2) + ' in' : '—') + st('Visibility', c.vis != null ? (c.vis >= 10 ? '10+' : c.vis.toFixed(c.vis < 3 ? 1 : 0)) + ' mi' : '—');
   } else { $('#ntemp').textContent = '—'; $('#ntemp').classList.remove('skeleton'); $('#obs').textContent = 'Current conditions are unavailable right now. Showing the forecast.'; }
@@ -252,7 +252,7 @@ UD.boot('index.html', async L => {
       ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1].toFixed(1)}" r="2.5" fill="#FF8A3D"/><text x="${p[0]}" y="${(p[1] - 8).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Inter,sans-serif">${Math.round(H[i].temp)}°</text>`).join('')}</svg>`;
     const rchart = `<svg class="ch" width="${W}" height="54" viewBox="0 0 ${W} 54" aria-hidden="true"><line x1="0" x2="${W}" y1="53.5" y2="53.5" stroke="rgba(255,255,255,.08)"/>
       ${H.map((h, i) => { const p = h.pop || 0, bh = p * .36; return `<rect x="${x(i) - 13}" y="${53 - bh}" width="26" height="${bh}" rx="3" fill="#3DDCFF" fill-opacity="${.25 + p / 160}"/>${p >= 10 ? `<text x="${x(i)}" y="${48 - bh}" text-anchor="middle" fill="#8FE3FF" font-size="11" font-weight="600" font-family="Inter,sans-serif">${p}%</text>` : ''}`; }).join('')}</svg>`;
-    const wind = h => { const sp = typeof h.wind === 'string' ? parseInt(h.wind.split(' to ').pop()) : h.wind; return isNaN(sp) ? '' : `<b>${esc(String(h.dir || ''))}</b> ${sp}${h.gust && h.gust > sp + 7 ? `<br>g${Math.round(h.gust)}` : ''}`; };
+    const wind = h => { const sp = typeof h.wind === 'string' ? parseInt(h.wind.split(' to ').pop()) : h.wind; return isNaN(sp) ? '' : `<b>${esc(String(h.dir || ''))}</b> ${sp}`; };
     $('#hgrid').style.width = W + 'px';
     $('#hgrid').innerHTML = `<div class="hrow">${H.map((h, i) => `<div><div class="t${i ? '' : ' cur'}">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon).replace('<svg', '<svg class="i"')}</div>`).join('')}</div>`
       + tchart + rchart
@@ -311,7 +311,8 @@ UD.boot('index.html', async L => {
     $('#t-disc').textContent = 'Issued ' + UD.time(p.issuanceTime, tz);
     $('#t-disc-s').textContent = `Latest from the NWS ${F.point.cwa} office, with key points pulled to the top.`;
   });
-  UD.safe(UD.fishing()).then(f => {
+  if (!UD.nearHome(UD.loc)) { $('#t-fish').textContent = 'Report'; $('#t-fish-s').textContent = `Today's fishing report, bite times and 7-day outlook for ${UD.loc.name}.`; }
+  else UD.safe(UD.fishing()).then(f => {
     if (!f) return; const today = UD.ymd(Date.now(), UD.TZ_HOME), d = (f.days || []).find(x => x.date >= today); if (!d) return;
     const best = f.waters.map(w => ({w, r: d.ratings[w.key]})).sort((a, b) => (b.r.score ?? b.r.fish) - (a.r.score ?? a.r.fish))[0];
     $('#t-fish').innerHTML = `<span style="color:${best.r.color}">${esc(best.r.label)}</span>`;
