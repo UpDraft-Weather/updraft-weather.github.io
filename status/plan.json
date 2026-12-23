@@ -1,17 +1,17 @@
 {
   "date": "2026-12-22",
-  "made": "2026-12-22T22:02-06:00",
+  "made": "2026-12-22T23:03-06:00",
   "weather": {
     "morning_rain_chance": 15,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 55,
-    "tomorrow_high": 71,
+    "tomorrow_rain_chance": 51,
+    "tomorrow_high": 72,
     "today_high": 75,
     "tomorrow_low": 56,
     "tomorrow_gust": 37,
-    "tomorrow_notable": "55% rain chance, gusts to 37 mph"
+    "tomorrow_notable": "51% rain chance, gusts to 37 mph"
   },
   "posts": {}
 }
