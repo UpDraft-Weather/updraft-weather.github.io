@@ -459,9 +459,15 @@ def main() -> int:
                 from . import reel, stormreel   # loaded only when a Reel is wanted
                 if not stormreel.wanted(p["event"], cfg):
                     raise LookupError("not a Reel event")
+                # one storm Reel per 45 minutes at most (tornado warnings always get theirs)
+                gap = cfg["alerts"]["storm_reel"].get("min_gap_minutes", 45)
+                last = state.get("last_storm_reel")
+                if p["event"] != "Tornado Warning" and last and now - datetime.fromisoformat(last) < timedelta(minutes=gap):
+                    raise LookupError("a storm Reel went out recently")
                 mp4, rtext = stormreel.build(cfg, v, now)
                 got = reel.publish(cfg, mp4, rtext)
                 state["posted"][a["key"]]["reel"] = now.isoformat(timespec="seconds")
+                state["last_storm_reel"] = now.isoformat(timespec="seconds")
                 print(f"Storm reel for {p['event']}: {got}")
             except LookupError:
                 pass

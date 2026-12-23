@@ -93,7 +93,8 @@
     ],
     "all_clear": true,
     "storm_reel": {
-      "enabled": false,
+      "enabled": true,
+      "min_gap_minutes": 45,
       "events": [
         "Tornado Warning",
         "Severe Thunderstorm Warning",
