@@ -271,7 +271,7 @@ UD.point = l => UD.json(`https://api.weather.gov/points/${(+l.lat).toFixed(4)},$
 
 UD.om = l => UD.json('https://api.open-meteo.com/v1/forecast?latitude=' + l.lat + '&longitude=' + l.lon +
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,visibility' +
-  '&hourly=temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_direction_10m' +
+  '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m' +
   '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_speed_10m_max,wind_direction_10m_dominant' +
   '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=8', {ttl: 600});
 
@@ -311,6 +311,25 @@ const mph = (v, unit) => v == null ? null : unit && unit.includes('km_h') ? v / 
 const cToF = (v, unit) => v == null ? null : unit && unit.includes('degC') ? v * 9 / 5 + 32 : v;
 
 /* One forecast model for any location: NWS text forecast in the US, Open-Meteo everywhere as backup and for "current". */
+UD.confidence = async l => {
+  const j = await UD.json(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${l.lat.toFixed(2)}&longitude=${l.lon.toFixed(2)}&hourly=temperature_2m,precipitation&models=gfs025&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto&forecast_days=8`, {ttl: 3600, keep: true, timeout: 20000});
+  const H = j.hourly, keys = Object.keys(H), tk = keys.filter(k => /^temperature_2m(_member\d+)?$/.test(k)), pk = keys.filter(k => /^precipitation(_member\d+)?$/.test(k));
+  const days = {};
+  H.time.forEach((t, i) => { const d = t.slice(0, 10); (days[d] = days[d] || []).push(i); });
+  const out = {};
+  for (const [d, ix] of Object.entries(days)) {
+    if (ix.length < 20) continue;
+    const highs = tk.map(k => Math.max(...ix.map(i => H[k][i]).filter(v => v != null))).filter(isFinite);
+    const rains = pk.map(k => ix.reduce((s, i) => s + (H[k][i] || 0), 0));
+    if (highs.length < 5) continue;
+    const m = highs.reduce((a, b) => a + b, 0) / highs.length, sd = Math.sqrt(highs.reduce((a, b) => a + (b - m) ** 2, 0) / highs.length);
+    const wet = rains.filter(r => r >= .05).length / rains.length;
+    const split = Math.min(wet, 1 - wet);            // 0 = all runs agree, .5 = a coin flip
+    const level = sd <= 2.5 && split <= .2 ? 'high' : sd >= 5 || split >= .35 ? 'low' : 'medium';
+    out[d] = {level, sd, wet, runs: highs.length, why: `${highs.length} model runs: highs within ±${Math.max(1, Math.round(sd * 1.5))}°, ${Math.round(wet * 100)}% show rain`};
+  }
+  return out;
+};
 UD.forecast = async (l) => {
   const [pt, om] = await Promise.all([UD.safe(UD.point(l)), UD.safe(UD.om(l))]);
   const tz = (pt && pt.timeZone) || (om && om.timezone) || UD.TZ_HOME;
@@ -373,6 +392,15 @@ UD.forecast = async (l) => {
     }
   }
 
+  /* extras from Open-Meteo, matched by hour: rain amount, feels-like, gusts */
+  if (om && out.hourly.length) {
+    const H = om.hourly, at = new Map();
+    H.time.forEach((t, i) => at.set(Math.floor((new Date(t + 'Z').getTime() - om.utc_offset_seconds * 1000) / 3600e3), i));
+    for (const h of out.hourly) { const i = at.get(Math.floor(Date.parse(h.t) / 3600e3)); if (i == null) continue;
+      h.qpf = H.precipitation[i]; h.feels = H.apparent_temperature[i]; h.gust = H.wind_gusts_10m[i];
+      if (h.pop == null) h.pop = H.precipitation_probability[i]; }
+  }
+
   /* daily (7) */
   if (out.nwsDaily && out.nwsDaily.length) {
     const P = out.nwsDaily; let i = 0;
@@ -392,9 +420,12 @@ UD.forecast = async (l) => {
     const D = om.daily;
     for (let i = 0; i < 7; i++) out.daily.push({date: D.time[i] + 'T12:00:00', name: i ? UD.dayName(D.time[i] + 'T12:00:00Z', 'UTC', {weekday: 'long'}) : 'Today',
       hi: D.temperature_2m_max[i], lo: D.temperature_2m_min[i], pop: D.precipitation_probability_max[i], cond: UD.wmoText(D.weather_code[i]), icon: UD.wmoIcon(D.weather_code[i]),
+      wind: `${UD.compass(D.wind_direction_10m_dominant[i])} up to ${Math.round(D.wind_speed_10m_max[i])} mph`,
       detail: `${UD.wmoText(D.weather_code[i])}. High ${Math.round(D.temperature_2m_max[i])}°, low ${Math.round(D.temperature_2m_min[i])}°. Wind ${UD.compass(D.wind_direction_10m_dominant[i])} up to ${Math.round(D.wind_speed_10m_max[i])} mph. Rain chance ${D.precipitation_probability_max[i] ?? 0}%.`});
   }
   if (out.hourly[0] && out.current && out.current.temp != null) { out.hourly[0].temp = out.current.temp; out.hourly[0].icon = out.current.icon; }
+  if (om) out.daily.forEach(d => { const i = om.daily.time.indexOf(String(d.date).slice(0, 10)); if (i >= 0) { d.qpf = om.daily.precipitation_sum[i]; d.uv = om.daily.uv_index_max[i]; } });
+  out.updated = Date.now();
   if (om) { out.sunrise = om.daily.sunrise[0]; out.sunset = om.daily.sunset[0]; out.uv = om.daily.uv_index_max[0]; out.utcOffset = om.utc_offset_seconds; }
   return out;
 };

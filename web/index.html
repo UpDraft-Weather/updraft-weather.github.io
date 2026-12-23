@@ -13,59 +13,94 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="assets/ud.css">
 <style>
-.hero-alerts{display:flex;flex-direction:column;gap:10px}
-.dtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.loc-chips{display:flex;gap:6px;flex-wrap:wrap}
+.loc-chips a{font-size:13px;font-weight:600;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted)}
+.loc-chips a:hover{color:#fff;border-color:var(--line2)}
+.loc-chips a.on{background:rgba(61,220,255,.14);border-color:rgba(61,220,255,.45);color:#fff}
+.now-acts{display:flex;align-items:center;gap:10px}
+.upd{font-size:12px;color:var(--dim);white-space:nowrap}.upd b{color:var(--muted);font-weight:600}
+.obs{font-size:13.5px;color:var(--dim);margin-top:4px}
+.hl{font-size:15px;color:var(--muted);margin-top:6px}
 .two{align-items:start}
+/* hourly strip: one scroller so every row lines up */
+.hscroll{overflow-x:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px 4px}
+.hgrid{position:relative}
+.hrow{display:flex}.hrow>div{flex:0 0 64px;text-align:center}
+.hrow .t{font-size:12px;font-weight:600;color:var(--dim)}.hrow .t.now{color:#fff}
+.hrow svg.i{width:30px;height:30px;display:block;margin:6px auto 0}
+.hgrid svg.ch{display:block}
+.hrow .q{font-size:11.5px;color:var(--cyan2);font-weight:600;height:16px}
+.hrow .w{font-size:11.5px;color:var(--dim);margin-top:2px}.hrow .w b{color:var(--muted);font-weight:600}
+.hleg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:10px}
+.hleg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.hleg .lt{background:var(--orange)}.hleg .lr{background:var(--cyan);height:8px;vertical-align:0}
+/* daily extras */
+.day .p small{display:block;font-size:11px;color:var(--dim);font-weight:600}
+.cf{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px;background:var(--dim)}
+.cf.high{background:var(--green)}.cf.medium{background:var(--yellow)}.cf.low{background:var(--orange)}
+.day-x .dx{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.day-x .dx div{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--dim)}
+.day-x .dx b{display:block;color:#fff;font-size:14px;font-weight:650}
+.conf-note{font-size:12px;margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+/* today + rain */
+.dtl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.today-txt{font-size:15px;color:var(--muted);margin:0}
+.rtot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rtot div{background:rgba(7,13,34,.45);border-radius:12px;padding:10px 12px}
+.rtot span{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.rtot b{font-size:20px;font-weight:700}
+.rbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:92px;margin-top:14px}
+.rbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--dim)}
+.rbars i{display:block;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8FE3FF,#3DDCFF);min-height:2px;margin:3px 0}
+.rbars em{font-style:normal;color:var(--muted);font-weight:600}
+/* morning graphic */
 .post-in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:center}
 .post-img{display:block}
 .post img{width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:12px;display:block;border:1px solid var(--line)}
 .post-tx h2{margin:6px 0 8px}.post-tx p{margin:0;max-width:52ch;font-size:15px}
 .post-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 @media (max-width:700px){.post-in{grid-template-columns:1fr;gap:18px}.post-img{max-width:360px;width:100%;margin:0 auto}}
-.chart{width:100%;height:120px;display:block}
-.today-txt{font-size:15px;color:rgba(255,255,255,.86)}
-.loc-chips{display:flex;gap:8px;flex-wrap:wrap}
-.loc-chips a{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff}
-.loc-chips a.on{background:rgba(61,220,255,.16);border-color:rgba(61,220,255,.5)}
-@media (max-width:420px){.dtl .stat .v{font-size:15px}}
+@media (max-width:560px){.rtot b{font-size:17px}.upd{display:none}}
 </style>
 </head>
 <body>
 <div class="strip" id="strip"></div>
 <main><div class="wrap">
 
-<div class="loc-chips" id="chips" aria-label="Your places"></div>
+<nav class="loc-chips" id="chips" aria-label="Choose a town"></nav>
 
 <section class="hero">
   <div class="now" id="now">
     <div class="now-top">
-      <div><h1 id="place">—</h1><div class="muted" id="obs" style="font-size:14px;margin-top:4px">Loading the latest conditions…</div></div>
-      <button class="btn ghost sm" id="save" type="button">☆ Save</button>
+      <div><h1 id="place">—</h1><div class="obs" id="obs">Loading the latest conditions…</div></div>
+      <div class="now-acts"><span class="upd" id="upd" aria-live="polite"></span><button class="btn ghost sm" id="save" type="button">Save</button></div>
     </div>
-    <div class="now-main"><div class="ic" id="nic"></div>
-      <div><div class="temp skeleton" id="ntemp">00°</div><div class="cond" id="ncond"></div><div class="muted" id="nhl" style="font-size:15px"></div></div></div>
+    <div class="now-main"><div class="ic" id="nic" aria-hidden="true"></div>
+      <div><div class="temp skeleton" id="ntemp">00°</div><div class="cond" id="ncond"></div><div class="hl" id="nhl"></div></div></div>
     <div class="stats" id="nstats"></div>
     <div class="sun" id="nsun"></div>
   </div>
-  <div class="mini-map"><div class="map" id="map"></div>
+  <div class="mini-map"><div class="map" id="map" role="img" aria-label="Radar preview"></div>
     <div class="map-tag"><span class="pill">● Live radar</span><span class="pill" id="rtime"></span></div>
-    <a class="btn map-go" href="radar.html">Open full radar</a></div>
+    <a class="btn map-go" href="radar.html">Radar &amp; storms</a></div>
 </section>
 
-<section class="card">
-  <div class="card-h"><h2>Next 24 hours</h2><span class="dim" id="hsrc" style="font-size:13px"></span></div>
-  <svg class="chart" id="hchart" preserveAspectRatio="none" aria-hidden="true"></svg>
-  <div class="hours" id="hours"></div>
+<section class="card" aria-labelledby="h-hr">
+  <div class="card-h"><h2 id="h-hr">Next 24 hours</h2><span class="dim" id="hsum" style="font-size:13px"></span></div>
+  <div class="hscroll" tabindex="0" aria-label="Hourly forecast, scroll sideways"><div class="hgrid" id="hgrid"></div></div>
+  <div class="hleg"><span><i class="lt"></i>Temperature</span><span><i class="lr"></i>Chance of rain</span><span>Blue numbers: expected rain (in)</span><span id="hsrc"></span></div>
 </section>
 
 <section class="two">
   <div class="card">
     <div class="card-h"><h2>7-day forecast</h2><span class="dim" style="font-size:13px">Tap a day for details</span></div>
     <div class="days" id="days"></div>
+    <div class="conf-note dim" id="confnote" hidden></div>
   </div>
   <div class="grid" style="align-content:start">
-    <div class="card"><div class="card-h"><h2>Today in detail</h2></div><p class="today-txt" id="tdet" style="margin:0"></p>
-      <div class="dtl" id="tmore" style="margin-top:14px"></div></div>
+    <div class="card"><div class="card-h"><h2 id="tname">Today</h2></div><p class="today-txt" id="tdet"></p><div class="dtl" id="tmore"></div></div>
+    <div class="card"><div class="card-h"><h2>Rain outlook</h2><span class="dim" style="font-size:13px">Expected totals</span></div>
+      <div class="rtot" id="rtot"></div><div class="rbars" id="rbars" aria-label="Expected rain by day"></div></div>
   </div>
 </section>
 
@@ -103,12 +138,16 @@ UD.boot('index.html', async L => {
   document.title = `${UD.label(L)} weather — Updraft`;
   $('#place').textContent = UD.label(L);
 
-  /* place chips */
-  const chips = [UD.HOME, ...UD.saved()].filter((x, i, a) => a.findIndex(y => UD.label(y) === UD.label(x)) === i);
-  if (chips.length > 1 || !UD.isHome(L)) $('#chips').innerHTML = chips.map(c => `<a href="index.html?${UD.locQuery(c)}" class="${UD.label(c) === UD.label(L) ? 'on' : ''}">${esc(c.name)}</a>`).join('') + `<a href="#" id="gps">🎯 Near me</a>`;
-  const g = $('#gps'); if (g) g.onclick = e => { e.preventDefault(); UD.useGPS(); };
+  /* town selector: our six towns, then saved places, then GPS */
+  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]].map(([name, lat, lon]) => ({name, lat, lon, region: 'TX'}));
+  const near = (a, b) => Math.abs(a.lat - b.lat) < .02 && Math.abs(a.lon - b.lon) < .02;
+  const chips = [...TOWNS, ...UD.saved().filter(x => !TOWNS.some(t => near(t, x)))];
+  if (!chips.some(c => near(c, L))) chips.push(L);
+  $('#chips').innerHTML = chips.map(c => `<a href="index.html?${UD.locQuery(c)}" class="${near(c, L) ? 'on' : ''}"${near(c, L) ? ' aria-current="page"' : ''}>${esc(c.name)}</a>`).join('') + `<a href="#" id="gps">Near me</a>`;
+  $('#gps').onclick = e => { e.preventDefault(); UD.useGPS(); };
   const saveBtn = $('#save');
-  const paintSave = () => saveBtn.textContent = UD.isSaved(L) || UD.isHome(L) ? '★ Saved' : '☆ Save';
+  const paintSave = () => { const on = UD.isSaved(L) || UD.isHome(L) || TOWNS.some(t => near(t, L)); saveBtn.textContent = on ? 'Saved' : 'Save'; saveBtn.setAttribute('aria-pressed', on); saveBtn.hidden = TOWNS.some(t => near(t, L)); };
   paintSave(); saveBtn.onclick = () => { if (!UD.isHome(L)) { UD.toggleSave(L); paintSave(); } };
 
   UD.strip(L, $('#strip'));
@@ -133,52 +172,80 @@ UD.boot('index.html', async L => {
 
   const F = await UD.forecast(L);
   const tz = F.tz, c = F.current;
-  if (F.county && !L.region) {}
-  const sub = [F.county, c && c.time ? `observed ${UD.time(c.time, tz)}${c.where === 'model analysis' ? ' (model analysis)' : ' at ' + c.where}` : ''].filter(Boolean).join(' · ');
-  $('#obs').textContent = sub || F.source;
+  // freshness: show when this page was updated, and refresh itself every 10 minutes
+  const paintUpd = () => { const m = Math.round((Date.now() - F.updated) / 6e4); $('#upd').innerHTML = `Updated <b>${m < 1 ? 'just now' : m + ' min ago'}</b>`; $('#upd').title = 'Updated ' + UD.time(F.updated, tz); };
+  paintUpd(); setInterval(paintUpd, 60e3);
+  const reload = () => { if (Date.now() - F.updated > 10 * 60e3) location.reload(); };
+  setInterval(() => { if (!document.hidden) reload(); }, 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+
+  $('#obs').textContent = [F.county, c && c.time ? `Observed ${UD.time(c.time, tz)}${c.where === 'model analysis' ? ' (model estimate)' : ' at ' + c.where}` : ''].filter(Boolean).join(' · ') || F.source;
+  const D = F.daily, d0 = D[0];
   if (c) {
     $('#nic').innerHTML = UD.icon(c.icon);
     $('#ntemp').textContent = UD.deg(c.temp); $('#ntemp').classList.remove('skeleton');
     $('#ncond').textContent = c.cond || '';
-    const d0 = F.daily[0];
-    $('#nhl').textContent = d0 ? [d0.hi != null ? 'High ' + UD.deg(d0.hi) : null, d0.lo != null ? 'Low ' + UD.deg(d0.lo) : null, c.feels != null && Math.abs(c.feels - c.temp) >= 2 ? 'Feels like ' + UD.deg(c.feels) : null].filter(Boolean).join(' · ') : '';
+    $('#nhl').textContent = d0 ? [d0.hi != null ? 'High ' + UD.deg(d0.hi) : null, d0.lo != null ? 'Low ' + UD.deg(d0.lo) : null, d0.pop ? `${d0.pop}% chance of rain` : null].filter(Boolean).join(' · ') : '';
     const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-    $('#nstats').innerHTML = st('Wind', c.wind != null ? `${UD.compass(c.dir)} ${Math.round(c.wind)} mph${c.gust ? `<span class="dim" style="font-weight:600;font-size:13px"> g${Math.round(c.gust)}</span>` : ''}` : 'Calm')
-      + st('Humidity', c.humidity != null ? Math.round(c.humidity) + '%' : '—') + st('Dew point', UD.deg(c.dew)) + st('Pressure', c.pressure ? c.pressure.toFixed(2) + ' in' : '—');
-  } else { $('#ntemp').textContent = '—'; $('#ntemp').classList.remove('skeleton'); $('#obs').textContent = 'Current conditions are unavailable right now.'; }
-  if (F.sunrise) $('#nsun').innerHTML = `<span>Sunrise <b>${UD.time(UD.omTime(F.sunrise, F.utcOffset), tz)}</b></span><span>Sunset <b>${UD.time(UD.omTime(F.sunset, F.utcOffset), tz)}</b></span>` + (F.uv != null ? `<span>UV index <b>${Math.round(F.uv)}</b></span>` : '') + (c && c.vis != null ? `<span>Visibility <b>${Math.min(10, Math.round(c.vis))} mi</b></span>` : '');
+    $('#nstats').innerHTML = st('Feels like', UD.deg(c.feels ?? c.temp))
+      + st('Wind', c.wind != null && Math.round(c.wind) > 0 ? `${UD.compass(c.dir)} ${Math.round(c.wind)}${c.gust && c.gust > c.wind + 3 ? `<span class="dim" style="font-weight:600;font-size:13px"> g${Math.round(c.gust)}</span>` : ''} <span class="dim" style="font-weight:600;font-size:13px">mph</span>` : 'Calm')
+      + st('Humidity', c.humidity != null ? Math.round(c.humidity) + '%' : '—') + st('Dew point', UD.deg(c.dew))
+      + st('Pressure', c.pressure ? c.pressure.toFixed(2) + ' in' : '—') + st('Visibility', c.vis != null ? (c.vis >= 10 ? '10+' : c.vis.toFixed(c.vis < 3 ? 1 : 0)) + ' mi' : '—');
+  } else { $('#ntemp').textContent = '—'; $('#ntemp').classList.remove('skeleton'); $('#obs').textContent = 'Current conditions are unavailable right now. Showing the forecast.'; }
+  if (F.sunrise) $('#nsun').innerHTML = `<span>Sunrise <b>${UD.time(UD.omTime(F.sunrise, F.utcOffset), tz)}</b></span><span>Sunset <b>${UD.time(UD.omTime(F.sunset, F.utcOffset), tz)}</b></span>` + (F.uv != null ? `<span>UV index <b>${Math.round(F.uv)}</b></span>` : '');
 
-  /* hourly + chart */
-  const H = F.hourly;
+  /* hourly: one aligned strip — time/icon, temperature line, rain chance bars, rain amount, wind */
+  const H = F.hourly, CW = 64;
   $('#hsrc').textContent = 'Source: ' + F.source;
-  $('#hours').innerHTML = H.map((h, i) => `<div class="hr"><div class="t">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon)}<div class="v">${UD.deg(h.temp)}</div><div class="p">${h.pop >= 10 ? '💧' + h.pop + '%' : ''}</div></div>`).join('');
-  if (H.length > 2) {
-    const W = H.length * 80, Hh = 120, ts = H.map(h => h.temp), mn = Math.min(...ts) - 2, mx = Math.max(...ts) + 2;
-    const x = i => i * 80 + 37, y = v => 18 + (1 - (v - mn) / (mx - mn || 1)) * 70;
-    const path = H.map((h, i) => `${i ? 'L' : 'M'}${x(i)},${y(h.temp).toFixed(1)}`).join('');
-    const bars = H.map((h, i) => h.pop ? `<rect x="${x(i) - 14}" y="${Hh - h.pop * .28}" width="28" height="${h.pop * .28}" rx="3" fill="rgba(61,220,255,.35)"/>` : '').join('');
-    $('#hchart').setAttribute('viewBox', `0 0 ${W} ${Hh}`);
-    $('#hchart').innerHTML = `<defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".35"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></linearGradient></defs>${bars}<path d="${path}L${x(H.length - 1)},${Hh}L${x(0)},${Hh}Z" fill="url(#tg)"/><path d="${path}" fill="none" stroke="#FF8A3D" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-    const sc = $('#hours'); sc.addEventListener('scroll', () => $('#hchart').style.transform = `translateX(${-sc.scrollLeft}px)`);
-    $('#hchart').style.width = W + 'px'; $('#hchart').parentElement.style.overflow = 'hidden';
+  if (H.length) {
+    const W = H.length * CW, ts = H.map(h => h.temp), mn = Math.min(...ts), mx = Math.max(...ts), x = i => i * CW + CW / 2;
+    const y = v => 24 + (1 - (v - mn) / (mx - mn || 1)) * 46;
+    const pts = H.map((h, i) => [x(i), y(h.temp)]);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1].toFixed(1)).join('');
+    const tchart = `<svg class="ch" width="${W}" height="86" viewBox="0 0 ${W} 86" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".22"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line}L${x(H.length - 1)},86L${x(0)},86Z" fill="url(#tg)"/><path d="${line}" fill="none" stroke="#FF8A3D" stroke-width="2" stroke-linejoin="round"/>
+      ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1].toFixed(1)}" r="2.5" fill="#FF8A3D"/><text x="${p[0]}" y="${(p[1] - 8).toFixed(1)}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Inter,sans-serif">${Math.round(H[i].temp)}°</text>`).join('')}</svg>`;
+    const rchart = `<svg class="ch" width="${W}" height="54" viewBox="0 0 ${W} 54" aria-hidden="true"><line x1="0" x2="${W}" y1="53.5" y2="53.5" stroke="rgba(255,255,255,.08)"/>
+      ${H.map((h, i) => { const p = h.pop || 0, bh = p * .36; return `<rect x="${x(i) - 13}" y="${53 - bh}" width="26" height="${bh}" rx="3" fill="#3DDCFF" fill-opacity="${.25 + p / 160}"/>${p >= 10 ? `<text x="${x(i)}" y="${48 - bh}" text-anchor="middle" fill="#8FE3FF" font-size="11" font-weight="600" font-family="Inter,sans-serif">${p}%</text>` : ''}`; }).join('')}</svg>`;
+    const wind = h => { const sp = typeof h.wind === 'string' ? parseInt(h.wind.split(' to ').pop()) : h.wind; return isNaN(sp) ? '' : `<b>${esc(String(h.dir || ''))}</b> ${sp}${h.gust && h.gust > sp + 7 ? `<br>g${Math.round(h.gust)}` : ''}`; };
+    $('#hgrid').style.width = W + 'px';
+    $('#hgrid').innerHTML = `<div class="hrow">${H.map((h, i) => `<div><div class="t${i ? '' : ' now'}">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon).replace('<svg', '<svg class="i"')}</div>`).join('')}</div>`
+      + tchart + rchart
+      + `<div class="hrow">${H.map(h => `<div><div class="q">${h.qpf >= .01 ? h.qpf.toFixed(2).replace(/^0/, '') + '"' : ''}</div><div class="w">${wind(h)}</div></div>`).join('')}</div>`;
+    const rainH = H.filter(h => (h.pop || 0) >= 40), tot = H.reduce((s, h) => s + (h.qpf || 0), 0);
+    $('#hsum').textContent = rainH.length ? `Rain most likely ${UD.hour(rainH[0].t, tz)}${rainH.length > 1 ? '–' + UD.hour(rainH[rainH.length - 1].t, tz) : ''}${tot >= .01 ? ` · about ${tot.toFixed(2).replace(/^0/, '')}" total` : ''}` : `Dry next 24 hours · ${Math.round(mn)}° to ${Math.round(mx)}°`;
   }
 
-  /* daily */
-  const D = F.daily, all = D.flatMap(d => [d.hi, d.lo]).filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all);
-  $('#days').innerHTML = D.map((d, i) => {
-    const a = d.lo ?? d.hi, b = d.hi ?? d.lo, l = (a - lo) / (hi - lo || 1) * 100, w = Math.max(4, (b - a) / (hi - lo || 1) * 100);
-    const nm = i === 0 ? (d.hi == null ? 'Tonight' : 'Today') : UD.dayName(d.date, tz, {weekday: 'long'});
-    return `<button class="day" type="button" aria-expanded="false"><span class="n">${esc(nm)}<small>${UD.dayName(d.date, tz, {month: 'short', day: 'numeric'})}</small></span>${UD.icon(d.icon)}<span class="c">${esc(d.cond)}</span>
-      <span class="p">${d.pop ? '💧' + d.pop + '%' : ''}</span><span class="lo">${d.lo != null ? UD.deg(d.lo) : ''}</span><span class="bar"><i style="left:${l}%;width:${w}%"></i></span><span class="hi">${d.hi != null ? UD.deg(d.hi) : ''}</span>
-      <span class="day-x">${esc(d.detail || '')}${d.night ? `<br><b style="color:#fff">${esc(d.nightName || 'Night')}:</b> ${esc(d.night)}` : ''}</span></button>`;
-  }).join('');
-  UD.$$('.day').forEach(b => b.onclick = () => b.setAttribute('aria-expanded', b.classList.toggle('open')));
-  const d0 = D[0];
+  /* 7-day: rain amount + confidence on every day; tap for the full forecast */
+  const all = D.flatMap(d => [d.hi, d.lo]).filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all);
+  const drop = '<svg width="9" height="11" viewBox="0 0 10 12" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M5 0C5 0 0 6 0 8.2A5 5 0 0 0 10 8.2C10 6 5 0 5 0z" fill="#8FE3FF"/></svg>';
+  const amt = v => v >= .01 ? (v < .1 ? '<0.1' : v.toFixed(v < 1 ? 2 : 1).replace(/^0/, '')) + '"' : '';
+  const drawDays = (conf = {}) => {
+    $('#days').innerHTML = D.map((d, i) => {
+      const a = d.lo ?? d.hi, b = d.hi ?? d.lo, l = (a - lo) / (hi - lo || 1) * 100, w = Math.max(4, (b - a) / (hi - lo || 1) * 100);
+      const nm = i === 0 ? (d.hi == null ? 'Tonight' : 'Today') : UD.dayName(d.date, tz, {weekday: 'long'}), cf = conf[String(d.date).slice(0, 10)];
+      return `<button class="day" type="button" aria-expanded="false"><span class="n">${esc(nm)}<small>${UD.dayName(d.date, tz, {month: 'short', day: 'numeric'})}${cf ? `<i class="cf ${cf.level}" title="${cf.level} confidence"></i>` : ''}</small></span>${UD.icon(d.icon)}<span class="c">${esc(d.cond)}</span>
+        <span class="p">${d.pop ? drop + d.pop + '%' : ''}${amt(d.qpf) ? `<small>${amt(d.qpf)}</small>` : ''}</span><span class="lo">${d.lo != null ? UD.deg(d.lo) : ''}</span><span class="bar"><i style="left:${l}%;width:${w}%"></i></span><span class="hi">${d.hi != null ? UD.deg(d.hi) : ''}</span>
+        <span class="day-x">${esc(d.detail || '')}${d.night ? `<br><b style="color:#fff">${esc(d.nightName || 'Night')}:</b> ${esc(d.night)}` : ''}
+          <span class="dx"><div>High / low<b>${d.hi != null ? UD.deg(d.hi) : '—'} / ${d.lo != null ? UD.deg(d.lo) : '—'}</b></div><div>Rain chance<b>${d.pop || 0}%</b></div><div>Expected rain<b>${amt(d.qpf) || 'None'}</b></div><div>Wind<b>${esc(d.wind || '—')}</b></div>${d.uv != null ? `<div>UV index<b>${Math.round(d.uv)}</b></div>` : ''}${cf ? `<div title="${esc(cf.why)}">Confidence<b style="text-transform:capitalize">${cf.level}</b></div>` : ''}</span></span></button>`;
+    }).join('');
+    UD.$$('.day').forEach(bt => bt.onclick = () => bt.setAttribute('aria-expanded', bt.classList.toggle('open')));
+  };
+  drawDays();
+  UD.safe(UD.confidence(L)).then(conf => { if (!conf || !Object.keys(conf).length) return; drawDays(conf);
+    $('#confnote').hidden = false;
+    $('#confnote').innerHTML = `<span>Forecast confidence:</span><span><i class="cf high"></i> High</span><span><i class="cf medium"></i> Medium</span><span><i class="cf low"></i> Low</span><span>from 31 runs of the GFS model</span>`; });
+
+  /* today + rain outlook */
   if (d0) {
+    $('#tname').textContent = d0.name || 'Today';
     $('#tdet').textContent = d0.detail || '';
     const m = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-    $('#tmore').innerHTML = m('Rain chance', (d0.pop || 0) + '%') + m('Wind', esc(d0.wind || '—')) + m(d0.hi != null ? 'High' : 'Low', UD.deg(d0.hi ?? d0.lo));
+    $('#tmore').innerHTML = m('Rain chance', (d0.pop || 0) + '%') + m('Expected rain', amt(d0.qpf) || 'None') + m('Wind', esc(d0.wind || (c && c.wind != null ? `${UD.compass(c.dir)} ${Math.round(c.wind)} mph` : '—'))) + m(d0.hi != null ? 'High' : 'Low', UD.deg(d0.hi ?? d0.lo));
   }
+  const q = D.map(d => d.qpf || 0), sum = n => q.slice(0, n).reduce((a, b) => a + b, 0), h24 = H.reduce((s, h) => s + (h.qpf || 0), 0), qm = Math.max(.25, ...q);
+  const fmt = v => v < .01 ? '0"' : v.toFixed(2).replace(/^0/, '') + '"';
+  $('#rtot').innerHTML = `<div><span>Next 24 hrs</span><b>${fmt(h24)}</b></div><div><span>3 days</span><b>${fmt(sum(3))}</b></div><div><span>7 days</span><b>${fmt(sum(7))}</b></div>`;
+  $('#rbars').innerHTML = D.map((d, i) => `<div title="${esc(fmt(q[i]))}"><em>${q[i] >= .01 ? fmt(q[i]) : ''}</em><i style="height:${Math.max(2, q[i] / qm * 56)}px"></i>${i ? UD.dayName(d.date, tz, {weekday: 'short'}) : 'Today'}</div>`).join('');
 
   /* morning graphic (home area only) */
   if (UD.isHome(L) || /Brazoria/.test(F.county || '')) {
