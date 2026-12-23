@@ -43,7 +43,15 @@ h3{font-size:16px;font-weight:700}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:22px;letter-spacing:-.02em}
 .brand svg{width:34px;height:34px}
 .brand:hover{color:#fff}
-.nav{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.nav{display:flex;gap:2px;flex:1;min-width:0;align-items:center}
+.nav .more{position:relative}
+.nav .more summary{list-style:none;cursor:pointer;color:rgba(255,255,255,.78);font-weight:600;font-size:14px;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.nav .more summary::-webkit-details-marker{display:none}
+.nav .more summary::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.nav .more summary:hover,.nav .more[open] summary{color:#fff;background:rgba(255,255,255,.07)}
+.nav .more summary.on{color:#fff;background:rgba(61,220,255,.14)}
+.more-m{position:absolute;top:calc(100% + 8px);left:0;min-width:220px;display:flex;flex-direction:column;padding:6px;background:#0C1838;border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);z-index:1100}
+.more-m a{padding:10px 12px}
 .nav::-webkit-scrollbar{display:none}
 .nav a{color:rgba(255,255,255,.78);font-weight:600;font-size:14px;padding:8px 10px;white-space:nowrap;border-radius:8px}
 .nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
@@ -173,7 +181,9 @@ footer a{color:var(--muted)}
   .top .wrap{flex-wrap:wrap;gap:10px}
   .menu-btn{display:grid;place-items:center;margin-left:auto}
   .nav{order:3;flex-basis:100%;display:none;flex-direction:column}
-  .top.open .nav{display:flex}
+  .top.open .nav{display:flex;align-items:stretch}
+  .nav .more summary{display:none}
+  .nav .more .more-m{position:static;display:flex;padding:0;background:none;border:0;box-shadow:none;min-width:0}
   .search{order:2;flex:1 1 100%}
   .top .btn.app{display:none}
   .temp{font-size:76px}
@@ -238,3 +248,10 @@ body.app main>.wrap{gap:16px}
 .spon .k{flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
 .spon .t{flex:1;min-width:0}
 .spon .go{color:var(--cyan2);font-weight:700;flex:0 0 auto}
+/* accessibility: visible keyboard focus, skip link, reduced motion, comfortable tap targets */
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:6px}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:9999;background:var(--cyan);color:var(--ink);font-weight:800;padding:10px 16px;border-radius:10px;transition:top .15s}
+.skip:focus{top:12px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media (pointer:coarse){.nav a{min-height:44px;display:inline-flex;align-items:center}.seg button,#chips a{min-height:40px;display:inline-flex;align-items:center}footer a{display:inline-block;padding:8px 0}}

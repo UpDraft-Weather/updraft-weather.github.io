@@ -11,9 +11,11 @@ UD.RAW = 'https://raw.githubusercontent.com/' + UD.REPO + '/main/';
 UD.UA = {Accept: 'application/geo+json'};
 
 const PAGES = [
-  ['index.html', 'Forecast'], ['radar.html', 'Radar & storms'], ['severe.html', 'Severe'], ['hurricane.html', 'Hurricanes'],
-  ['fishing.html', 'Fishing & marine'], ['discussion.html', 'Discussion'], ['rain.html', 'Rainfall'], ['climate.html', 'Climate'], ['report.html', 'Report card'],
+  ['index.html', 'Forecast'], ['radar.html', 'Radar & storms'], ['severe.html', 'Alerts'], ['hurricane.html', 'Hurricanes'], ['rain.html', 'Rainfall'],
 ];
+// the rest sit under "More" on wide screens (and are listed in full in the phone menu)
+const MORE = [['fishing.html', 'Fishing & marine'], ['discussion.html', 'Forecast discussion'], ['climate.html', 'Climate & records'],
+  ['report.html', 'Forecast report card'], ['status.html', 'System status']];
 
 /* ---------------------------------------------------------------- small helpers */
 UD.$ = (s, r = document) => r.querySelector(s);
@@ -168,8 +170,8 @@ function appChrome(active) {
   document.body.classList.add('app');
   const page = location.pathname.split('/').pop() || 'index.html';
   const TITLES = {'radar.html': 'Radar & storms', 'severe.html': 'Alerts', 'hurricane.html': 'Hurricanes', 'fishing.html': 'Fishing & marine', 'discussion.html': 'Forecast discussion',
-    'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'advertise.html': 'Advertise', 'forecast.html': 'Forecast'};
-  const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html', 'advertise.html'].includes(page);
+    'climate.html': 'Climate & records', 'report.html': 'Report card', 'more.html': 'More', 'advertise.html': 'Advertise', 'forecast.html': 'Forecast', 'rain.html': 'Rainfall', 'status.html': 'System status'};
+  const back = ['hurricane.html', 'discussion.html', 'climate.html', 'report.html', 'advertise.html', 'rain.html', 'status.html'].includes(page);
   const top = document.createElement('header'); top.className = 'top apptop';
   top.innerHTML = `<div class="wrap">${back ? `<a class="aback" href="more.html" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<a class="brand" href="index.html" aria-label="Updraft home">${UD.LOGO}</a>`}
     <b class="atitle">${UD.esc(TITLES[page] || 'Updraft')}</b>
@@ -192,12 +194,16 @@ function appChrome(active) {
   });
 }
 UD.chrome = (active) => {
+  const main = document.querySelector('main');
+  if (main && !main.id) main.id = 'main';
+  if (main) document.body.insertAdjacentHTML('afterbegin', '<a class="skip" href="#main">Skip to content</a>');
   if (UD.APP) { appChrome(active); return; }
   const top = document.createElement('header'); top.className = 'top';
   top.innerHTML = `<div class="wrap">
     <a class="brand" href="index.html">${UD.LOGO}<span>Updraft</span></a>
     <button class="menu-btn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="nav" aria-label="Sections">${PAGES.map(([h, t]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}>${UD.esc(t)}</a>`).join('')}</nav>
+    <nav class="nav" aria-label="Sections">${PAGES.map(([h, t]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}>${UD.esc(t)}</a>`).join('')}
+      <details class="more"><summary${MORE.some(m => m[0] === active) ? ' class="on"' : ''}>More</summary><div class="more-m">${MORE.map(([h, t]) => `<a href="${h}"${h === active ? ' class="on" aria-current="page"' : ''}>${UD.esc(t)}</a>`).join('')}</div></details></nav>
     <div class="search" role="search">
       <label><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <span class="sr">Search a location</span><input id="q" type="search" autocomplete="off" placeholder="Search city, ZIP or place" aria-controls="qres"></label>
@@ -205,8 +211,12 @@ UD.chrome = (active) => {
     </div>
     <a class="btn app" href="../app/">Get the app</a></div>`;
   document.body.prepend(top);
+  const dm = UD.$('details.more', top);
+  const wide = matchMedia('(min-width:901px)');
+  document.addEventListener('click', e => { if (wide.matches && dm.open && !dm.contains(e.target)) dm.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dm.open) { dm.open = false; UD.$('summary', dm).focus(); } });
   const mb = UD.$('.menu-btn', top);
-  mb.onclick = () => { const o = top.classList.toggle('open'); mb.setAttribute('aria-expanded', o); };
+  mb.onclick = () => { const o = top.classList.toggle('open'); mb.setAttribute('aria-expanded', o); dm.open = o; };
   searchBox(UD.$('#q', top), UD.$('#qres', top));
 
   const f = document.createElement('footer');

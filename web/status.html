@@ -42,7 +42,7 @@ UD.boot('status.html', async L => {
   async function probe(url, judge, opts = {}) {
     const t0 = performance.now();
     try {
-      const r = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Date.now(), {signal: AbortSignal.timeout(15000), headers: opts.headers || {}});
+      const r = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(15000), headers: opts.headers || {}});
       const ms = Math.round(performance.now() - t0);
       if (!r.ok) return {cls: 'down', right: 'HTTP ' + r.status, sub: ms + ' ms'};
       const body = opts.text ? await r.text() : await r.json();
@@ -77,7 +77,7 @@ UD.boot('status.html', async L => {
     ['Extra posts', 'Evening, weekend, marine and fishing posts', 26 * 60], ['Health check', 'Watches the other jobs and reports problems', 8 * 60]];
   async function automation() {
     let j = null;
-    try { const r = await fetch('https://api.github.com/repos/UpDraft-Weather/updraft-weather.github.io/actions/runs?per_page=60', {signal: AbortSignal.timeout(15000)}); if (r.ok) j = await r.json(); } catch (e) {}
+    try { const r = await fetch('https://api.github.com/repos/UpDraft-Weather/updraft-weather.github.io/actions/runs?per_page=60', {cache: 'no-store', signal: AbortSignal.timeout(15000)}); if (r.ok) j = await r.json(); } catch (e) {}
     if (!j) { $('#auto').innerHTML = row('slow', 'GitHub', 'Run history is unavailable right now', 'Unknown'); return []; }
     const out = JOBS.map(([name, what, maxMin]) => {
       const runs = j.workflow_runs.filter(r => r.name === name);
