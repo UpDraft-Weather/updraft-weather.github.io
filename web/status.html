@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System status — Updraft</title>
+<meta name="description" content="Live status of every data source and automated system behind Updraft Weather: National Weather Service feeds, radar, storm tracking, forecasts and posting.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.overall{display:flex;align-items:center;gap:14px;border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-left:4px solid var(--c,#34D399)}
+.overall b{font-size:17px}.overall small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 0;border-top:1px solid rgba(255,255,255,.06)}
+.row:first-child{border-top:0}
+.row i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.row b{font-weight:650}.row small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+.row .r{text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .r em{display:block;font-style:normal;font-size:12px;color:var(--dim)}
+.ok{--c:#34D399}.slow{--c:#FFC94D}.down{--c:#F43F5E}.wait{--c:rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">System status</span><h1 style="margin-top:4px">Is everything working?</h1>
+    <p>Live checks of every data source and automated job behind Updraft. This page re-checks every minute. When a source has trouble, Updraft switches to a backup where one exists.</p></div></div>
+  <section class="overall wait" id="overall"><div><b>Checking…</b><small>Running live checks</small></div></section>
+  <section class="card"><div class="card-h"><h2>Data sources</h2><span class="dim" style="font-size:13px" id="t1"></span></div><div class="rows" id="src"></div></section>
+  <section class="card"><div class="card-h"><h2>Automation</h2><a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions">All runs on GitHub</a></div><div class="rows" id="auto"></div></section>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('status.html', async L => {
+  const $ = UD.$, esc = UD.esc, tz = UD.TZ_HOME;
+  const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+  const row = (cls, name, what, right, sub) => `<div class="row ${cls}"><i aria-hidden="true"></i><div><b>${esc(name)}</b><small>${esc(what)}</small></div><div class="r">${right}${sub ? `<em>${sub}</em>` : ''}</div></div>`;
+  // each check: fetch once with a timeout, time it, and judge the data inside
+  async function probe(url, judge, opts = {}) {
+    const t0 = performance.now();
+    try {
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Date.now(), {signal: AbortSignal.timeout(15000), headers: opts.headers || {}});
+      const ms = Math.round(performance.now() - t0);
+      if (!r.ok) return {cls: 'down', right: 'HTTP ' + r.status, sub: ms + ' ms'};
+      const body = opts.text ? await r.text() : await r.json();
+      const v = judge ? judge(body) : {};
+      return {cls: v.cls || (ms > 4000 ? 'slow' : 'ok'), right: v.right || (ms > 4000 ? 'Slow' : 'Working'), sub: v.sub || ms + ' ms'};
+    } catch (e) { return {cls: 'down', right: 'Not answering', sub: e.name === 'TimeoutError' ? 'timed out' : 'blocked or offline'}; }
+  }
+  const fresh = (t, okMin, slowMin) => { const m = (Date.now() - t) / 6e4; return {cls: m <= okMin ? 'ok' : m <= slowMin ? 'slow' : 'down', right: m <= okMin ? 'Working' : 'Delayed', sub: 'data from ' + ago(t)}; };
+  const SRC = [
+    ['National Weather Service alerts', 'Watches, warnings and advisories', () => probe('https://api.weather.gov/alerts/active/count', null, {headers: UD.UA})],
+    ['National Weather Service forecasts', 'Forecasts and current conditions', () => probe('https://api.weather.gov/points/29.1694,-95.4319', null, {headers: UD.UA})],
+    ['NWS radar (Houston)', 'Live radar images', () => probe('https://opengeo.ncep.noaa.gov/geoserver/khgx/khgx_sr_bref/ows?service=WMS&version=1.3.0&request=GetCapabilities', x => {
+      const ts = [...x.matchAll(/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)/g)].map(m => Date.parse(m[1])).filter(t => t <= Date.now() + 6e4);
+      return ts.length ? fresh(Math.max(...ts), 15, 45) : {}; }, {text: true})],
+    ['Radar storm tracking', 'Storm paths and arrival times (Iowa Environmental Mesonet)', () => probe('https://mesonet.agron.iastate.edu/geojson/nexrad_attr.geojson', j => {
+      const t = Math.max(0, ...(j.features || []).map(f => Date.parse(f.properties.valid) || 0)); return t ? {...fresh(t, 20, 60), right: `${(j.features || []).length} storms`} : {cls: 'slow', right: 'No storms reported'}; })],
+    ['Backup alert feed', 'Updraft copy of active alerts, used when the NWS is busy', () => probe(UD.RAW + 'status/live_alerts.json', j => ({cls: 'ok', right: `${(j.features || []).length} alerts`, sub: 'last changed ' + ago(Date.parse(j.updated))}))],
+    ['Open-Meteo forecasts', 'Backup forecasts, rain amounts and feels-like', () => probe('https://api.open-meteo.com/v1/forecast?latitude=29.17&longitude=-95.43&current=temperature_2m')],
+    ['Forecast confidence', '31-run GFS ensemble (Open-Meteo)', () => probe('https://ensemble-api.open-meteo.com/v1/ensemble?latitude=29.17&longitude=-95.43&hourly=temperature_2m&models=gfs025&forecast_days=1')],
+    ['Rain gauges', 'Official daily totals (Iowa Environmental Mesonet)', () => probe(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=LBX&network=TX_ASOS&year=${UD.ymd(Date.now(), tz).slice(0, 4)}`)],
+    ['National Hurricane Center', 'Tropical storms and forecast cones', () => probe('https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer?f=json')],
+  ];
+  async function sources() {
+    $('#src').innerHTML = SRC.map(([n, w]) => row('wait', n, w, 'Checking…')).join('');
+    const res = await Promise.all(SRC.map(s => s[2]()));
+    $('#src').innerHTML = res.map((r, i) => row(r.cls, SRC[i][0], SRC[i][1], r.right, r.sub)).join('');
+    $('#t1').textContent = 'Checked ' + UD.time(Date.now(), tz);
+    return res;
+  }
+  // GitHub Actions: the latest run of each automated job
+  const JOBS = [['Daily weather graphic', 'Morning forecast graphic, website build and posts', 26 * 60], ['Storm alerts', 'Watches warnings, storm tracking and phone alerts (runs around the clock)', 90],
+    ['Extra posts', 'Evening, weekend, marine and fishing posts', 26 * 60], ['Health check', 'Watches the other jobs and reports problems', 8 * 60]];
+  async function automation() {
+    let j = null;
+    try { const r = await fetch('https://api.github.com/repos/UpDraft-Weather/updraft-weather.github.io/actions/runs?per_page=60', {signal: AbortSignal.timeout(15000)}); if (r.ok) j = await r.json(); } catch (e) {}
+    if (!j) { $('#auto').innerHTML = row('slow', 'GitHub', 'Run history is unavailable right now', 'Unknown'); return []; }
+    const out = JOBS.map(([name, what, maxMin]) => {
+      const runs = j.workflow_runs.filter(r => r.name === name);
+      if (!runs.length) return ['slow', name, what, 'No recent runs'];
+      const last = runs[0], done = runs.find(r => r.status === 'completed'), t = Date.parse(last.updated_at);
+      if (last.status !== 'completed') return ['ok', name, what, 'Running now', 'started ' + ago(Date.parse(last.run_started_at || last.created_at))];
+      const ok = done.conclusion === 'success', late = (Date.now() - t) / 6e4 > maxMin;
+      return [ok && !late ? 'ok' : !ok ? 'down' : 'slow', name, what, ok ? (late ? 'Overdue' : 'Succeeded') : 'Failed', ago(t)];
+    });
+    $('#auto').innerHTML = out.map(o => row(...o)).join('');
+    return out;
+  }
+  async function all() {
+    const [s, a] = await Promise.all([sources(), automation()]);
+    const bad = s.filter(r => r.cls === 'down').length + a.filter(r => r[0] === 'down').length, slow = s.filter(r => r.cls === 'slow').length + a.filter(r => r[0] === 'slow').length;
+    const o = $('#overall'); o.className = 'overall ' + (bad ? 'down' : slow ? 'slow' : 'ok');
+    o.innerHTML = `<div><b>${bad ? `${bad} system${bad > 1 ? 's' : ''} having trouble` : slow ? 'Working, with minor delays' : 'All systems working'}</b><small>${bad ? 'Updraft uses backups where it can. Alerts and radar keep working from other sources.' : 'Last checked ' + UD.time(Date.now(), tz)}</small></div>`;
+  }
+  all(); setInterval(() => { if (!document.hidden) all(); }, 60e3);
+});
+</script>
+</body>
+</html>

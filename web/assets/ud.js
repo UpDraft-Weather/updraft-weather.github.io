@@ -12,7 +12,7 @@ UD.UA = {Accept: 'application/geo+json'};
 
 const PAGES = [
   ['index.html', 'Forecast'], ['radar.html', 'Radar & storms'], ['severe.html', 'Severe'], ['hurricane.html', 'Hurricanes'],
-  ['fishing.html', 'Fishing & marine'], ['discussion.html', 'Discussion'], ['climate.html', 'Climate'], ['report.html', 'Report card'],
+  ['fishing.html', 'Fishing & marine'], ['discussion.html', 'Discussion'], ['rain.html', 'Rainfall'], ['climate.html', 'Climate'], ['report.html', 'Report card'],
 ];
 
 /* ---------------------------------------------------------------- small helpers */
@@ -212,7 +212,7 @@ UD.chrome = (active) => {
   const f = document.createElement('footer');
   f.innerHTML = `<div class="wrap"><span style="display:flex;align-items:center;gap:8px;color:#fff;font-weight:800">${UD.LOGO.replace('<svg', '<svg width="22" height="22"')} Updraft</span>
     <a href="index.html">Forecast</a><a href="radar.html">Radar</a><a href="../app/">iPhone app</a>
-    <a href="https://www.facebook.com/UpDraftWeather1">Facebook</a><a href="../privacy.html">Privacy</a>
+    <a href="https://www.facebook.com/UpDraftWeather1">Facebook</a><a href="status.html">System status</a><a href="../privacy.html">Privacy</a>
     <span style="margin-left:auto">Data: National Weather Service, NOAA, NHC, USGS, Iowa Environmental Mesonet, Open-Meteo. Not an official warning source — always follow the NWS and local officials.</span></div>`;
   document.body.append(f);
 };

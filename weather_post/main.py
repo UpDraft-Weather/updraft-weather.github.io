@@ -238,7 +238,7 @@ def build_site(cfg: dict, ctx: dict, now: datetime) -> None:
 
 
 WEB_PAGES = ["index.html", "radar.html", "tracker.html", "severe.html", "hurricane.html", "fishing.html", "discussion.html", "climate.html",
-             "report.html", "advertise.html"]
+             "report.html", "rain.html", "status.html", "advertise.html"]
 
 
 def _web_version(src: Path) -> str:

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rainfall tracker — Updraft</title>
+<meta name="description" content="How much rain has fallen in Angleton, Lake Jackson, Freeport, West Columbia, Alvin and Pearland: today, this week, this month and this year, plus the rain expected next.">
+<meta name="theme-color" content="#070D22">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ud.css">
+<style>
+.kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.kp div{background:rgba(7,13,34,.45);border-radius:12px;padding:12px 14px}
+.kp span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.kp b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font-size:13px;font-weight:600;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted)}
+.seg button.on{background:rgba(61,220,255,.14);border-color:rgba(61,220,255,.45);color:#fff}
+.chart svg{width:100%;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);text-align:right;padding:0 10px 8px}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0}
+.tbl td{text-align:right;padding:10px;border-top:1px solid rgba(255,255,255,.06)}
+.tbl td:first-child{font-weight:650}
+.tbl .fut{color:var(--cyan2)}
+.scroll{overflow-x:auto}
+.note{font-size:12.5px;color:var(--dim);margin:12px 0 0}
+@media (max-width:900px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp div:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="strip" id="strip"></div>
+<main><div class="wrap">
+  <div class="page-h"><div><span class="kicker">Rainfall tracker</span><h1 style="margin-top:4px">How much rain has fallen</h1>
+    <p>Official rain gauge totals from local airports, plus estimates for every town and the rain expected over the next week.</p></div></div>
+
+  <section class="card">
+    <div class="card-h"><h2>Rain gauge: <span id="gname">—</span></h2><div class="seg" id="gseg" role="group" aria-label="Choose a rain gauge"></div></div>
+    <div class="kp" id="gkp"><div class="skeleton" style="height:64px"></div></div>
+    <div class="card-h" style="margin:20px 0 8px"><h3>Each month this year</h3><span class="dim" style="font-size:13px" id="gsrc"></span></div>
+    <div class="chart" id="gchart"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Every town</h2><span class="dim" style="font-size:13px">Estimated rainfall in inches</span></div>
+    <div class="scroll"><table class="tbl" id="ttable"><thead><tr><th>Town</th><th>Today</th><th>7 days</th><th>30 days</th><th>90 days</th><th class="fut">Next 7 days</th></tr></thead><tbody><tr><td colspan="6"><span class="dim">Loading…</span></td></tr></tbody></table></div>
+    <p class="note">Town estimates blend radar, rain gauges and weather models (Open-Meteo), so they can differ a little from the official gauge above. "Next 7 days" is the forecast.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Daily rain: <span id="dname">—</span></h2><div class="seg" id="dseg" role="group" aria-label="Choose a town"></div></div>
+    <div class="chart" id="dchart"></div>
+    <p class="note"><span style="color:#3DDCFF">■</span> Last 30 days &nbsp; <span style="color:rgba(143,227,255,.45)">■</span> Forecast next 7 days</p>
+  </section>
+</div></main>
+<script src="assets/ud.js"></script>
+<script>
+UD.boot('rain.html', async L => {
+  const $ = UD.$, esc = UD.esc, tz = UD.TZ_HOME;
+  UD.strip(L, $('#strip'));
+  const fmt = v => v == null ? '—' : v < .005 ? '0.00"' : v.toFixed(2) + '"';
+  const today = UD.ymd(Date.now(), tz);
+
+  /* official gauges (airport weather stations), via the Iowa Environmental Mesonet */
+  const GAUGES = [['LBX', 'Angleton / Lake Jackson'], ['LVJ', 'Pearland'], ['HOU', 'Houston Hobby'], ['GLS', 'Galveston']];
+  let g = 0;
+  async function gauge() {
+    const [id, name] = GAUGES[g];
+    $('#gname').textContent = name;
+    $('#gseg').innerHTML = GAUGES.map(([k, n], i) => `<button type="button" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}">${esc(n.split(' / ')[0])}</button>`).join('');
+    UD.$$('#gseg button').forEach((b, i) => b.onclick = () => { g = i; gauge(); });
+    const yr = today.slice(0, 4);
+    const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${id}&network=TX_ASOS&year=${yr}`, {ttl: 1800}));
+    if (!j || !j.data) { $('#gkp').innerHTML = '<p class="err">The rain gauge archive is not answering right now. Try again in a few minutes.</p>'; $('#gchart').innerHTML = ''; return; }
+    const D = j.data.filter(r => r.date <= today && r.precip != null), by = Object.fromEntries(D.map(r => [r.date, Math.max(0, r.precip)]));
+    const day = n => UD.ymd(Date.now() - n * 864e5, tz), sumDays = n => Array.from({length: n}, (_, i) => by[day(i)] || 0).reduce((a, b) => a + b, 0);
+    const mtd = D.filter(r => r.date.slice(0, 7) === today.slice(0, 7)).reduce((s, r) => s + Math.max(0, r.precip), 0);
+    const ytd = D.reduce((s, r) => s + Math.max(0, r.precip), 0);
+    $('#gkp').innerHTML = [['Today', by[today]], ['Yesterday', by[day(1)]], ['Last 7 days', sumDays(7)], ['This month', mtd], ['This year', ytd]].map(([k, v]) => `<div><span>${k}</span><b>${fmt(v)}</b></div>`).join('');
+    const mon = Array.from({length: 12}, (_, m) => D.filter(r => +r.date.slice(5, 7) === m + 1).reduce((s, r) => s + Math.max(0, r.precip), 0));
+    const curM = +today.slice(5, 7), mx = Math.max(1, ...mon), W = 720, Hh = 190, bw = W / 12;
+    $('#gchart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly rainfall this year">${mon.map((v, m) => { const h = v / mx * 130, x = m * bw;
+      return `<rect x="${x + bw * .18}" y="${160 - h}" width="${bw * .64}" height="${Math.max(1, h)}" rx="4" fill="${m + 1 > curM ? 'rgba(255,255,255,.06)' : '#3DDCFF'}" fill-opacity="${m + 1 === curM ? .65 : 1}"/>
+        ${m + 1 <= curM ? `<text x="${x + bw / 2}" y="${152 - h}" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="Inter,sans-serif">${v.toFixed(1)}</text>` : ''}
+        <text x="${x + bw / 2}" y="180" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="11.5" font-family="Inter,sans-serif">${new Date(2026, m, 1).toLocaleString('en-US', {month: 'short'})}</text>`; }).join('')}</svg>`;
+    $('#gsrc').textContent = `K${id} · official daily totals · inches`;
+  }
+  gauge();
+
+  /* every town: Open-Meteo estimates for the past 90 days plus the 7-day forecast (one request for all six) */
+  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
+  const om = await UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${TOWNS.map(t => t[1])}&longitude=${TOWNS.map(t => t[2])}&daily=precipitation_sum&past_days=92&forecast_days=7&precipitation_unit=inch&timezone=America%2FChicago`, {ttl: 1800}));
+  if (!om) { $('#ttable tbody').innerHTML = '<tr><td colspan="6"><span class="err">Rain estimates are unavailable right now.</span></td></tr>'; return; }
+  const rows = (Array.isArray(om) ? om : [om]).map(r => r.daily);
+  const ti = rows[0].time.indexOf(today);
+  const past = (d, n) => d.precipitation_sum.slice(Math.max(0, ti - n + 1), ti + 1).reduce((a, b) => a + (b || 0), 0);
+  const next = d => d.precipitation_sum.slice(ti + 1, ti + 8).reduce((a, b) => a + (b || 0), 0);
+  $('#ttable tbody').innerHTML = TOWNS.map((t, i) => { const d = rows[i];
+    return `<tr><td>${t[0]}</td><td>${fmt(d.precipitation_sum[ti])}</td><td>${fmt(past(d, 7))}</td><td>${fmt(past(d, 30))}</td><td>${fmt(past(d, 90))}</td><td class="fut">${fmt(next(d))}</td></tr>`; }).join('');
+  let k = Math.max(0, TOWNS.findIndex(t => Math.abs(t[1] - L.lat) < .03 && Math.abs(t[2] - L.lon) < .03));
+  function daily() {
+    const d = rows[k], s = Math.max(0, ti - 29), vals = d.precipitation_sum.slice(s, ti + 8), days = d.time.slice(s, ti + 8);
+    $('#dname').textContent = TOWNS[k][0];
+    $('#dseg').innerHTML = TOWNS.map((t, i) => `<button type="button" class="${i === k ? 'on' : ''}" aria-pressed="${i === k}">${t[0]}</button>`).join('');
+    UD.$$('#dseg button').forEach((b, i) => b.onclick = () => { k = i; daily(); });
+    const W = 740, Hh = 170, n = vals.length, bw = W / n, mx = Math.max(.5, ...vals.map(v => v || 0));
+    $('#dchart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Daily rainfall in ${esc(TOWNS[k][0])}">${vals.map((v, i) => { const h = (v || 0) / mx * 120, x = i * bw, fut = days[i] > today;
+      return `<rect x="${x + 1.5}" y="${140 - h}" width="${bw - 3}" height="${Math.max(1, h)}" rx="2" fill="${fut ? 'rgba(143,227,255,.45)' : '#3DDCFF'}"><title>${days[i]}: ${fmt(v)}</title></rect>
+        ${v >= .25 ? `<text x="${x + bw / 2}" y="${134 - h}" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" font-family="Inter,sans-serif">${v.toFixed(1)}</text>` : ''}
+        ${i % 7 === 0 || days[i] === today ? `<text x="${x + bw / 2}" y="160" text-anchor="middle" fill="${days[i] === today ? '#fff' : 'rgba(255,255,255,.5)'}" font-size="10.5" font-family="Inter,sans-serif">${days[i] === today ? 'Today' : days[i].slice(5).replace('-', '/')}</text>` : ''}`; }).join('')}</svg>`;
+  }
+  daily();
+});
+</script>
+</body>
+</html>
