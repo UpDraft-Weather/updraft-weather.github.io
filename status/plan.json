@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "made": "2026-12-23T11:56-06:00",
+  "made": "2026-12-23T13:06-06:00",
   "weather": {
     "morning_rain_chance": 43,
     "rain_today_in": 0.13,
@@ -10,14 +10,10 @@
     "tomorrow_high": 52,
     "today_high": 73,
     "tomorrow_low": 35,
-    "tomorrow_gust": 21,
+    "tomorrow_gust": 24,
     "tomorrow_notable": "high 73° → 52°"
   },
   "posts": {
-    "rainrecap": {
-      "at": "12:00 PM",
-      "why": "rain ended about 4:00 AM: totals an hour later"
-    },
     "evening": {
       "at": "6:00 PM",
       "why": "tomorrow is notable (high 73° → 52°): early heads-up"
