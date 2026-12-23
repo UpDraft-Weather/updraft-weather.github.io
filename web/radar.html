@@ -154,6 +154,33 @@ body>footer,.strip{display:none}
 @media (min-width:901px){.panel.closed{display:none}.panel.closed~.open-panel{display:flex}}
 .legend .wleg{display:none}
 .legend .wleg.sleg{display:flex;gap:5px 10px;margin-top:0}
+.shbox{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));padding:14px 16px;z-index:900}
+.shbox .hd{display:flex;align-items:center;justify-content:space-between}.shbox .hd b{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan2)}
+.shbox .x{background:none;border:0;color:var(--dim);font-size:22px;line-height:1}
+.shbar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.shbar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
+.shbox video{display:block;width:100%;border-radius:10px;margin-top:10px;background:#000}
+.shact{display:flex;gap:8px;margin-top:12px}.shact .btn{flex:1;text-align:center;justify-content:center}
+.emb-open{display:none;right:10px;top:10px;height:34px;padding:0 12px;align-items:center;font-size:13px;font-weight:700;color:#fff;text-decoration:none}
+/* embed: the radar inside the home page and the app (map, timeline and the rain bar only) */
+html.embed header.top,html.embed .tabbar,html.embed .ask-btn,html.embed .skip,html.embed #panel,html.embed #openP,html.embed .tools,html.embed .sum,html.embed .sbody,html.embed .legend,html.embed footer{display:none!important}
+html.embed .emb-open{display:flex}
+html.embed .sheet{bottom:8px;width:calc(100% - 16px)}
+html.embed .tl .clock .ago{display:none}
+html.embed:not(.nc) .ncrow{display:none!important}
+.ncrow{padding:9px 16px 10px;border-top:1px solid rgba(255,255,255,.06)}
+.ncrow .ncb{grid-template-columns:1fr 150px}
+@media (max-width:900px){.ncrow{padding:8px 12px}.ncrow .ncb{grid-template-columns:1fr 96px;font-size:12.5px}}
+/* storm details */
+.sd{margin-top:12px;border:1px solid rgba(255,255,255,.08);border-left:4px solid var(--c);border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.sd-h{display:flex;align-items:baseline;gap:10px}.sd-h b{font-size:16px}.sd-h span{color:var(--dim);font-size:12px;flex:1}
+.sd-x{background:none;border:0;color:var(--dim);font-size:20px;line-height:1;padding:0 4px}
+.sd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.sd-g div{background:rgba(255,255,255,.04);border-radius:9px;padding:7px 9px}
+.sd-g small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.sd-g b{font-size:14px;font-weight:650}.sd-g .hot b{color:#FF9DB0}
+.sd-eta{margin-top:10px;font-size:14px}.sd-eta b{color:var(--c)}
+.lsr{width:14px;height:14px;border-radius:4px;border:2px solid #0A0E1B;box-shadow:0 1px 3px rgba(0,0,0,.6);display:grid;place-items:center;font:800 8px Inter,sans-serif;color:#0A0E1B}
+body:has(#panel:not(.closed)) .ask-btn{display:none}
 .ask-btn{top:126px;bottom:auto;right:auto;left:16px;height:42px;font-size:14px}
 @media (max-width:560px){.ask-btn{top:auto;bottom:auto;left:auto;right:12px;top:118px;width:44px;height:44px}}
 </style>
@@ -183,13 +210,23 @@ body>footer,.strip{display:none}
     <button class="glass" id="home" title="Back to my place" aria-label="Back to saved location"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></button>
     <button class="glass" id="zin" aria-label="Zoom in">+</button>
     <button class="glass" id="zout" aria-label="Zoom out">−</button>
+    <button class="glass" id="share" title="Share this radar loop" aria-label="Share this radar loop as a video"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     <button class="glass fs" id="fs" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
 
+  <div class="ov glass shbox" id="shbox" role="dialog" aria-label="Share this radar loop" hidden>
+    <div class="hd"><b>Share this radar loop</b><button class="x" id="shx" aria-label="Close">×</button></div>
+    <p id="shmsg" class="muted" style="margin:6px 0 10px;font-size:13.5px"></p>
+    <div class="shbar"><i id="shpr"></i></div>
+    <video id="shvid" playsinline muted loop autoplay hidden></video>
+    <div class="shact" id="shact" hidden><button class="btn" id="shgo">Share</button><a class="btn ghost" id="shdl" download>Download</a></div>
+  </div>
+  <a class="ov glass emb-open" href="radar.html" target="_top">Full radar ↗</a>
   <section class="ov glass sheet" id="sheet" aria-label="Storms and radar timeline">
     <button class="sum" id="sum" aria-expanded="false" aria-controls="sbody"><span class="dot"></span><span class="tx" id="sumt"><b>Checking for storms…</b></span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
     <div class="sbody" id="sbody"></div>
+    <div class="ncrow" id="nc" hidden></div>
     <div class="tl" id="tl">
       <div class="loading" id="ldbar" style="width:0"></div>
       <div class="btns">
@@ -208,8 +245,11 @@ body>footer,.strip{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="assets/ud.js"></script>
 <script>
+if (/[?&]embed=1\b/.test(location.search)) document.documentElement.classList.add('embed');
+if (/[?&]nc=1\b/.test(location.search)) document.documentElement.classList.add('nc');
 UD.boot('radar.html', async LOC => {
-  const $ = UD.$, esc = UD.esc, Lf = window.L, TZ = UD.TZ_HOME;
+  const $ = UD.$, esc = UD.esc, Lf = window.L;
+  let TZ; try { TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || UD.TZ_HOME; } catch (e) { TZ = UD.TZ_HOME; }   // times in the viewer's own clock
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
   // Dark and Light are clean vector maps (OpenFreeMap: free, no key): only land, water, state and county lines,
   // highways and place names, drawn sharp at any zoom, with the names on top of the radar. Phones that can't
@@ -225,11 +265,12 @@ UD.boot('radar.html', async LOC => {
   const on = new Set(pref.on);
   let spcDay = pref.spcDay || 1;
   { const u = new URLSearchParams(location.search); if (u.get('spc')) { on.add('spc'); spcDay = Math.min(3, Math.max(1, +u.get('spc') || 1)); } }
-  const save = () => UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, v: 2});
+  const save = () => UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
 
   /* map */
   const q = new URLSearchParams(location.search);
-  const map = Lf.map('map', {zoomControl: false, attributionControl: true, minZoom: 3, maxZoom: 13, zoomSnap: .5, wheelPxPerZoomLevel: 90})
+  const embed = document.documentElement.classList.contains('embed');
+  const map = Lf.map('map', {zoomControl: false, attributionControl: true, minZoom: 3, maxZoom: 13, zoomSnap: .5, wheelPxPerZoomLevel: 90, scrollWheelZoom: !embed, dragging: !(embed && matchMedia('(pointer:coarse)').matches)})
     .setView(UD.chosen || q.get('lat') ? [LOC.lat, LOC.lon] : [38.5, -96.5], +q.get('z') || (UD.chosen || q.get('lat') ? 8 : (innerWidth < 700 ? 3 : 4)));
   map.createPane('labels'); map.getPane('labels').style.zIndex = 460; map.getPane('labels').style.pointerEvents = 'none';
   map.createPane('alerts'); map.getPane('alerts').style.zIndex = 440;
@@ -290,14 +331,21 @@ UD.boot('radar.html', async LOC => {
      HD: the nearest NWS radar's own super-resolution scans (each scan, about every 4–6 minutes).
      Wind: storm-relative velocity from that radar (green = toward the radar, red = away; rotation shows up as tight pairs).
      All radars: the national composite, every 5 minutes. */
-  const RADARS = [['HGX', 'Houston/Galveston', 29.472, -95.079], ['LCH', 'Lake Charles', 30.125, -93.216], ['CRP', 'Corpus Christi', 27.784, -97.511],
+  // every NWS radar in the country (Iowa State's list), with this short Gulf Coast list until it loads
+  let RADARS = [['HGX', 'Houston/Galveston', 29.472, -95.079], ['LCH', 'Lake Charles', 30.125, -93.216], ['CRP', 'Corpus Christi', 27.784, -97.511],
     ['EWX', 'Austin/San Antonio', 29.704, -98.028], ['GRK', 'Central Texas', 30.722, -97.383], ['POE', 'Fort Polk', 31.155, -92.976],
     ['SHV', 'Shreveport', 32.451, -93.841], ['FWS', 'Dallas/Fort Worth', 32.573, -97.303], ['BRO', 'Brownsville', 25.916, -97.419],
-    ['DFX', 'Del Rio', 29.273, -100.281], ['LIX', 'New Orleans', 30.337, -89.825], ['LZK', 'Little Rock', 34.836, -92.262]];
+    ['DFX', 'Del Rio', 29.273, -100.281], ['LIX', 'New Orleans', 30.337, -89.825], ['LZK', 'Little Rock', 34.836, -92.262]].map(r => [...r, 'k']);
+  const radarsReady = UD.safe(UD.json('https://mesonet.agron.iastate.edu/geojson/network/NEXRAD.geojson', {ttl: 30 * 86400, timeout: 8000})).then(j => {
+    const list = (j && j.features || []).filter(f => f.geometry && f.properties.online !== false).map(f => [f.id, f.properties.sname, f.geometry.coordinates[1], f.geometry.coordinates[0],
+      ['AK', 'HI', 'GU'].includes(f.properties.state) ? 'p' : f.properties.state === 'PR' ? 't' : 'k']);
+    if (list.length > 100) RADARS = list; });
+  const rid = R => (R[4] || 'k').toUpperCase() + R[0];   // KHGX, PHMO, TJUA
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
-  const nearest = (lat, lon) => RADARS.map(R => [km(lat, lon, R[2], R[3]), R]).sort((x, y) => x[0] - y[0])[0];
-  const MODES = [['hd', 'HD local'], ['vel', 'Storm motion'], ['all', 'All radars']];
-  let mode = ['hd', 'vel', 'all'].includes(pref.mode) ? pref.mode : 'hd', site = null, srcNote = '';
+  const nearestList = (lat, lon) => RADARS.map(R => [km(lat, lon, R[2], R[3]), R]).sort((x, y) => x[0] - y[0]);
+  const nearest = (lat, lon) => nearestList(lat, lon)[0];
+  const MODES = [['hd', 'HD local'], ['vel', 'Storm motion'], ['all', 'All radars'], ['type', 'Rain / snow']];
+  let mode = ['hd', 'vel', 'all', 'type'].includes(pref.mode) ? pref.mode : 'hd', site = null, srcNote = '', primary = null, radarDown = null;
   let frames = [], loaded = 0, idx = 0, timer = null, gen = 0;
   const pad = n => String(n).padStart(2, '0');
   const stamp = d => d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + pad(d.getUTCHours()) + pad(d.getUTCMinutes());
@@ -309,7 +357,7 @@ UD.boot('radar.html', async LOC => {
   // numbers lightly evened out, drawn at twice the detail and recolored. Edges come out crisp and rounded and the
   // colors stay clean, instead of a blur. Each tile is worked together with a strip of its neighbours, so no seams.
   const IDX = new Map();
-  for (const hex of ['000000000000836c92846e9085718f85718f86738d87758b87758b8877898979878979878a7b858b7d848b7d848c7f828d81808d81808e837e8f857c8f857c90877b918979918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ecf005ecf005dde005dde005dde005cdd005cdd004bdc004bdc004bdc004aeb004aeb0049ea0049ea0049ea0038e90038e90038e90037e80037e80036f70036f70036f70025f60025f60024f50024f50024f50023f40023f40023f400130300130300120200120200120203a67b53a67b5ffffff', '00000085718f85728f86738d87758b87768b887789897987897a878a7b858b7d848b7e848c7f828d81808d82808e837e8f847c8f857c90877b918879918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ebf005eaf005dde005dce005dbe005cdd005ccd004bdc004bcc004bbc004aeb004adb0049ea0049da0049ca0038e90038d90038c90037e80037d80036f70036e70036d70025f60025e60024f50024e50024d50023f40023e40023d40013030012f30012020011f20011e203a67b53a66b53a65b53a64b53a63b53a62b5'])
+  for (const hex of UD.RADAR_PAL_HEX)
     for (let i = 1; i < 256; i++) { const k = parseInt(hex.substr(i * 6, 6), 16); if (!IDX.has(k)) IDX.set(k, i); }
   const PAL = [...IDX.entries()].map(([k, i]) => [k >> 16, (k >> 8) & 255, k & 255, i]);
   const NEAR = new Map();
@@ -321,14 +369,21 @@ UD.boot('radar.html', async LOC => {
   const STOPS = [[15, '6ee07a'], [20, '33c447'], [25, '159e2a'], [30, '0b7c1b'], [35, 'f0e21c'], [40, 'f6b40c'], [45, 'f57d0c'],
     [50, 'e5261b'], [55, 'b8121e'], [60, '8c0b3e'], [65, 'd326c6'], [70, 'f5a3f2'], [75, 'ffffff']]
     .map(([v, h]) => [v, parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)]);
-  const LUT = new Uint8ClampedArray(901 * 4);   // 0.0–90.0 dBZ in tenths
-  for (let i = 0; i <= 900; i++) {
-    const v = i / 10; let k = 0; while (k < STOPS.length - 2 && STOPS[k + 1][0] <= v) k++;
-    const [v0, r0, g0, b0] = STOPS[k], [v1, r1, g1, b1] = STOPS[k + 1], t = Math.max(0, Math.min(1, (v - v0) / (v1 - v0)));
-    LUT[i * 4] = r0 + (r1 - r0) * t; LUT[i * 4 + 1] = g0 + (g1 - g0) * t; LUT[i * 4 + 2] = b0 + (b1 - b0) * t;
-    // crisp edge (a half-dBZ feather), light rain a little see-through, heavier rain solid
-    LUT[i * 4 + 3] = v < MIN - .5 ? 0 : v < MIN ? (v - MIN + .5) * 2 * 175 : Math.min(240, 175 + (v - MIN) * 6.5);
-  }
+  const mkLUT = stops => { const out = new Uint8ClampedArray(901 * 4);   // 0.0–90.0 dBZ in tenths
+    for (let i = 0; i <= 900; i++) {
+      const v = i / 10; let k = 0; while (k < stops.length - 2 && stops[k + 1][0] <= v) k++;
+      const [v0, r0, g0, b0] = stops[k], [v1, r1, g1, b1] = stops[k + 1], t = Math.max(0, Math.min(1, (v - v0) / (v1 - v0)));
+      out[i * 4] = r0 + (r1 - r0) * t; out[i * 4 + 1] = g0 + (g1 - g0) * t; out[i * 4 + 2] = b0 + (b1 - b0) * t;
+      // crisp edge (a half-dBZ feather), light rain a little see-through, heavier rain solid
+      out[i * 4 + 3] = v < MIN - .5 ? 0 : v < MIN ? (v - MIN + .5) * 2 * 175 : Math.min(240, 175 + (v - MIN) * 6.5);
+    } return out; };
+  const hexStops = a => a.map(([v, h]) => [v, parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)]);
+  const LUT = mkLUT(STOPS);
+  // Rain / snow mode: NOAA's precipitation-type map (MRMS) says what is falling at each pixel. Checked against
+  // weather-station reports: its gray is snow, its cyan the mixed / freezing zone, everything else rain.
+  const SNOW = mkLUT(hexStops([[15, 'b5dcff'], [20, '8cc6ff'], [25, '5ea8ff'], [30, '3a86f0'], [35, '2563d6'], [40, '1f45b0'], [45, '3b2f9e'], [55, 'e9e6ff']]));
+  const MIX = mkLUT(hexStops([[15, 'ffc6ee'], [22, 'f79ddc'], [30, 'ea6fcd'], [38, 'd246bb'], [46, 'a92aa0'], [55, '761d80'], [65, 'ffffff']]));
+  const typeLUT = (r, g, b, a) => a < 100 ? LUT : (r > 175 && g > 175 && b > 175 && Math.abs(r - b) < 25) ? SNOW : (r < 160 && g > 200 && b > 200) ? MIX : LUT;
   const S = 512, PD = 16, N = 256 + 2 * PD;
   /* Radar images: each one is downloaded once and shared by the neighbouring tiles that also need it (the smoothing
      reads a tile's 8 neighbours), at most 8 downloads at a time, and tiles for a zoom level the map has already left
@@ -359,7 +414,8 @@ UD.boot('radar.html', async LOC => {
       const offs = [[0, 0], [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
       // the zoom level the layer itself wants tiles for (it changes at the start of a zoom, before the map's does)
       const stale = () => !this._map || this._tileZoom !== coords.z;
-      Promise.all(offs.map(([dx, dy]) => { const u = urlAt(dx, dy); return u ? loadImg(u, stale) : null; })).then(imgs => {
+      const tu = this.options.ptype && urlAt(0, 0) ? urlAt(0, 0).replace(/conus_bref_qcd/g, 'conus_pcpn_typ') : null;
+      Promise.all([...offs.map(([dx, dy]) => { const u = urlAt(dx, dy); return u ? loadImg(u, stale) : null; }), tu ? loadImg(tu, stale) : null]).then(imgs => {
         if (!imgs[0]) { done(new Error('tile'), c); return; }
         try {
           const t = document.createElement('canvas'); t.width = t.height = N;
@@ -392,6 +448,9 @@ UD.boot('radar.html', async LOC => {
               for (let i = -R; i <= R; i++) s += g2[cl(i) * N + x];
               for (let y = 0; y < N; y++) { f[y * N + x] = s / n; s += g2[cl(y + R + 1) * N + x] - g2[cl(y - R) * N + x]; } }
           }
+          // what is falling where (rain / snow mode): the type map for this tile, 256 px
+          let T = null;
+          if (imgs[9]) { const tc = document.createElement('canvas'); tc.width = tc.height = 256; const tx_ = tc.getContext('2d', {willReadFrequently: true}); tx_.drawImage(imgs[9], 0, 0, 256, 256); T = tx_.getImageData(0, 0, 256, 256).data; }
           // draw this tile's square at 512 px, blending the numbers between radar pixels, then color
           const out = c.getContext('2d').createImageData(S, S), o = out.data;
           for (let Y = 0; Y < S; Y++) {
@@ -401,7 +460,8 @@ UD.boot('radar.html', async LOC => {
               const v = (f[r0 + x0] * (1 - tx) + f[r0 + x0 + 1] * tx) * (1 - ty) + (f[r1 + x0] * (1 - tx) + f[r1 + x0 + 1] * tx) * ty;
               if (v < MIN - .5) continue;
               const i = Math.min(900, Math.round(v * 10)) * 4, q = (Y * S + X) * 4;
-              o[q] = LUT[i]; o[q + 1] = LUT[i + 1]; o[q + 2] = LUT[i + 2]; o[q + 3] = LUT[i + 3];
+              let lut = LUT; if (T) { const ti = ((Y >> 1) * 256 + (X >> 1)) * 4; lut = typeLUT(T[ti], T[ti + 1], T[ti + 2], T[ti + 3]); }
+              o[q] = lut[i]; o[q + 1] = lut[i + 1]; o[q + 2] = lut[i + 2]; o[q + 3] = lut[i + 3];
             }
           }
           c.getContext('2d').putImageData(out, 0, 0);
@@ -429,28 +489,36 @@ UD.boot('radar.html', async LOC => {
   const spaced = (times, n, gap) => { const out = []; for (let i = times.length - 1; i >= 0 && out.length < n; i--) {
     const t = new Date(times[i]); if (isNaN(t)) continue; if (!out.length || (out[0].t - t) >= gap * 60e3 - 20e3) out.unshift({t, time: times[i]}); } return out; };
   async function frameList() {
-    if (mode !== 'all') {
-      const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
-      if (d < 260) {
-        const ws = 'k' + R[0].toLowerCase(), layer = `${ws}_sr_${mode === 'vel' ? 'bvel' : 'bref'}`;
+    radarDown = null;
+    if (mode === 'hd' || mode === 'vel') {
+      await Promise.race([radarsReady, new Promise(r => setTimeout(r, 4000))]);
+      const c = map.getCenter(), cands = nearestList(c.lat, c.lng).filter(([d]) => d < 260).slice(0, 3);
+      primary = cands.length ? cands[0][1][0] : null;
+      const what = mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity', fresh = t => Date.now() - t < 20 * 60e3;
+      for (const [, R] of cands) {
+        const ws = R[4] + R[0].toLowerCase(), layer = `${ws}_sr_${mode === 'vel' ? 'bvel' : 'bref'}`;
         const ts = spaced(await noaaTimes(ws, layer), 12, 3);
-        if (ts.length >= 3) {
-          site = R; srcNote = `K${R[0]} ${R[1]} · ${mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity'} · NWS`;
+        const note = () => `${radarDown ? radarDown + ' is down for now · ' : ''}${rid(R)} ${R[1]} · ${what}`;
+        if (ts.length >= 3 && fresh(ts[ts.length - 1].t)) {
+          site = R; srcNote = note() + ' · NWS';
           return ts.map(x => ({t: x.t, name: `${layer}@${x.time}`, wms: {url: NOAA(ws, layer), layers: layer, time: x.time}, native: 11, clean: mode !== 'vel'}));
         }
+        // NOAA's server unreachable or behind: Iowa State's copy of the same radar
         const prod = mode === 'vel' ? 'N0S' : 'N0B', now = new Date();
         const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/json/radar.py?operation=list&radar=${R[0]}&product=${prod}&start=${iso(new Date(now - 75 * 60e3))}&end=${iso(now)}`, {ttl: 0, timeout: 12000}));
         const scans = (j && j.scans || []).map(x => new Date(x.ts)).filter(t => !isNaN(t)).slice(-12);
-        if (scans.length >= 3) {
-          site = R; srcNote = `K${R[0]} ${R[1]} · ${mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity'}`;
+        if (scans.length >= 3 && fresh(scans[scans.length - 1])) {
+          site = R; srcNote = note();
           return scans.map(t => ({t, name: `ridge::${R[0]}-${prod}-${stamp(t)}`, native: 11, clean: prod === 'N0B'}));
         }
+        radarDown = radarDown || rid(R);   // no scan in 20 minutes: maintenance or an outage; try the next closest radar
       }
-      srcNote = d >= 260 ? 'Too far from a local radar: showing all radars' : 'Local radar is offline: showing all radars';
-    } else srcNote = 'NWS national composite, every 5 minutes';
+      srcNote = !cands.length ? 'Too far from a local radar: showing all radars' : `${radarDown} is down for now: showing all radars`;
+    } else srcNote = mode === 'type' ? 'NWS national composite, colored by rain, snow and ice' : 'NWS national composite, every 5 minutes';
     site = null;
     const ct = spaced(await noaaTimes('conus', 'conus_bref_qcd'), 11, 5);
-    if (ct.length >= 3) return ct.map(x => ({t: x.t, name: `conus@${x.time}`, wms: {url: NOAA('conus', 'conus_bref_qcd'), layers: 'conus_bref_qcd', time: x.time}, native: 10, clean: true}));
+    if (ct.length >= 3) return ct.map(x => ({t: x.t, name: `conus@${x.time}`, wms: {url: NOAA('conus', 'conus_bref_qcd'), layers: 'conus_bref_qcd', time: x.time}, native: 10, clean: true, ptype: mode === 'type'}));
+    if (mode === 'type') srcNote = 'Rain/snow coloring needs NOAA\'s server, which isn\'t answering: plain radar for now';
     let latest = null;
     try { const m = await UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 0}); latest = new Date(m.meta.valid); } catch (e) {}
     if (!latest || isNaN(latest)) { latest = new Date(Date.now() - 7 * 60e3); latest.setMinutes(Math.floor(latest.getMinutes() / 5) * 5, 0, 0); }
@@ -470,7 +538,7 @@ UD.boot('radar.html', async LOC => {
     frames = list.map((x, i) => {
       const o = {opacity: 0, maxNativeZoom: x.native, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: innerWidth < 700 ? 1 : 3, updateWhenZooming: false};
       const layer = x.wms
-        ? new (x.clean ? CleanWMS : Lf.TileLayer.WMS)(x.wms.url, {...o, layers: x.wms.layers, time: x.wms.time, format: 'image/png', transparent: true, version: '1.3.0', crossOrigin: 'anonymous'})
+        ? new (x.clean ? CleanWMS : Lf.TileLayer.WMS)(x.wms.url, {...o, layers: x.wms.layers, time: x.wms.time, format: 'image/png', transparent: true, version: '1.3.0', crossOrigin: 'anonymous', ptype: !!x.ptype})
         : new (x.clean ? CleanTL : Lf.TileLayer)(UD.IEM(x.name), o);
       const f = {t: x.t, name: x.name, layer, ready: false};
       layer.on('load', () => { if (!f.ready) { f.ready = true; loaded++; progress(); } });
@@ -479,6 +547,7 @@ UD.boot('radar.html', async LOC => {
     });
     idx = frames.length - 1;
     const n = frames.length - 1;
+    FUT.forEach(f => map.hasLayer(f.layer) && map.removeLayer(f.layer)); FUT = [];
     drawTicks();
     // live scan first, then older scans newest first, so the map paints fast
     const live = frames[n]; live.layer.addTo(map);
@@ -487,46 +556,116 @@ UD.boot('radar.html', async LOC => {
     live.layer.once('load', loadRest); setTimeout(loadRest, 2500);
     show(idx); legend(); drawLayers();
     if (wasPlaying) play();
+    buildFuture(my);
   }
-  /* the timeline: past radar scans, then (when warned storms are around) +15 … +60 minutes, where the radar
-     holds on the latest scan and each storm moves along its projected path */
+  /* future radar: the HRRR model's forecast of what the radar will show, from Iowa State's tiles. Every frame comes
+     from one model run (so the loop is consistent), at +15 minutes to +12 hours after the latest scan. */
+  const LEADS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 540, 720];
+  let futOn = pref.fut !== false, hrrrRun = null;
+  async function buildFuture(my) {
+    FUT.forEach(f => map.hasLayer(f.layer) && map.removeLayer(f.layer)); FUT = [];
+    if (futOn && mode !== 'vel' && mode !== 'type' && frames.length) {   // (the model frames carry no rain / snow coloring)
+      const j = await UD.safe(UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_0000.json', {ttl: 300, timeout: 8000}));
+      if (my !== gen) return;
+      const init = j && Date.parse(j.model_init_utc);
+      if (init) {
+        hrrrRun = init; const st = stamp(new Date(init)), t0 = liveT(), seen = new Set();
+        FUT = LEADS.map(lead => { const fm = Math.round((t0 + lead * 60e3 - init) / (15 * 60e3)) * 15;
+          if (fm < 15 || fm > 1080 || seen.has(fm)) return null; seen.add(fm); return {t: new Date(init + fm * 60e3), lead, fm}; }).filter(Boolean)
+          .map((x, k) => { const layer = new CleanTL(UD.IEM(`hrrr::REFD-F${String(x.fm).padStart(4, '0')}-${st}`), {opacity: 0, maxNativeZoom: 8, maxZoom: 13, zIndex: 400 + k,
+              className: 'radar-frame fut', keepBuffer: 1, updateWhenZooming: false});
+            const f = {...x, layer, ready: false}; layer.on('load', () => { f.ready = true; }); layer.on('loading', () => { f.ready = false; }); return f; });
+      }
+    }
+    if (my !== gen) return;
+    drawTicks(); show(Math.min(idx, total() - 1));
+    // load the forecast frames quietly once the radar loop is in
+    const pre = () => FUT.forEach((f, k) => setTimeout(() => { if (my === gen && !map.hasLayer(f.layer)) f.layer.addTo(map); }, 400 + k * 250));
+    if (loaded >= frames.length - 1) pre(); else setTimeout(pre, 4000);
+  }
+  /* the timeline: past radar scans, then future radar (forecast frames); storms move along their projected paths */
   let FUT = [];
+  const lead = m => m < 60 ? `+${m}m` : `+${m / 60}h`;
+  const allF = () => frames.concat(FUT);
   const total = () => frames.length + FUT.length;
   const liveT = () => frames.length ? frames[frames.length - 1].t.getTime() : Date.now();
   const shortT = t => UD.time(t, TZ).replace(' AM', 'a').replace(' PM', 'p');
   function drawTicks() {
     const T = total(), n = Math.max(1, T - 1), L = frames.length - 1;
-    $('#ticks').innerHTML = frames.map((f, i) => `<div class="tick" style="left:${i / n * 100}%"></div>` + ((L - i) % 2 === 0 && (!FUT.length || i !== L) ? `<div class="lbl" style="left:${i / n * 100}%">${shortT(f.t)}</div>` : '')).join('')
-      + FUT.map((t, k) => `<div class="tick f" style="left:${(L + 1 + k) / n * 100}%"></div>` + (k % 2 ? `<div class="lbl f" style="left:${(L + 1 + k) / n * 100}%">+${(k + 1) * 15}m</div>` : '')).join('')
+    const every = FUT.length ? 4 : 2;   // with forecast frames the bar is busier: fewer past labels
+    $('#ticks').innerHTML = frames.map((f, i) => `<div class="tick" style="left:${i / n * 100}%"></div>` + ((L - i) % every === 0 && (!FUT.length || i !== L) ? `<div class="lbl" style="left:${i / n * 100}%">${shortT(f.t)}</div>` : '')).join('')
+      + FUT.map((f, k) => `<div class="tick f" style="left:${(L + 1 + k) / n * 100}%"></div>` + ([60, 180, 720].includes(f.lead) ? `<div class="lbl f" style="left:${(L + 1 + k) / n * 100}%">${lead(f.lead)}</div>` : '')).join('')
       + (FUT.length ? `<div class="lbl" style="left:${L / n * 100}%;color:#fff;font-weight:800">Now</div>` : '');
     $('#futz').hidden = !FUT.length; $('#futz').style.left = L / n * 100 + '%';
     $('#tlr').max = n; progress();
   }
-  let waits = 0, scrubbing = false;
+  let waits = 0, scrubbing = false, lastShown = null;
   function show(i) {
     if (!frames.length) return;
     i = Math.max(0, Math.min(i, total() - 1)); idx = i;
-    const L = frames.length - 1, fut = i > L;
-    const vis = fut ? L : i; if (frames[vis] && !map.hasLayer(frames[vis].layer)) frames[vis].layer.addTo(map);
+    const L = frames.length - 1, fut = i > L, A = allF(), F = A[i];
+    if (F && !map.hasLayer(F.layer)) F.layer.addTo(map);
     // smooth: the new scan fades in on top, then the old one fades out underneath (no dip in brightness between
     // scans); when the visitor drags the timeline the change is instant
-    const fade = !!timer && !scrubbing;
-    frames.forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(), onNow = k === vis;
-      if (c) c.style.transition = !fade ? 'none' : onNow ? 'opacity .32s ease-out' : 'opacity .22s ease-in .3s';
-      f.layer.setOpacity(on.has('radar') && (k === i || (fut && k === L)) ? opacity * (fut ? .5 : 1) : 0); });
+    const fade = !!timer && !scrubbing, prevI = lastShown; lastShown = i;
+    A.forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(), onNow = k === i;
+      if (c) { c.style.transition = !fade ? 'none' : onNow ? 'opacity .32s ease-out' : 'opacity .22s ease-in .3s'; if (!fade || k !== prevI) c.style.transform = ''; }
+      f.layer.setOpacity(on.has('radar') && onNow ? opacity : 0); });
+    if (fade && prevI != null && prevI !== i) glide(prevI, i);
     const n = Math.max(1, total() - 1), pct = i / n * 100;
     $('#knob').style.left = pct + '%'; $('#knob').classList.toggle('f', fut); $('#fill').style.width = Math.min(pct, L / n * 100) + '%'; $('#tlr').value = i;
-    const t = fut ? new Date(FUT[i - L - 1]) : frames[i].t;
-    $('#tm').textContent = UD.time(t, TZ);
-    if (fut) $('#ago').innerHTML = `<span class="live fut">FUTURE</span>projected storm paths`;
+    const t = F.t;
+    $('#tm').textContent = fut && F.lead >= 360 ? new Date(t).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ}) : UD.time(t, TZ);
+    if (fut) $('#ago').innerHTML = `<span class="live fut">FORECAST</span>${lead(F.lead)} · HRRR model, not radar`;
     else { const ago = Math.round((Date.now() - t) / 60e3);
-      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · K${site[0]}` : ''}`; }
+      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · ${rid(site)}` : ''}${radarDown ? ` · <span style="color:#FFC94D">${radarDown} down</span>` : ''}`; }
     stormsAt(t);
+  }
+  /* smooth motion: between two scans, estimate how far the rain moved on screen (one shift for the whole view, found by
+     matching small copies of both frames), then slide the old frame forward and the new one in from behind while they
+     cross-fade, so storms glide instead of jumping. Nothing is downloaded for this. */
+  let smooth = pref.smooth !== false;
+  const MV = new Map();
+  const viewKey = () => { const c = map.getCenter(); return `${map.getZoom()}|${c.lat.toFixed(3)}|${c.lng.toFixed(3)}|${map.getSize().x}`; };
+  function sampleAlpha(layer, w, h, sx) {   // the frame's tiles as they sit on screen, shrunk to w x h (alpha only)
+    const cv_ = document.createElement('canvas'); cv_.width = w; cv_.height = h;
+    const g = cv_.getContext('2d', {willReadFrequently: true}), mr = map.getContainer().getBoundingClientRect(); let n = 0;
+    for (const k in layer._tiles) { const t = layer._tiles[k]; if (!t.loaded || !t.el || !t.el.width) continue;
+      const r = t.el.getBoundingClientRect(); if (r.right < mr.left || r.left > mr.right || r.bottom < mr.top || r.top > mr.bottom) continue;
+      try { g.drawImage(t.el, (r.left - mr.left) * sx, (r.top - mr.top) * sx, r.width * sx, r.height * sx); n++; } catch (e) {} }
+    if (!n) return null;
+    const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) a[i] = d[i * 4 + 3]; return a;
+  }
+  function motion(a, b) {
+    const key = viewKey() + '|' + frames[a].name + '|' + frames[b].name; if (MV.has(key)) return MV.get(key);
+    const sz = map.getSize(), sx = Math.min(1, 200 / sz.x), w = Math.max(40, Math.round(sz.x * sx)), h = Math.max(30, Math.round(sz.y * sx));
+    const A = sampleAlpha(frames[a].layer, w, h, sx), B = sampleAlpha(frames[b].layer, w, h, sx);
+    if (!A || !B) return [0, 0];
+    const RG = 7; let best = Infinity, bx = 0, by = 0, zero = Infinity;
+    for (let dy = -RG; dy <= RG; dy++) for (let dx = -RG; dx <= RG; dx++) {
+      let sum = 0, cnt = 0;
+      for (let y = Math.max(0, dy); y < Math.min(h, h + dy); y += 2) { const ra = (y - dy) * w - dx, rb = y * w;
+        for (let x = Math.max(0, dx); x < Math.min(w, w + dx); x += 2) { const p = A[ra + x], q = B[rb + x]; if (p | q) { sum += Math.abs(p - q); cnt++; } } }
+      if (cnt < 30) continue; const e = sum / cnt; if (!dx && !dy) zero = e; if (e < best) { best = e; bx = dx; by = dy; }
+    }
+    const v = best < zero * .92 ? [bx / sx, by / sx] : [0, 0];   // only when it clearly beats "no motion"
+    MV.set(key, v); if (MV.size > 200) MV.delete(MV.keys().next().value);
+    return v;
+  }
+  function glide(a, b) {
+    if (!smooth || b !== a + 1 || b >= frames.length || !frames[a].ready || !frames[b].ready) return;
+    const [vx, vy] = motion(a, b);
+    if ((!vx && !vy) || Math.hypot(vx, vy) > Math.min(map.getSize().x, 900) * .12) return;   // no motion, or too big to be real
+    const ca = frames[a].layer.getContainer(), cb = frames[b].layer.getContainer(); if (!ca || !cb) return;
+    const dur = Math.min(.45, .9 * 480 / speed / 1000).toFixed(2);
+    cb.style.transform = `translate(${-vx}px,${-vy}px)`; void cb.offsetWidth;
+    cb.style.transition = `opacity .32s ease-out, transform ${dur}s linear`; cb.style.transform = 'translate(0px,0px)';
+    ca.style.transition = `opacity .22s ease-in .3s, transform ${dur}s linear`; ca.style.transform = `translate(${vx}px,${vy}px)`;
   }
   // play: hold on the current scan while the next one is still loading (up to ~2 s), so the loop never flashes blank
   function tick() {
-    const nx = (idx + 1) % total(), f = frames[nx];
-    if (f && nx < frames.length && !f.ready && waits < 8) { waits++; if (!map.hasLayer(f.layer)) f.layer.addTo(map); timer = setTimeout(tick, 250); return; }
+    const nx = (idx + 1) % total(), f = allF()[nx];
+    if (f && !f.ready && waits < 8) { waits++; if (!map.hasLayer(f.layer)) f.layer.addTo(map); timer = setTimeout(tick, 250); return; }
     waits = 0; show(nx);
     timer = setTimeout(tick, (idx === frames.length - 1 ? 1600 : idx === total() - 1 ? 1400 : idx > frames.length - 1 ? 650 : 480) / speed);
   }
@@ -547,13 +686,15 @@ UD.boot('radar.html', async LOC => {
   });
   // new scans: check every 2 minutes; when the map moves closer to a different radar, switch to it
   setInterval(async () => { if (document.hidden) return; const l = frames[frames.length - 1]; const list = await frameList(); if (l && list.length && list[list.length - 1].name !== l.name) buildFrames(); }, 2 * 60e3);
-  map.on('moveend', () => { if (mode === 'all') return; const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
-    if ((site && R[0] !== site[0] && d < 260) || (!site && d < 260) || (site && d >= 260)) { clearTimeout(map._r); map._r = setTimeout(buildFrames, 700); } });
+  map.on('moveend', () => { if (mode !== 'hd' && mode !== 'vel') return; const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
+    const want = d < 260 ? R[0] : null;   // the closest radar now (or none)
+    if (want !== primary) { clearTimeout(map._r); map._r = setTimeout(buildFrames, 700); } });
 
   // while the map moves, only the frame on screen follows; the others come back after the move, and only when playing
-  map.on('movestart', () => { const cur = Math.min(idx, frames.length - 1); frames.forEach((f, k) => { if (k !== cur && map.hasLayer(f.layer)) map.removeLayer(f.layer); }); });
+  map.on('movestart', () => { allF().forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(); if (c) c.style.transform = '';
+    if (k !== idx && map.hasLayer(f.layer)) map.removeLayer(f.layer); }); });
   map.on('moveend', () => { clearTimeout(map._fr); map._fr = setTimeout(() => { if (!timer) return;
-    frames.forEach((f, k) => setTimeout(() => { if (timer && !map.hasLayer(f.layer)) f.layer.addTo(map); }, k * 150)); }, 900); });
+    allF().forEach((f, k) => setTimeout(() => { if (timer && !map.hasLayer(f.layer)) f.layer.addTo(map); }, k * 150)); }, 900); });
 
   /* ---------------- other layers */
   const rainTL = Lf.tileLayer(UD.IEM(rainLayer), {opacity, maxNativeZoom: 10, maxZoom: 13, zIndex: 290});
@@ -561,6 +702,41 @@ UD.boot('radar.html', async LOC => {
   // Iowa State's tile server sometimes drops a tile under load, leaving blank squares: try each failed tile twice more
   [rainTL, satTL].forEach(l => l.on('tileerror', e => { const t = e.tile, n = +(t.dataset.r || 0); if (n >= 2) return;
     t.dataset.r = n + 1; setTimeout(() => { t.src = t.src.split('?')[0] + '?r=' + (n + 1); }, 1500 * (n + 1)); }));
+  // lightning: NOAA nowCOAST strike density, last 15 minutes, refreshed every 5 minutes
+  const lightTL = Lf.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/lightning_detection/ows', {layers: 'ldn_lightning_strike_density', format: 'image/png', transparent: true, version: '1.3.0', opacity: .65, zIndex: 450, t: Math.floor(Date.now() / 3e5)});
+  setInterval(() => { if (on.has('light') && !document.hidden) lightTL.setParams({t: Math.floor(Date.now() / 3e5)}); }, 5 * 60e3);
+  /* hail & rotation tracks, last 24 hours: the paths of storms the radars flagged for hail or rotation (recorded every
+     few minutes by Updraft's storm watch), plus official storm reports (hail, wind, tornadoes) from spotters and NWS offices */
+  const trackG = Lf.layerGroup(); let trackT = 0, trackNote = '';
+  const HAILC = s => s >= 2 ? '#FF3B5C' : s >= 1 ? '#FF9F1C' : '#FFD84D';
+  async function loadTracks() {
+    trackT = Date.now();
+    const [hj, lj] = await Promise.all([UD.safe(UD.json(UD.RAW + 'status/storm_history.json?t=' + Math.floor(Date.now() / 3e5), {ttl: 300})),
+      UD.safe(UD.json('https://mesonet.agron.iastate.edu/geojson/lsr.geojson?hours=24', {ttl: 300, timeout: 20000}))]);
+    trackG.clearLayers(); let nTr = 0, nRep = 0;
+    const by = new Map();
+    for (const r of (hj && hj.rows) || []) { const [id, tm, la, lo, hail, meso, tvs] = r; if (!by.has(id)) by.set(id, []); by.get(id).push({t: tm * 6e4, la, lo, hail, meso, tvs}); }
+    for (const [id, pts] of by) {
+      pts.sort((a, b) => a.t - b.t);
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i];
+        if (b.t - a.t > 30 * 6e4 || km(a.la, a.lo, b.la, b.lo) > 40) continue;
+        const hs = Math.max(a.hail, b.hail), rot = a.meso || b.meso, tv = a.tvs || b.tvs;
+        if (hs > 0) Lf.polyline([[a.la, a.lo], [b.la, b.lo]], {renderer: cv, color: HAILC(hs), weight: 3 + Math.min(6, hs * 3), opacity: .75, lineCap: 'round'}).bindTooltip(`Hail up to ${hs}" · ${id}`, {sticky: true}).addTo(trackG);
+        if (rot || tv) Lf.polyline([[a.la, a.lo], [b.la, b.lo]], {renderer: cv, color: tv ? '#FF3B5C' : '#D946EF', weight: tv ? 4 : 2.5, opacity: .95, dashArray: tv ? null : '6 4'}).bindTooltip(tv ? 'Tornado signature (TVS)' : `Rotation (strength ${rot})`, {sticky: true}).addTo(trackG);
+        nTr++;
+      }
+    }
+    const REP = {HAIL: ['#FFD84D', 'H'], TORNADO: ['#FF3B5C', 'T'], 'FUNNEL CLOUD': ['#FF7A90', 'F'], 'TSTM WND DMG': ['#3DDCFF', 'W'], 'TSTM WND GST': ['#8FE3FF', 'W'], 'MARINE TSTM WND': ['#8FE3FF', 'W'], 'FLASH FLOOD': ['#34D399', 'F']};
+    for (const f of (lj && lj.features) || []) { const P = f.properties, k = REP[P.typetext]; if (!k || !f.geometry) continue;
+      const mag = P.magnitude ? (P.typetext === 'HAIL' ? ` · ${P.magnitude}"` : /WND/.test(P.typetext) ? ` · ${Math.round(P.magnitude)} ${P.unit === 'KTS' ? 'kt' : 'mph'}` : '') : '';
+      Lf.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {pane: 'labels', interactive: true, icon: Lf.divIcon({className: '', html: `<div class="lsr" style="background:${k[0]}">${k[1]}</div>`, iconSize: [14, 14], iconAnchor: [7, 7]})})
+        .bindPopup(`<div class="pp"><div class="h" style="color:${k[0]}">${esc(P.typetext.replace('TSTM WND', 'Thunderstorm wind').replace('DMG', 'damage').replace('GST', 'gust').toLowerCase().replace(/^\w/, c => c.toUpperCase()))}${esc(mag)}</div>
+          <div class="r">${esc(P.city)}, ${esc(P.st)} · ${esc(new Date(P.valid).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ}))}</div>
+          ${P.remark ? `<div style="margin-top:6px;font-size:12.5px">${esc(P.remark.slice(0, 220))}</div>` : ''}<div class="r" style="margin-top:6px">Report from ${esc(P.source || 'NWS')}</div></div>`).addTo(trackG);
+      nRep++; }
+    trackNote = `${nRep} storm report${nRep === 1 ? '' : 's'}${hj ? ` · ${nTr ? 'radar tracks' : 'no radar hail tracks'}` : ''} · last 24 h`; drawLayers(); legend();
+  }
+  setInterval(() => { if (on.has('tracks') && !document.hidden) loadTracks(); }, 10 * 60e3);
   const WCOL = ev => UD.alertColor(ev);
   const warnG = Lf.geoJSON(null, {pane: 'alerts', style: f => ({color: WCOL(f.properties.event), weight: /warning/i.test(f.properties.event) ? 3 : 2, fillOpacity: .14, dashArray: /watch/i.test(f.properties.event) ? '6 5' : null}),
     onEachFeature: (f, l) => l.bindPopup(() => `<div class="pp"><div class="h" style="color:${WCOL(f.properties.event)}">${esc(f.properties.event)}</div><div class="r">${esc(f.properties.areaDesc).slice(0, 160)}</div>
@@ -607,27 +783,34 @@ UD.boot('radar.html', async LOC => {
   const LAYERS = [
     ['radar', '📡', 'Radar', () => srcNote || 'Loading…'], ['storms', '🌪️', 'Storm tracks', 'Every storm on radar: path, speed, arrival times'], ['warn', '⚠️', 'Watches & warnings', 'From the National Weather Service'],
     ['spc', '📋', 'Severe outlook (SPC)', () => spcNote || 'Storm Prediction Center risk areas, days 1–3'],
+    ['light', '⚡', 'Lightning', 'Strikes in the last 15 minutes'], ['tracks', '🧊', 'Hail & rotation tracks', () => trackNote || 'Radar tracks and storm reports, last 24 hours'],
     ['rain', '💧', 'Rain totals', 'Radar + gauge estimate (MRMS)'], ['sat', '🛰️', 'Satellite', 'GOES-East infrared cloud tops'], ['temp', '🌡️', 'Temperatures', 'Right now, across the map']];
   const RAIN = [['1 hr', 'q2-n1p-900913'], ['24 hr', 'q2-p24h-900913'], ['48 hr', 'q2-p48h-900913'], ['72 hr', 'q2-p72h-900913']];
   function apply() {
-    frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === idx ? opacity : 0));
+    allF().forEach((f, k) => f.layer.setOpacity(on.has('radar') && k === idx ? opacity : 0));
     $('#tl').style.display = on.has('radar') ? '' : 'none'; if (!on.has('radar')) stop();
-    [[rainTL, 'rain'], [satTL, 'sat'], [warnG, 'warn'], [tempG, 'temp'], [spcG, 'spc']].forEach(([l, k]) => { if (on.has(k)) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
+    [[rainTL, 'rain'], [satTL, 'sat'], [warnG, 'warn'], [tempG, 'temp'], [spcG, 'spc'], [lightTL, 'light'], [trackG, 'tracks']].forEach(([l, k]) => { if (on.has(k)) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); });
     rainTL.setOpacity(opacity);
     if (on.has('warn') && !warnG.getLayers().length) loadWarn();
     if (on.has('temp')) loadTemps();
     if (on.has('spc') && (!spcT || Date.now() - spcT > 15 * 60e3)) loadSPC();
+    if (on.has('tracks') && (!trackT || Date.now() - trackT > 10 * 60e3)) loadTracks();
     stormDraw();
     drawLayers();
   }
   function drawLayers() {
     $('#layers').innerHTML = LAYERS.map(([k, ic, n, s]) => `<button class="lay ${on.has(k) ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${on.has(k)}"><span class="ic">${ic}</span><span class="t"><b>${n}</b><small>${typeof s === 'function' ? s() : s}</small></span><span class="sw"></span></button>`
-      + (k === 'radar' && on.has('radar') ? `<div class="chips">${MODES.map(([m, t]) => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
+      + (k === 'radar' && on.has('radar') ? `<div class="chips">${MODES.map(([m, t]) => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${t}</button>`).join('')}</div>`
+        + `<div class="chips"><button data-o="fut" class="${futOn ? 'on' : ''}" aria-pressed="${futOn}">Future radar</button><button data-o="smooth" class="${smooth ? 'on' : ''}" aria-pressed="${smooth}">Smooth motion</button></div>` : '')
       + (k === 'rain' && on.has('rain') ? `<div class="chips">${RAIN.map(([t, v]) => `<button data-r="${v}" class="${v === rainLayer ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
       + (k === 'spc' && on.has('spc') ? `<div class="chips">${['Today', 'Tomorrow', 'Day 3'].map((t, i) => `<button data-d="${i + 1}" class="${i + 1 === spcDay ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')).join('');
     UD.$$('#layers .lay').forEach(b => b.onclick = () => { const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k);
       if (k === 'rain' && on.has('rain')) on.delete('sat'); if (k === 'sat' && on.has('sat')) on.delete('rain'); save(); apply(); });
     UD.$$('#layers [data-m]').forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; mode = b.dataset.m; save(); drawLayers(); buildFrames(); });
+    UD.$$('#layers [data-o]').forEach(b => b.onclick = () => {
+      if (b.dataset.o === 'fut') { futOn = !futOn; buildFuture(gen); }
+      else { smooth = !smooth; allF().forEach(f => { const c = f.layer.getContainer && f.layer.getContainer(); if (c) c.style.transform = ''; }); }
+      save(); drawLayers(); });
     UD.$$('#layers [data-d]').forEach(b => b.onclick = () => { spcDay = +b.dataset.d; spcT = 0; spcNote = 'Loading…'; save(); loadSPC(); drawLayers(); });
     UD.$$('#layers [data-r]').forEach(b => b.onclick = () => { rainLayer = b.dataset.r; rainTL.setUrl(UD.IEM(rainLayer)); save(); apply(); });
     $('#bases').innerHTML = Object.entries(BASES).map(([k, b]) => `<button class="${k === base ? 'on' : ''}" data-b="${k}" aria-pressed="${k === base}"><span style="background-image:url('${b.thumb}')"></span><em>${b.name}</em></button>`).join('');
@@ -638,11 +821,16 @@ UD.boot('radar.html', async LOC => {
     let h = '';
     if (on.has('radar') && mode === 'vel' && site) h += `<div class="ttl">Storm motion <span>mph</span></div><div class="scale" style="background:linear-gradient(90deg,#00ff6a 0%,#00a050 25%,#2c3a2c 48%,#3a2c2c 52%,#b00000 75%,#ff4040 100%)"></div>
       <div class="ticks"><span>-60</span><span>-30</span><span>0</span><span>30</span><span>60</span></div><div class="words"><span>Toward radar</span><span>Away from radar</span></div>`;
+    else if (on.has('radar') && mode === 'type' && frames.length && frames[0].name.startsWith('conus@')) h += `<div class="ttl">Rain, snow &amp; ice <span>light → heavy</span></div>
+      ${[['Rain', 'linear-gradient(90deg,#6ee07a,#159e2a,#f0e21c,#f57d0c,#e5261b,#d326c6)'], ['Mix / ice', 'linear-gradient(90deg,#ffc6ee,#ea6fcd,#a92aa0,#761d80)'], ['Snow', 'linear-gradient(90deg,#b5dcff,#5ea8ff,#2563d6,#3b2f9e)']]
+        .map(([n, g]) => `<div style="display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:5px;font-size:12px"><span>${n}</span><div class="scale" style="background:${g};height:9px"></div></div>`).join('')}`;
     else if (on.has('radar')) h += `<div class="ttl">Radar reflectivity <span>dBZ</span></div><div class="scale" style="background:linear-gradient(90deg,#6ee07a 0%,#33c447 8%,#159e2a 17%,#0b7c1b 25%,#f0e21c 33%,#f6b40c 42%,#f57d0c 50%,#e5261b 58%,#b8121e 67%,#8c0b3e 75%,#d326c6 83%,#f5a3f2 92%,#ffffff 100%)"></div>
       <div class="ticks"><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span></div><div class="words"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Severe / hail</span></div>`;
     if (on.has('rain')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Rain total <span>${RAIN.find(r => r[1] === rainLayer)[0]}</span></div><div class="scale" style="background:linear-gradient(90deg,#99ff99,#00cc00,#006600,#ffff00,#ff9900,#ff0000,#cc00cc)"></div><div class="ticks"><span>0.01"</span><span>0.5"</span><span>1"</span><span>2"</span><span>4"</span><span>10"+</span></div>`;
     if (on.has('sat')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Cloud-top temperature</div><div class="scale" style="background:linear-gradient(90deg,#111,#777,#ddd,#fff,#4bf,#f80,#f00)"></div><div class="ticks"><span>Warm / low</span><span>Cold / tall</span></div>`;
     if (on.has('spc') && spcCats.length) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Severe outlook <span>Day ${spcDay}</span></div><div class="wleg sleg">${spcCats.map(([l, n, f, st]) => `<span><i style="background:${f};border:1px solid ${st}"></i>${esc(n.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms'))}</span>`).join('')}</div>`;
+    if (on.has('light')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Lightning <span>last 15 min</span></div><div class="scale" style="background:linear-gradient(90deg,#ffffcc,#ffec78,#ffd600,#ffa400,#ff4500,#bc0025,#cc0066,#ff00ff)"></div><div class="ticks"><span>Few strikes</span><span>Many</span></div>`;
+    if (on.has('tracks')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Hail &amp; rotation <span>24 h</span></div><div class="wleg sleg">${[['#FFD84D', 'Hail'], ['#FF9F1C', '1"+'], ['#FF3B5C', '2"+'], ['#D946EF', 'Rotation']].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#3DDCFF"></i>Wind report</span><span><i style="background:#FF3B5C;border-radius:50%"></i>T = tornado report</span></div>`;
     if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
   }
@@ -727,7 +915,7 @@ UD.boot('radar.html', async LOC => {
         if (P.top) tags.push([`Tops ${Math.round(P.top)}k ft`, P.top >= 45]);
         const tor = t === 4 || (w && /Tornado/.test(w.properties.event));
         next.push({id: P.nexrad + P.storm_id, mo, near: km(c.ll[0], c.ll[1], LOC.lat, LOC.lon), etas: P.max_dbz >= 45 || t || w ? etasFor(mo) : [],
-          tor, rank: (w ? 10 : 0) + (tor ? 20 : 0) + t * 2 + P.max_dbz / 30, color: w ? SCOL(w.properties.event) : TCOL[t],
+          tor, p: P, rank: (w ? 10 : 0) + (tor ? 20 : 0) + t * 2 + P.max_dbz / 30, color: w ? SCOL(w.properties.event) : TCOL[t],
           title: w ? w.properties.event.replace('Special Weather Statement', 'Strong storm (NWS statement)') : TNAME[t], size: t >= 2 ? 18 : w || t ? 14 : 10,
           until: w ? w.properties.ends || w.properties.expires : null, tags, warned: !!w, radar: (TDWR.has(P.nexrad) ? P.nexrad + ' airport radar' : 'K' + P.nexrad + ' radar') + ' · cell ' + P.storm_id});
       }
@@ -744,10 +932,7 @@ UD.boot('radar.html', async LOC => {
     } else if (!cj && !j) return;   // both feeds down: keep what we have
     storms = next.sort((x, y) => y.rank - x.rank);
     const close = storms.filter(x => x.near < 400);
-    const had = FUT.length;
-    FUT = on.has('storms') && close.length ? [15, 30, 45, 60].map(m => liveT() + m * 6e4) : [];
-    if (had !== FUT.length && frames.length) { const wasLive = !had && idx === frames.length - 1; drawTicks(); show(wasLive ? frames.length - 1 : Math.min(idx, total() - 1)); }
-    stormDraw(); renderSheet();
+    stormDraw(); renderSheet(); if (typeof ncb !== 'undefined' && ncb) ncb.refresh();
     if (!fitted && (q.get('storms') === '1' || q.has('storm'))) {
       fitted = true; setOpen(true);
       const hot = close.filter(x => x.etas.length || x.warned).slice(0, 4);
@@ -786,18 +971,21 @@ UD.boot('radar.html', async LOC => {
       x.mk = line ? Lf.polyline(mo.pts, {pane: 'labels', color: c, weight: 5, opacity: .95}) : Lf.marker(mo.pts[0], {icon, pane: 'labels', zIndexOffset: Math.round(x.rank * 10)});
       x.mk.bindTooltip(`${esc(x.title)} · ${UD.compass(head)} ${mph(mo.kt)} mph`, {direction: 'top', offset: [0, -sz / 2]}).on('click', () => openStorm(x)).addTo(stormG);
     }
-    stormsAt(idx > frames.length - 1 ? FUT[idx - frames.length] : frames.length ? frames[idx].t : Date.now());
+    stormsAt(allF()[idx] ? allF()[idx].t : Date.now());
   }
-  function stormsAt(t) {  // put each storm where it is (or will be) at time t
+  function stormsAt(t) {  // put each storm where it is (or will be) at time t; past 90 minutes a projection means little
+    const far = (new Date(t) - Date.now()) / 6e4 > 90;
     for (const x of storms) { if (!x.mk) continue;
       const m = Math.max(-60, Math.min(90, (new Date(t) - x.mo.t) / 6e4)), pts = ahead(x.mo, m);
-      x.mk.setLatLngs ? x.mk.setLatLngs(pts) : x.mk.setLatLng(pts[0]); }
+      x.mk.setLatLngs ? x.mk.setLatLngs(pts) : x.mk.setLatLng(pts[0]);
+      if (x.mk.setOpacity) x.mk.setOpacity(far ? 0 : 1); else x.mk.setStyle({opacity: far ? 0 : .95}); }
+    if (on.has('storms')) { if (far && map.hasLayer(coneG)) map.removeLayer(coneG); else if (!far && !map.hasLayer(coneG)) coneG.addTo(map); }
   }
   function openStorm(x) {
-    setOpen(true); lastFocus = x; if (!cardList.includes(x)) renderSheet(x);
+    setOpen(true); lastFocus = x; renderSheet(x);
     const b = Lf.latLngBounds(x.mo.pts); ahead(x.mo, (Date.now() - x.mo.t) / 6e4 + 60).forEach(p => b.extend(p));
     map.fitBounds(b.pad(.5), {maxZoom: 10, paddingBottomRight: [0, sheet.offsetHeight]});
-    setTimeout(() => { const el = document.getElementById('st-' + storms.indexOf(x)); if (el) el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }, 350);
+    setTimeout(() => { $('#sbody').scrollTo({top: 0, behavior: 'smooth'}); }, 350);   // the storm's card sits at the top
   }
   let cardList = [], lastFocus = null, lastHtml = '';
   function renderSheet(focus) {
@@ -821,6 +1009,20 @@ UD.boot('radar.html', async LOC => {
     sum.style.setProperty('--c', c); sum.classList.toggle('alarm', !!inWarn || (!!hits.length && hits[0].left < 45 && (hits[0].x.warned || hits[0].x.size >= 14)));
     const st = txt + `<small>${sub}</small>`; if ($('#sumt').innerHTML !== st) $('#sumt').innerHTML = st;
     let h = '';
+    if (focus) {   // the storm the visitor tapped: everything the radar knows about it
+      const P = focus.p, head = (focus.mo.from + 180) % 360, me = focus.etas.find(e => e.n === LOC.name);
+      const hail = P ? (P.max_size > 0 ? `${P.max_size >= 1 ? P.max_size : P.max_size.toFixed(2).replace(/^0/, '')}" (${P.poh}% chance)` : P.poh > 0 ? `${P.poh}% chance` : 'None detected') : null;
+      const cells = P ? [['Moving', `${UD.compass(head)} ${mph(focus.mo.kt)} mph`],
+        ['Hail', hail, P.max_size >= 1 || P.posh >= 50], ['Severe hail chance', `${P.posh || 0}%`, P.posh >= 50],
+        ['Rotation', P.meso && P.meso !== 'NONE' ? `Yes, strength ${P.meso}` : 'None detected', P.meso && P.meso !== 'NONE'],
+        ['Tornado signature', P.tvs && P.tvs !== 'NONE' ? 'Detected' : 'None', P.tvs && P.tvs !== 'NONE'],
+        ['Strongest echo', `${P.max_dbz} dBZ${P.max_dbz_height ? ` at ${Math.round(P.max_dbz_height)}k ft` : ''}`, P.max_dbz >= 60],
+        ['Storm top', P.top ? `${Math.round(P.top)}k ft` : '—', P.top >= 45], ['Water in storm (VIL)', `${P.vil ?? '—'} kg/m²`, P.vil >= 50],
+        ['Radar scan', shortT(P.valid)]] : [['Moving', `${UD.compass(head)} ${mph(focus.mo.kt)} mph`], ...focus.tags.map(([t, hot]) => ['Detail', t, hot])];
+      h += `<div class="sd" style="--c:${focus.color}"><div class="sd-h"><b>${esc(focus.title)}</b><span>${esc(focus.radar)}</span><button class="sd-x" data-close aria-label="Close storm details">×</button></div>
+        <div class="sd-g">${cells.map(([k, v, hot]) => `<div class="${hot ? 'hot' : ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+        <div class="sd-eta">${me ? `Reaches <b>${esc(LOC.name)}</b> ${me.left <= 1 ? '<b>now</b>' : `at <b>${shortT(me.at)}</b>, in about ${Math.round(me.left)} min`}` : `Not headed for ${esc(LOC.name)} on its current track.`}${focus.until ? ` Warning until ${esc(shortT(focus.until))}.` : ''}</div></div>`;
+    }
     if (watch && watch !== inWarn) h += `<div class="banner" style="--c:${UD.alertColor(watch.event)}"><span><b>${esc(watch.event)}</b> until ${esc(shortT(watch.ends || watch.expires))}</span><a href="severe.html">Details</a></div>`;
     if (cardList.length) {
       h += `<div class="shd"><span>Storms</span><span>${source === 'cells' ? 'Radar · ' + shortT(cellTime) : 'Warnings'}</span></div><div class="slist">` + cardList.map(x => {
@@ -837,6 +1039,7 @@ UD.boot('radar.html', async LOC => {
     if (h !== lastHtml) {   // only touch the page when something changed
       lastHtml = h; $('#sbody').innerHTML = h;
       UD.$$('#sbody [data-go]').forEach(b => b.onclick = () => openStorm(storms[+b.dataset.go]));
+      const cx = UD.$('#sbody [data-close]'); if (cx) cx.onclick = () => { lastFocus = null; renderSheet(); };
       sheetSize();
     }
   }
@@ -849,6 +1052,10 @@ UD.boot('radar.html', async LOC => {
   apply();
   buildFrames();
   loadStorms();
+  const ncb = UD.chosen ? UD.nowcastBar($('#nc'), {...LOC, tz: TZ}, {override: () => {
+    const h = storms.flatMap(x => x.etas.filter(e => e.n === LOC.name && e.left > -5 && e.left < 120 && (x.warned || x.size >= 14)).map(e => ({...e, x}))).sort((a, b) => a.left - b.left)[0];
+    return h ? {text: `${h.x.title} reaching ${LOC.name} ${h.left <= 1 ? 'now' : 'around ' + UD.time(h.at, TZ)}`, tone: 'heavy'} : null; }}) : null;
+  new ResizeObserver(sheetSize).observe($('#nc'));
 
   /* ---------------- controls */
   const panel = $('#panel');
@@ -863,6 +1070,87 @@ UD.boot('radar.html', async LOC => {
     if (gpsM) gpsM.setLatLng(ll); else gpsM = Lf.marker(ll, {icon: Lf.divIcon({className: '', html: '<div class="me" style="background:#FFC94D"></div>', iconSize: [16, 16], iconAnchor: [8, 8]})}).addTo(map);
     map.flyTo(ll, 9, {duration: .8});
   }, () => alert('Location permission was declined.'), {timeout: 12000});
+  /* share this loop: the frames on screen, with the map, place names, warnings and a time stamp, recorded into a short
+     video (MP4 where the browser can, otherwise WebM) to share or download. Made on the phone; nothing is uploaded. */
+  let shURL = null;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function tileImgs(tpl) {
+    if (!tpl) return [];
+    const z = map.getZoom(), tz = Math.max(1, Math.min(13, Math.round(z))), sc = 2 ** (z - tz), pb = map.getPixelBounds(), n = 2 ** tz, T = 256 * sc, jobs = [];
+    for (let x = Math.floor(pb.min.x / T); x <= Math.floor(pb.max.x / T); x++) for (let y = Math.floor(pb.min.y / T); y <= Math.floor(pb.max.y / T); y++) {
+      if (y < 0 || y >= n) continue;
+      const url = tpl.replace('{z}', tz).replace('{x}', ((x % n) + n) % n).replace('{y}', y);
+      jobs.push(new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res({im, px: x * T - pb.min.x, py: y * T - pb.min.y, s: T}); im.onerror = () => res(null); im.src = url; }));
+    }
+    return (await Promise.all(jobs)).filter(Boolean);
+  }
+  const drawTiles = (g, ts, k) => ts.forEach(t => g.drawImage(t.im, t.px * k, t.py * k, t.s * k + 1, t.s * k + 1));
+  function drawLayerTiles(g, layer, k) {
+    const mr = map.getContainer().getBoundingClientRect();
+    for (const key in layer._tiles) { const t = layer._tiles[key]; if (!t.loaded || !t.el) continue; const r = t.el.getBoundingClientRect();
+      try { g.drawImage(t.el, (r.left - mr.left) * k, (r.top - mr.top) * k, r.width * k, r.height * k); } catch (e) {} }
+  }
+  function drawWarn(g, k) {
+    if (!on.has('warn')) return;
+    warnG.eachLayer(l => { if (!l.getLatLngs) return; const col = WCOL(l.feature.properties.event);
+      const rings = (function flat(a) { return a.length && a[0] && a[0].lat !== undefined ? [a] : a.flatMap(flat); })(l.getLatLngs());
+      g.strokeStyle = col; g.lineWidth = (/warning/i.test(l.feature.properties.event) ? 2.5 : 1.6) * Math.max(1, k * 1.4); g.fillStyle = col + '22';
+      rings.forEach(r => { g.beginPath(); r.forEach((ll, i) => { const p = map.latLngToContainerPoint(ll); i ? g.lineTo(p.x * k, p.y * k) : g.moveTo(p.x * k, p.y * k); }); g.closePath(); g.fill(); g.stroke(); }); });
+  }
+  function stampFrame(g, t, W, H, fut) {
+    const s = Math.max(1, W / 900), pad = 14 * s;
+    g.font = `800 ${15 * s}px Inter, system-ui, sans-serif`; const brand = 'UPDRAFT', when = (fut ? 'Forecast · ' : 'Radar · ') + new Date(t).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ});
+    g.font = `600 ${14 * s}px Inter, system-ui, sans-serif`; const ww = g.measureText(when).width;
+    g.fillStyle = 'rgba(7,13,34,.82)'; g.beginPath(); g.roundRect(pad, pad, ww + 110 * s, 34 * s, 10 * s); g.fill();
+    g.fillStyle = '#3DDCFF'; g.font = `800 ${15 * s}px Inter, system-ui, sans-serif`; g.fillText(brand, pad + 12 * s, pad + 22 * s);
+    g.fillStyle = '#fff'; g.font = `600 ${14 * s}px Inter, system-ui, sans-serif`; g.fillText(when, pad + 92 * s, pad + 22 * s);
+    const url = 'updraft-weather.github.io'; g.font = `600 ${12 * s}px Inter, system-ui, sans-serif`; const uw = g.measureText(url).width;
+    g.fillStyle = 'rgba(7,13,34,.75)'; g.beginPath(); g.roundRect(W - uw - pad - 20 * s, H - pad - 26 * s, uw + 20 * s, 26 * s, 8 * s); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(url, W - uw - pad - 10 * s, H - pad - 9 * s);
+  }
+  async function makeLoop() {
+    const box = $('#shbox'), msg = t => { $('#shmsg').textContent = t; }, pr = v => { $('#shpr').style.width = Math.round(v * 100) + '%'; };
+    box.hidden = false; $('#shvid').hidden = true; $('#shact').hidden = true; pr(0);
+    const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    const mime = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t));
+    const out = document.createElement('canvas');
+    if (!mime || !out.captureStream) { msg("This browser can't make videos. Try Chrome, Edge or Safari."); return; }
+    stop(); msg('Getting the radar frames ready…');
+    allF().forEach(f => { const c = f.layer.getContainer && f.layer.getContainer(); if (c) c.style.transform = ''; });
+    const list = frames.slice(); list.forEach(f => { if (!map.hasLayer(f.layer)) f.layer.addTo(map); });
+    for (let k = 0; k < 60 && list.some(f => !f.ready); k++) { pr(.3 * list.filter(f => f.ready).length / list.length); await sleep(250); }
+    const sz = map.getSize(), k0 = Math.min(1.5, 1280 / Math.max(sz.x, sz.y)), W = Math.round(sz.x * k0 / 2) * 2, H = Math.round(sz.y * k0 / 2) * 2;
+    msg('Drawing the map…');
+    const b = BASES[base], [bT, lT] = await Promise.all([tileImgs(b.url), tileImgs(b.labels)]); pr(.45);
+    const shots = list.filter(f => f.ready).map(f => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      g.fillStyle = base === 'light' ? '#e4e6ea' : '#161c27'; g.fillRect(0, 0, W, H); drawTiles(g, bT, k0);
+      g.globalAlpha = opacity; drawLayerTiles(g, f.layer, k0); g.globalAlpha = 1; drawWarn(g, k0); drawTiles(g, lT, k0); stampFrame(g, f.t, W, H); return c; });
+    if (shots.length < 2) { msg('The radar frames did not load. Please try again in a moment.'); return; }
+    msg('Recording…');
+    out.width = W; out.height = H; const og = out.getContext('2d'); og.drawImage(shots[0], 0, 0);
+    const rec = new MediaRecorder(out.captureStream(30), {mimeType: mime, videoBitsPerSecond: 5e6}), parts = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const done = new Promise(r => { rec.onstop = r; });
+    rec.start(250);
+    const steps = shots.length * 2;
+    for (let loop = 0, n = 0; loop < 2; loop++) for (let i = 0; i < shots.length; i++, n++) {
+      og.drawImage(shots[i], 0, 0); pr(.5 + .5 * n / steps);
+      // keep painting while holding, so every browser keeps recording frames
+      const hold = i === shots.length - 1 ? 1300 : 420, t0 = performance.now();
+      while (performance.now() - t0 < hold) { og.drawImage(shots[i], 0, 0); await sleep(66); }
+    }
+    rec.stop(); await done; pr(1);
+    const type = mime.split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(parts, {type});
+    if (shURL) URL.revokeObjectURL(shURL); shURL = URL.createObjectURL(blob);
+    const name = `updraft-radar-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.${ext}`, file = new File([blob], name, {type});
+    $('#shvid').src = shURL; $('#shvid').hidden = false; $('#shdl').href = shURL; $('#shdl').download = name; $('#shact').hidden = false;
+    const canShare = navigator.canShare && navigator.canShare({files: [file]});
+    $('#shgo').hidden = !canShare;
+    $('#shgo').onclick = () => navigator.share({files: [file], title: 'Live radar', text: 'Live radar from Updraft: https://updraft-weather.github.io/radar.html'}).catch(() => {});
+    msg(`${shots.length} radar scans, about ${Math.round((steps * .42 + 1.7))} seconds.${ext === 'webm' ? ' (WebM video: Facebook and most apps play it; some iPhones prefer MP4.)' : ''}`);
+  }
+  $('#share').onclick = () => makeLoop().catch(e => { $('#shmsg').textContent = 'Could not make the video: ' + e.message; });
+  $('#shx').onclick = () => { $('#shbox').hidden = true; $('#shvid').pause(); };
   $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
 
   /* tap anywhere: conditions + alerts at that spot */
@@ -885,6 +1173,7 @@ UD.boot('radar.html', async LOC => {
     ? al.map(x => `<a href="severe.html" style="--c:${WCOL(x.event)}"><b>${esc(x.event)}</b>until ${esc(UD.dayName(x.ends || x.expires, TZ, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</a>`).join('')
     : `<span class="dim" style="font-size:13px">None right now ✔</span>`;
 
+  if (embed) { const l = UD.$('.emb-open'); l.href = `radar.html?lat=${LOC.lat}&lon=${LOC.lon}&name=${encodeURIComponent(LOC.name || '')}&region=${encodeURIComponent(LOC.region || '')}`; }
   if (q.get('play') !== '0') { const wait = setInterval(() => { if (loaded >= frames.length - 2) { clearInterval(wait); play(); } }, 300); setTimeout(() => { clearInterval(wait); play(); }, 6000); }
 });
 </script>

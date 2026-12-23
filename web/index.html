@@ -96,11 +96,10 @@
     <div class="now-main"><div class="ic" id="nic" aria-hidden="true"></div>
       <div><div class="temp skeleton" id="ntemp">00°</div><div class="cond" id="ncond"></div><div class="hl" id="nhl"></div></div></div>
     <div class="stats" id="nstats"></div>
+    <div class="ncb-home" id="ncb" hidden></div>
     <div class="sun" id="nsun"></div>
   </div>
-  <div class="mini-map"><div class="map" id="map" role="img" aria-label="Radar preview"></div>
-    <div class="map-tag"><span class="pill">● Live radar</span><span class="pill" id="rtime"></span></div>
-    <a class="btn map-go" href="radar.html">Radar &amp; storms</a></div>
+  <div class="mini-map"><iframe class="map" id="rframe" title="Live radar loop" loading="lazy" allow="fullscreen"></iframe></div>
 </section>
 
 <section class="card" aria-labelledby="h-hr">
@@ -175,8 +174,9 @@ UD.boot('index.html', async L => {
 
   UD.strip(L, $('#strip'));
 
-  /* radar preview */
-  const map = L_map();
+  /* the real radar, inline: the radar page in its compact form (smooth loop, future radar, storm paths) */
+  $('#rframe').src = `radar.html?embed=1&lat=${L.lat}&lon=${L.lon}&name=${encodeURIComponent(L.name || '')}&region=${encodeURIComponent(L.region || '')}&z=8`;
+  UD.nowcastBar($('#ncb'), L, {label: false});
   function L_map() {
     const m = window.L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer:coarse)').matches})
       .setView([L.lat, L.lon], 8);
