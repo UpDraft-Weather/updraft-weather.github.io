@@ -1,17 +1,17 @@
 {
   "date": "2026-12-23",
-  "made": "2026-12-23T07:15-06:00",
+  "made": "2026-12-23T08:17-06:00",
   "weather": {
     "morning_rain_chance": 43,
     "rain_today_in": 0.13,
     "rain_ended": "2026-12-23T04:00-06:00",
     "raining_now": false,
     "tomorrow_rain_chance": 0,
-    "tomorrow_high": 51,
+    "tomorrow_high": 52,
     "today_high": 73,
-    "tomorrow_low": 38,
+    "tomorrow_low": 35,
     "tomorrow_gust": 22,
-    "tomorrow_notable": "high 73° → 51°"
+    "tomorrow_notable": "high 73° → 52°"
   },
   "posts": {
     "reel": {
@@ -24,7 +24,7 @@
     },
     "evening": {
       "at": "6:00 PM",
-      "why": "tomorrow is notable (high 73° → 51°): early heads-up"
+      "why": "tomorrow is notable (high 73° → 52°): early heads-up"
     }
   }
 }
