@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T14:56:17.292825-06:00",
+ "generated": "2026-12-22T19:22:12.249321-06:00",
  "date": "2026-12-22",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,8 +9,8 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 668,
-   "stage_ft": 5.01,
+   "cfs": 707,
+   "stage_ft": 5.11,
    "trend": "falling",
    "change_pct": -25,
    "high_cfs": 12000,
@@ -20,19 +20,15 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 125,
-   "stage_ft": 4.45,
-   "trend": "rising",
-   "change_pct": 59,
+   "cfs": 124,
+   "stage_ft": 4.44,
+   "trend": "steady",
+   "change_pct": 19,
    "high_cfs": 2500,
    "low_cfs": 25
   }
  ],
  "advisories": [
-  {
-   "event": "Tornado Watch",
-   "ends": "2026-12-22T21:00:00-06:00"
-  },
   {
    "event": "Small Craft Advisory",
    "ends": "2026-12-24T06:00:00-06:00"
@@ -44,12 +40,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Tue Dec 22",
-   "air_high": 70,
-   "cond": "Showers And Thunderstorms Likely",
-   "wind": "S 10\u201315 mph",
-   "rain": 63,
-   "seas_near": "~3 ft",
-   "seas_off": "3\u20134 ft",
+   "air_high": 58,
+   "cond": "Mostly Cloudy then Showers And Thunderstorms",
+   "wind": "SW 15\u201320 mph",
+   "rain": 88,
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
    "advisory": true,
    "moon": {
     "name": "Full moon",
@@ -116,31 +112,31 @@
    },
    "ratings": {
     "bay": {
-     "score": 56,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "S 10\u201315 mph, 2.9 ft tide swing"
-    },
-    "surf": {
-     "score": 38,
+     "score": 33,
      "fish": 2,
      "label": "Poor",
      "color": "#FB923C",
-     "why": "seas ~3 ft, S wind"
+     "why": "SW 15\u201320 mph, 2.9 ft tide swing"
+    },
+    "surf": {
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "offshore": {
-     "score": 5,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 3\u20134 ft offshore, advisory out"
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
     },
     "rivers": {
-     "score": 70,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
+     "score": 59,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
      "why": "normal flow, falling"
     }
    },
@@ -255,7 +251,7 @@
    "cond": "Sunny",
    "wind": "NW 10\u201315 mph",
    "rain": 0,
-   "seas_near": "4\u20136 ft (to 8)",
+   "seas_near": "3\u20135 ft",
    "seas_off": "5\u20138 ft (to 10)",
    "advisory": false,
    "moon": {
@@ -330,11 +326,11 @@
      "why": "NW 10\u201315 mph, 3.1 ft tide swing"
     },
     "surf": {
-     "score": 10,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8), NW wind"
+     "score": 46,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 3\u20135 ft, NW wind"
     },
     "offshore": {
      "score": 5,
@@ -362,8 +358,8 @@
    "cond": "Sunny",
    "wind": "S 5\u201315 mph",
    "rain": 0,
-   "seas_near": "2\u20133 ft",
-   "seas_off": "2\u20133 ft",
+   "seas_near": "2\u20134 ft",
+   "seas_off": "2\u20134 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -437,18 +433,18 @@
      "why": "S 5\u201315 mph, 2.9 ft tide swing"
     },
     "surf": {
-     "score": 54,
+     "score": 42,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "seas 2\u20134 ft, S wind"
+    },
+    "offshore": {
+     "score": 49,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 2\u20133 ft, S wind"
-    },
-    "offshore": {
-     "score": 66,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft offshore"
+     "why": "seas 2\u20134 ft offshore"
     },
     "rivers": {
      "score": 82,
@@ -470,7 +466,7 @@
    "wind": "S 10\u201315 mph",
    "rain": 10,
    "seas_near": "3\u20135 ft",
-   "seas_off": "3\u20135 ft",
+   "seas_off": "4\u20135 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -551,11 +547,11 @@
      "why": "seas 3\u20135 ft, S wind"
     },
     "offshore": {
-     "score": 32,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 3\u20135 ft offshore"
+     "score": 17,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 4\u20135 ft offshore"
     },
     "rivers": {
      "score": 82,
@@ -576,8 +572,8 @@
    "cond": "Sunny",
    "wind": "N 10\u201315 mph",
    "rain": 0,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "2\u20134 ft",
+   "seas_off": "4\u20135 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -651,18 +647,18 @@
      "why": "N 10\u201315 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 50,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 2\u20134 ft, N wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 5,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 4\u20135 ft offshore"
     },
     "rivers": {
      "score": 78,
