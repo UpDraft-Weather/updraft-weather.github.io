@@ -262,10 +262,12 @@ UD.boot('radar.html', async LOC => {
   const pref = UD.store.get('radar', {base: 'dark', on: ['radar', 'warn', 'storms'], op: 80, rain: 'q2-p24h-900913', speed: 1, v: 2});
   if (pref.v !== 2) { pref.on = [...new Set([...(pref.on || []), 'storms'])]; pref.v = 2; }
   let base = BASES[pref.base] ? pref.base : 'dark', opacity = pref.op / 100, rainLayer = pref.rain, speed = pref.speed;
-  const on = new Set(pref.on);
+  // the radar inside the home page and the app always starts clean (radar, warnings, storms) and saves nothing
+  const embedded = /[?&]embed=1\b/.test(location.search);
+  const on = new Set(embedded ? ['radar', 'warn', 'storms'] : pref.on);
   let spcDay = pref.spcDay || 1;
   { const u = new URLSearchParams(location.search); if (u.get('spc')) { on.add('spc'); spcDay = Math.min(3, Math.max(1, +u.get('spc') || 1)); } }
-  const save = () => UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
+  const save = () => embedded || UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
 
   /* map */
   const q = new URLSearchParams(location.search);

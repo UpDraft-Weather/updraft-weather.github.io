@@ -731,7 +731,7 @@ UD.nowcastBar = (el, l, {label = true, override} = {}) => {
     const o = override && override();   // e.g. a storm from the radar tracker headed for this spot
     const text = (zap ? '⚡ Lightning within 10 miles. ' : '') + (o ? o.text : n.text), tone = zap ? 'heavy' : o ? o.tone : n.tone;
     const mx = Math.max(.1, ...n.series.map(x => x.in));
-    el.hidden = false; el.className = 'ncb ' + tone;
+    el.hidden = false; el.classList.remove('dry', 'soon', 'wet', 'heavy'); el.classList.add('ncb', tone);   // keep the element's own classes
     el.innerHTML = `<div class="ncb-t"><span class="ncb-dot" aria-hidden="true"></span><span>${label ? `<b>${UD.esc(l.name || 'Here')}:</b> ` : ''}${UD.esc(text)}</span></div>`
       + (n.series.length ? `<div class="ncb-bars" role="img" aria-label="Expected precipitation, next 2 hours">${n.series.map((x, i) => `<i style="height:${Math.max(2, Math.round(x.in / mx * 100))}%;opacity:${x.in >= .01 ? Math.max(.45, (x.p ?? 70) / 100) : .25}" title="${UD.time(x.t, l.tz)}: ${x.in.toFixed(2)} in${x.p != null ? ', ' + x.p + '%' : ''}"></i>`).join('')}</div>
         <div class="ncb-x"><span>Now</span><span>+1 h</span><span>+2 h</span></div>` : '');
