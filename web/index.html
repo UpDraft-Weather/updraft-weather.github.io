@@ -16,7 +16,12 @@
 .hero-alerts{display:flex;flex-direction:column;gap:10px}
 .dtl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .two{align-items:start}
-.post img{width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
+.post-in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:center}
+.post-img{display:block}
+.post img{width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:12px;display:block;border:1px solid var(--line)}
+.post-tx h2{margin:6px 0 8px}.post-tx p{margin:0;max-width:52ch;font-size:15px}
+.post-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media (max-width:700px){.post-in{grid-template-columns:1fr;gap:18px}.post-img{max-width:360px;width:100%;margin:0 auto}}
 .chart{width:100%;height:120px;display:block}
 .today-txt{font-size:15px;color:rgba(255,255,255,.86)}
 .loc-chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -61,8 +66,18 @@
   <div class="grid" style="align-content:start">
     <div class="card"><div class="card-h"><h2>Today in detail</h2></div><p class="today-txt" id="tdet" style="margin:0"></p>
       <div class="dtl" id="tmore" style="margin-top:14px"></div></div>
-    <div class="card post" id="post" hidden><div class="card-h"><h2>This morning's graphic</h2><a href="https://www.facebook.com/UpDraftWeather1">On Facebook →</a></div>
-      <img id="postimg" width="1080" height="1080" decoding="async" alt="Updraft daily forecast graphic for Brazoria County"></div>
+  </div>
+</section>
+
+<section class="card post" id="post" hidden>
+  <div class="post-in">
+    <a class="post-img" id="postlink" href="#" target="_blank" rel="noopener"><img id="postimg" width="1080" height="1350" decoding="async" alt="Updraft daily forecast graphic for Brazoria County"></a>
+    <div class="post-tx">
+      <span class="kicker">This morning's graphic</span>
+      <h2>Brazoria County forecast</h2>
+      <p class="muted">Every town's high, low, rain chance and wind in one picture. Made automatically from National Weather Service data and posted at sunrise on Facebook and Instagram.</p>
+      <div class="post-acts"><a class="btn sm" href="https://www.facebook.com/UpDraftWeather1">Facebook</a><a class="btn ghost sm" href="https://www.instagram.com/updraftweather1">Instagram</a><a class="btn ghost sm" id="postdl" download="updraft-forecast.png">Download</a></div>
+    </div>
   </div>
 </section>
 
@@ -168,7 +183,7 @@ UD.boot('index.html', async L => {
   /* morning graphic (home area only) */
   if (UD.isHome(L) || /Brazoria/.test(F.county || '')) {
     const img = $('#postimg'); const d = UD.ymd(Date.now(), UD.TZ_HOME);
-    img.onload = () => $('#post').hidden = false; img.onerror = () => { img.onerror = null; img.src = '../today.png?d=' + d; };
+    img.onload = () => { $('#post').hidden = false; $('#postlink').href = $('#postdl').href = img.currentSrc || img.src; }; img.onerror = () => { img.onerror = null; img.src = '../today.png?d=' + d; };
     img.src = '../today.webp?d=' + d;  // small web copy; the full PNG is only a fallback
   }
 
