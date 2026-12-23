@@ -65,7 +65,7 @@
 .ptowns th{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);text-align:right;padding:0 6px 8px}
 .ptowns th:first-child,.ptowns td:first-child{text-align:left;padding-left:0}
 .ptowns td{padding:8px 6px;border-top:1px solid rgba(255,255,255,.06);text-align:right;white-space:nowrap}
-.ptowns td:first-child{font-weight:650}.ptowns td.c{color:var(--muted);text-align:left;white-space:normal;font-size:13px}
+.ptowns th.c{text-align:left}.ptowns td:first-child{font-weight:650}.ptowns td.c{color:var(--muted);text-align:left;white-space:normal;font-size:13px}
 .ptowns .hi{color:#FFB27A}.ptowns .lo{color:#8FE3FF}.ptowns .r{color:var(--cyan2)}
 @media (max-width:1050px){.post-in{grid-template-columns:200px minmax(0,1fr)}.post-tb{grid-column:1/-1}}
 @media (max-width:640px){.post-in{grid-template-columns:1fr;gap:18px}.post-img{max-width:300px;width:100%;margin:0 auto}.ptowns td.c{display:none}.ptowns th.c{display:none}}
@@ -300,8 +300,9 @@ UD.boot('index.html', async L => {
     img.src = '../today.webp?d=' + d;  // small web copy; the full PNG is only a fallback
     // the same numbers as the picture, readable at a glance
     UD.safe(UD.today()).then(t => { if (!t || !t.towns || t.date !== d) return;
-      $('#posttb').innerHTML = `<table class="ptowns"><thead><tr><th>Town</th><th class="c">Sky</th><th>High</th><th>Low</th><th>Rain</th></tr></thead><tbody>${t.towns.map(x =>
-        `<tr><td><a href="index.html?${UD.locQuery({...x, lat: (UD.TOWNS.find(z => z.name === x.name) || {}).lat, lon: (UD.TOWNS.find(z => z.name === x.name) || {}).lon, region: 'TX'})}">${esc(x.name)}</a></td><td class="c">${esc(x.cond || '')}</td><td class="hi">${UD.deg(x.high)}</td><td class="lo">${UD.deg(x.low)}</td><td class="r">${x.rain != null ? x.rain + '%' : '—'}</td></tr>`).join('')}</tbody></table>`; });
+      const hasHi = t.towns.some(x => x.high != null);   // the evening graphic has tonight's low only
+      $('#posttb').innerHTML = `<table class="ptowns"><thead><tr><th>Town</th><th class="c">Sky</th>${hasHi ? '<th>High</th>' : ''}<th>Low</th><th>Rain</th></tr></thead><tbody>${t.towns.map(x =>
+        `<tr><td><a href="index.html?${UD.locQuery({...x, lat: (UD.TOWNS.find(z => z.name === x.name) || {}).lat, lon: (UD.TOWNS.find(z => z.name === x.name) || {}).lon, region: 'TX'})}">${esc(x.name)}</a></td><td class="c">${esc(x.cond || '')}</td>${hasHi ? `<td class="hi">${UD.deg(x.high)}</td>` : ''}<td class="lo">${UD.deg(x.low)}</td><td class="r">${x.rain != null ? x.rain + '%' : '—'}</td></tr>`).join('')}</tbody></table>`; });
   }
 
   /* tiles */

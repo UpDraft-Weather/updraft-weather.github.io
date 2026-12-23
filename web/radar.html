@@ -273,7 +273,13 @@ UD.boot('radar.html', async LOC => {
     try {
       await loadGL(); const [bs, ls] = await cleanStyles(k);
       if (my !== baseGen) return;
-      swapBase([Lf.maplibreGL({style: bs, interactive: false, attributionControl: false}), Lf.maplibreGL({style: ls, interactive: false, attributionControl: false, pane: 'labels'})]);
+      // add the vector map under the tiles that are showing, and swap only once it has drawn (slow connections never see a blank map)
+      const gl = [Lf.maplibreGL({style: bs, interactive: false, attributionControl: false}), Lf.maplibreGL({style: ls, interactive: false, attributionControl: false, pane: 'labels'})];
+      gl.forEach(l => l.addTo(map)); gl.forEach(l => l.getContainer && l.getContainer() && l.getContainer().style && (l.getContainer().style.zIndex = '-1'));
+      const drawn = await Promise.race([new Promise(r => gl[0].getMaplibreMap().once('idle', () => r(true))), new Promise(r => setTimeout(() => r(false), 15000))]);
+      if (my !== baseGen || !drawn) { gl.forEach(l => map.removeLayer(l)); return; }
+      gl.forEach(l => l.getContainer && l.getContainer() && l.getContainer().style && (l.getContainer().style.zIndex = ''));
+      const old = baseSet; baseSet = gl; old.forEach(l => map.removeLayer(l));
     } catch (e) { /* keep the Esri tiles */ }
   }
   setBase(base);

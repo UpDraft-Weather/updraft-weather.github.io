@@ -179,7 +179,7 @@ UD.alertMap = (el, l, {zoom = 6, radar = false} = {}) => {
     const [j, col] = await Promise.all([UD.safe(UD.json(q, {ttl: 120})), UD.safe(UD.wwaColors(), {})]);
     if (n !== keyN) return;
     const seen = j && j.features ? j.features.map(f => f.attributes.prod_type) : [];
-    const ev = [...new Set([...pinned, ...seen.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y))])], k = UD.$('.am-key', el), more = ev.length - 12;
+    const ev = [...new Set([...pinned, ...seen])].sort((x, y) => rank(x) - rank(y) || pinned.includes(y) - pinned.includes(x) || x.localeCompare(y)), k = UD.$('.am-key', el), more = ev.length - 12;
     k.innerHTML = ev.slice(0, 12).map(e => `<span><i style="background:${(col || {})[e] || UD.alertColor(e)}"></i>${esc(e)}</span>`).join('') + (more > 0 ? `<span class="dim">+${more} more · tap the map</span>` : '');
     k.hidden = !ev.length;
   };
