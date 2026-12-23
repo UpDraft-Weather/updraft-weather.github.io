@@ -153,6 +153,7 @@ body>footer,.strip{display:none}
 }
 @media (min-width:901px){.panel.closed{display:none}.panel.closed~.open-panel{display:flex}}
 .legend .wleg{display:none}
+.legend .wleg.sleg{display:flex;gap:5px 10px;margin-top:0}
 </style>
 </head>
 <body>
@@ -617,7 +618,7 @@ UD.boot('radar.html', async LOC => {
       <div class="ticks"><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span></div><div class="words"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Severe / hail</span></div>`;
     if (on.has('rain')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Rain total <span>${RAIN.find(r => r[1] === rainLayer)[0]}</span></div><div class="scale" style="background:linear-gradient(90deg,#99ff99,#00cc00,#006600,#ffff00,#ff9900,#ff0000,#cc00cc)"></div><div class="ticks"><span>0.01"</span><span>0.5"</span><span>1"</span><span>2"</span><span>4"</span><span>10"+</span></div>`;
     if (on.has('sat')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Cloud-top temperature</div><div class="scale" style="background:linear-gradient(90deg,#111,#777,#ddd,#fff,#4bf,#f80,#f00)"></div><div class="ticks"><span>Warm / low</span><span>Cold / tall</span></div>`;
-    if (on.has('spc') && spcCats.length) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Severe outlook <span>Day ${spcDay}</span></div><div class="wleg">${spcCats.map(([l, n, f, st]) => `<span><i style="background:${f};border:1px solid ${st}"></i>${esc(n.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms'))}</span>`).join('')}</div>`;
+    if (on.has('spc') && spcCats.length) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Severe outlook <span>Day ${spcDay}</span></div><div class="wleg sleg">${spcCats.map(([l, n, f, st]) => `<span><i style="background:${f};border:1px solid ${st}"></i>${esc(n.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms'))}</span>`).join('')}</div>`;
     if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
   }

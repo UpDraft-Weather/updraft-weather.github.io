@@ -115,7 +115,7 @@ def build(cfg: dict, ua: str) -> dict:
 
 
 def update(cfg: dict, ua: str, now: datetime | None = None) -> bool:
-    """Refresh the copy when it is 20 minutes old. Returns True when the file was rewritten."""
+    """Refresh the copy when it is 30 minutes old. Returns True when the file was rewritten."""
     now = now or datetime.now(timezone.utc)
     if not due(now):
         return False
