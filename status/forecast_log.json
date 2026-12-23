@@ -68,7 +68,14 @@
    "fc_low": 56,
    "fc_rain": 63,
    "fc_cond": "Patchy Fog"
+  },
+  {
+   "date": "2026-12-23",
+   "fc_high": 62,
+   "fc_low": 34,
+   "fc_rain": 7,
+   "fc_cond": "Sunny"
   }
  ],
- "updated": "2026-12-22T20:55:28+00:00"
+ "updated": "2026-12-23T12:04:18+00:00"
 }
