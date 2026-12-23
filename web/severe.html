@@ -22,7 +22,27 @@
 .tips b{display:block;margin-bottom:4px;color:#fff}
 .terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .terms .card{border-top:4px solid var(--c)}
-.alist{display:flex;flex-direction:column;gap:12px}
+.alist{display:flex;flex-direction:column;gap:10px}
+.grp{margin-top:6px}.grp+.grp{margin-top:18px}
+.grp-h{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.grp-h i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ac{border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-left:4px solid var(--c);padding:14px 16px}
+.ac.warn{background:color-mix(in srgb,var(--c) 10%,rgba(255,255,255,.03));border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.ac-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ac h3{font-size:16px;font-weight:700}
+.badge{font-size:10px;font-weight:800;letter-spacing:.1em;padding:3px 7px;border-radius:5px;background:var(--c);color:#0A1430;white-space:nowrap}
+.ac .meta{font-size:13px;color:var(--dim);margin-top:4px}.ac .meta b{color:var(--muted);font-weight:600}
+.ac .where{font-size:13px;color:var(--muted);margin-top:8px}
+.ac p{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.ac details{margin-top:8px}.ac summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--cyan2)}
+.ac pre{white-space:pre-wrap;font:13px/1.5 Inter,sans-serif;color:var(--muted);margin:8px 0 0}
+.ac .src{font-size:12.5px;margin-top:8px;display:flex;gap:14px;flex-wrap:wrap}
+.towns{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.town{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);color:#fff}
+.town:hover{color:#fff;border-color:var(--line2)}
+.town b{font-weight:650}.town span{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.town em{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.town .ok{font-size:12.5px;color:var(--green)}
 .counts{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:900px){.storm .act,.terms,.tips{grid-template-columns:1fr}.amap{height:320px}}
 </style>
@@ -31,10 +51,15 @@
 <div class="strip" id="strip"></div>
 <main><div class="wrap">
   <div class="page-h"><div><span class="kicker">Severe weather hub</span><h1 style="margin-top:4px">Alerts for <span id="pl">—</span></h1>
-    <p>Watches, warnings and advisories straight from the National Weather Service, checked every two minutes while this page is open.</p></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="tracker.html" style="background:#FF3B5C;color:#fff">🌪️ Live storm tracker</a><a class="btn" href="../app/">🔔 Get alerts on your phone</a></div></div>
+    <p>Official watches, warnings and advisories from the National Weather Service. This page checks for new alerts every two minutes.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="radar.html?storms=1">Storm tracker</a><a class="btn ghost" href="../app/">Phone alerts</a></div></div>
 
   <section id="mode"></section>
+
+  <section class="card" id="towns-box" hidden>
+    <div class="card-h"><h2>Brazoria County towns</h2><span class="dim" style="font-size:13px">Tap a town for its forecast</span></div>
+    <div class="towns" id="towns"></div>
+  </section>
 
   <section class="two">
     <div class="card"><div class="card-h"><h2>Active for this location</h2><span class="dim" id="chk" style="font-size:13px"></span></div><div class="alist" id="mine"></div></div>
@@ -89,10 +114,35 @@ UD.boot('severe.html', async L => {
   const gl = window.L.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .2}),
     onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 200)}`)}).addTo(map);
 
-  const card = (a, open) => `<div class="alert-card" style="--c:${UD.alertColor(a.event)}"><h3>${esc(a.event)} <span class="pill">${esc(a.severity)}</span></h3>
-    <div class="meta">${esc(a.senderName)} · ${a.ends || a.expires ? 'until ' + esc(UD.dayName(a.ends || a.expires, UD.TZ_HOME, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})) : ''}</div>
-    ${a.headline ? `<p style="margin:10px 0 0;font-size:14.5px">${esc(a.headline)}</p>` : ''}
-    <details${open ? ' open' : ''}><summary>Full alert &amp; what to do</summary><pre>${esc(a.description)}${a.instruction ? '\n\nWHAT TO DO\n' + esc(a.instruction) : ''}</pre></details></div>`;
+  const KIND = e => /warning|emergency/i.test(e) ? ['warning', 'Warnings'] : /watch/i.test(e) ? ['watch', 'Watches'] : /advisory/i.test(e) ? ['advisory', 'Advisories'] : ['statement', 'Statements'];
+  const ORDER = ['warning', 'watch', 'advisory', 'statement'];
+  const left = t => { const m = (new Date(t) - Date.now()) / 6e4; return m <= 0 ? 'expiring' : m < 60 ? Math.round(m) + ' min left' : m < 2880 ? Math.round(m / 60) + ' hr left' : Math.round(m / 1440) + ' days left'; };
+  const card = (a, open) => { const [k] = KIND(a.event), end = a.ends || a.expires;
+    return `<div class="ac${k === 'warning' ? ' warn' : ''}" style="--c:${UD.alertColor(a.event)}"><div class="ac-top"><h3>${esc(a.event)}</h3><span class="badge">${k.toUpperCase()}</span></div>
+    <div class="meta">${end ? `Until <b>${esc(UD.dayName(end, UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</b> · ${left(end)}` : 'Until further notice'}${a.onset && new Date(a.onset) > Date.now() ? ` · starts ${esc(UD.dayName(a.onset, UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}` : ''}</div>
+    ${a.areaDesc ? `<div class="where">${esc(a.areaDesc.split(';').map(x => x.trim()).slice(0, 8).join(', '))}${a.areaDesc.split(';').length > 8 ? ' and more' : ''}</div>` : ''}
+    ${a.headline ? `<p>${esc(a.headline)}</p>` : ''}
+    <details${open ? ' open' : ''}><summary>Full alert and what to do</summary><pre>${esc(a.description || '')}${a.instruction ? '\n\nWHAT TO DO\n' + esc(a.instruction) : ''}</pre></details>
+    <div class="src"><span class="dim">Issued by ${esc(a.senderName || 'National Weather Service')}</span><a href="https://forecast.weather.gov/MapClick.php?lat=${L.lat.toFixed(4)}&lon=${L.lon.toFixed(4)}" target="_blank" rel="noopener">Official NWS page</a></div></div>`; };
+  const groups = list => ORDER.map(k => { const g = list.filter(a => KIND(a.event)[0] === k); if (!g.length) return '';
+    return `<div class="grp"><div class="grp-h" style="--c:${UD.alertColor(g[0].event)}"><i></i>${KIND(g[0].event)[1]} · ${g.length}</div><div class="alist">${g.map(a => card(a, k === 'warning')).join('')}</div></div>`; }).join('');
+
+  /* our towns at a glance */
+  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
+  const inPoly = (lat, lon, g) => { if (!g) return false; const P = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    return P.some(p => { let c = false; const r = p[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; }); };
+  const townZones = Promise.all(TOWNS.map(([n, la, lo]) => UD.safe(UD.point({lat: la, lon: lo})).then(p => p ? [p.county, p.forecastZone].filter(Boolean).map(z => z.split('/').pop()) : [])));
+  async function townBoard(feats) {
+    if (!feats || !(L.lat > 28 && L.lat < 30.5 && L.lon > -96.5 && L.lon < -94.5)) return;
+    const zones = await townZones;
+    $('#towns').innerHTML = TOWNS.map(([n, la, lo], i) => {
+      const hits = feats.filter(f => inPoly(la, lo, f.geometry) || (f.properties.affectedZones || []).some(z => zones[i].includes(z.split('/').pop())))
+        .map(f => f.properties.event).filter((e, k, arr) => arr.indexOf(e) === k).sort((a, b) => ORDER.indexOf(KIND(a)[0]) - ORDER.indexOf(KIND(b)[0]));
+      return `<a class="town" href="index.html?lat=${la}&lon=${lo}&name=${encodeURIComponent(n)}&region=TX"><b>${n}</b><span>${hits.length ? hits.slice(0, 3).map(e => `<em style="--c:${UD.alertColor(e)}">${esc(e)}</em>`).join('') : '<span class="ok">No alerts</span>'}</span></a>`; }).join('');
+    $('#towns-box').hidden = false;
+  }
 
   async function refresh() {
     const a = await UD.strip(L, $('#strip'));
@@ -105,14 +155,14 @@ UD.boot('severe.html', async L => {
         : fl ? ['Move to higher ground now', 'Do not drive through flooded roads', 'Avoid bayous, ditches and low crossings']
         : hu ? ['Follow evacuation orders from local officials', 'Finish preparations; stay indoors', 'Keep a radio and charged phone handy']
         : ['Move indoors to a sturdy building', 'Stay away from windows', 'Stay off the water until it passes'];
-      $('#mode').innerHTML = `<div class="storm"><span class="kicker" style="color:#FDA4AF">⚠ Storm mode — act now</span><h1 style="margin-top:6px">${esc(w.event)}</h1>
+      $('#mode').innerHTML = `<div class="storm"><span class="kicker" style="color:#FDA4AF">Warning in effect · act now</span><h1 style="margin-top:6px">${esc(w.event)}</h1>
         <p style="margin:8px 0 0;font-size:16px">${esc(w.headline || '')}</p><div class="act">${acts.map(t => `<div>${t}</div>`).join('')}</div></div>`;
     } else if (a.length) {
       $('#mode').innerHTML = `<div class="calm" style="background:linear-gradient(135deg,rgba(255,201,77,.18),rgba(255,201,77,.04));border-color:rgba(255,201,77,.45)"><h2>Stay alert</h2><p class="muted" style="margin:6px 0 0">There ${a.length > 1 ? 'are ' + a.length + ' alerts' : 'is 1 alert'} for ${esc(UD.label(L))}, but no warnings. Details below.</p></div>`;
     } else {
-      $('#mode').innerHTML = `<div class="calm"><h2>✔ All clear for ${esc(UD.label(L))}</h2><p class="muted" style="margin:6px 0 0">No watches, warnings or advisories right now. If that changes, this page switches into storm mode automatically.</p></div>`;
+      $('#mode').innerHTML = `<div class="calm"><h2>All clear for ${esc(UD.label(L))}</h2><p class="muted" style="margin:6px 0 0">No watches, warnings or advisories right now. If that changes, this page switches into storm mode automatically.</p></div>`;
     }
-    $('#mine').innerHTML = a.length ? a.map((x, i) => card(x, i === 0 && warn.length)).join('') : '<p class="muted" style="margin:0">Nothing active. ✔</p>';
+    $('#mine').innerHTML = a.length ? groups(a) : '<p class="muted" style="margin:0">No active alerts for this location.</p>';
   }
   async function region() {
     if (!state) { $('#counts').innerHTML = '<span class="dim">State-wide alerts are available for US locations.</span>'; return; }
@@ -120,6 +170,7 @@ UD.boot('severe.html', async L => {
     const j = await UD.safe(UD.json('https://api.weather.gov/alerts/active?area=' + state, {headers: UD.UA, ttl: 120}));
     if (!j) { $('#counts').innerHTML = '<span class="err">Unavailable right now.</span>'; return; }
     const f = j.features.filter(x => x.properties.status === 'Actual'), n = {};
+    townBoard(f);
     f.forEach(x => n[x.properties.event] = (n[x.properties.event] || 0) + 1);
     $('#counts').innerHTML = Object.keys(n).length ? Object.entries(n).sort((a, b) => b[1] - a[1]).map(([e, c]) => `<span class="pill" style="border-color:${UD.alertColor(e)}"><span style="width:8px;height:8px;border-radius:50%;background:${UD.alertColor(e)}"></span>${esc(e)} · ${c}</span>`).join('') : `<span class="muted">No active alerts anywhere in ${state}.</span>`;
     gl.clearLayers(); gl.addData({type: 'FeatureCollection', features: f.filter(x => x.geometry)});

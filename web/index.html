@@ -26,7 +26,7 @@
 .hscroll{overflow-x:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px 4px}
 .hgrid{position:relative}
 .hrow{display:flex}.hrow>div{flex:0 0 64px;text-align:center}
-.hrow .t{font-size:12px;font-weight:600;color:var(--dim)}.hrow .t.now{color:#fff}
+.hrow .t{font-size:12px;font-weight:600;color:var(--dim)}.hrow .t.cur{color:#fff}
 .hrow svg.i{width:30px;height:30px;display:block;margin:6px auto 0}
 .hgrid svg.ch{display:block}
 .hrow .q{font-size:11.5px;color:var(--cyan2);font-weight:600;height:16px}
@@ -36,6 +36,7 @@
 .hleg .lt{background:var(--orange)}.hleg .lr{background:var(--cyan);height:8px;vertical-align:0}
 /* daily extras */
 .day .p small{display:block;font-size:11px;color:var(--dim);font-weight:600}
+.day .p svg.drop{width:9px;height:11px;max-width:none;aspect-ratio:auto;display:inline;vertical-align:-1px;margin-right:3px}
 .cf{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:1px;background:var(--dim)}
 .cf.high{background:var(--green)}.cf.medium{background:var(--yellow)}.cf.low{background:var(--orange)}
 .day-x .dx{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
@@ -147,7 +148,7 @@ UD.boot('index.html', async L => {
   $('#chips').innerHTML = chips.map(c => `<a href="index.html?${UD.locQuery(c)}" class="${near(c, L) ? 'on' : ''}"${near(c, L) ? ' aria-current="page"' : ''}>${esc(c.name)}</a>`).join('') + `<a href="#" id="gps">Near me</a>`;
   $('#gps').onclick = e => { e.preventDefault(); UD.useGPS(); };
   const saveBtn = $('#save');
-  const paintSave = () => { const on = UD.isSaved(L) || UD.isHome(L) || TOWNS.some(t => near(t, L)); saveBtn.textContent = on ? 'Saved' : 'Save'; saveBtn.setAttribute('aria-pressed', on); saveBtn.hidden = TOWNS.some(t => near(t, L)); };
+  const paintSave = () => { const on = UD.isSaved(L) || UD.isHome(L) || TOWNS.some(t => near(t, L)); saveBtn.textContent = on ? 'Saved' : 'Save'; saveBtn.setAttribute('aria-pressed', on); saveBtn.style.display = TOWNS.some(t => near(t, L)) ? 'none' : ''; };
   paintSave(); saveBtn.onclick = () => { if (!UD.isHome(L)) { UD.toggleSave(L); paintSave(); } };
 
   UD.strip(L, $('#strip'));
@@ -161,9 +162,9 @@ UD.boot('index.html', async L => {
     // the Houston/Galveston radar's own high-resolution scan when it covers this place; the national composite otherwise
     const nearHGX = Math.hypot(L.lat - 29.472, (L.lon + 95.079) * .87) < 2.3;
     // straight from the NOAA/NWS radar server (latest scan); fresh every 5 minutes
-    const lyr = nearHGX ? 'khgx_sr_bref' : 'conus_bref_qcd', ws = nearHGX ? 'khgx' : 'conus';
+    const lyr = 'conus_bref_qcd', ws = 'conus';   // quality-controlled mosaic: no ground-clutter speckle
     window.L.tileLayer.wms(`https://opengeo.ncep.noaa.gov/geoserver/${ws}/${lyr}/ows`, {layers: lyr, format: 'image/png', transparent: true, version: '1.3.0',
-      _: Math.floor(Date.now() / 3e5), opacity: .8, maxNativeZoom: nearHGX ? 11 : 10}).addTo(m);
+      _: Math.floor(Date.now() / 3e5), opacity: .8, maxNativeZoom: 10}).addTo(m);
     window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
     $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);
@@ -208,7 +209,7 @@ UD.boot('index.html', async L => {
       ${H.map((h, i) => { const p = h.pop || 0, bh = p * .36; return `<rect x="${x(i) - 13}" y="${53 - bh}" width="26" height="${bh}" rx="3" fill="#3DDCFF" fill-opacity="${.25 + p / 160}"/>${p >= 10 ? `<text x="${x(i)}" y="${48 - bh}" text-anchor="middle" fill="#8FE3FF" font-size="11" font-weight="600" font-family="Inter,sans-serif">${p}%</text>` : ''}`; }).join('')}</svg>`;
     const wind = h => { const sp = typeof h.wind === 'string' ? parseInt(h.wind.split(' to ').pop()) : h.wind; return isNaN(sp) ? '' : `<b>${esc(String(h.dir || ''))}</b> ${sp}${h.gust && h.gust > sp + 7 ? `<br>g${Math.round(h.gust)}` : ''}`; };
     $('#hgrid').style.width = W + 'px';
-    $('#hgrid').innerHTML = `<div class="hrow">${H.map((h, i) => `<div><div class="t${i ? '' : ' now'}">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon).replace('<svg', '<svg class="i"')}</div>`).join('')}</div>`
+    $('#hgrid').innerHTML = `<div class="hrow">${H.map((h, i) => `<div><div class="t${i ? '' : ' cur'}">${i ? UD.hour(h.t, tz) : 'Now'}</div>${UD.icon(h.icon).replace('<svg', '<svg class="i"')}</div>`).join('')}</div>`
       + tchart + rchart
       + `<div class="hrow">${H.map(h => `<div><div class="q">${h.qpf >= .01 ? h.qpf.toFixed(2).replace(/^0/, '') + '"' : ''}</div><div class="w">${wind(h)}</div></div>`).join('')}</div>`;
     const rainH = H.filter(h => (h.pop || 0) >= 40), tot = H.reduce((s, h) => s + (h.qpf || 0), 0);
@@ -217,7 +218,7 @@ UD.boot('index.html', async L => {
 
   /* 7-day: rain amount + confidence on every day; tap for the full forecast */
   const all = D.flatMap(d => [d.hi, d.lo]).filter(v => v != null), lo = Math.min(...all), hi = Math.max(...all);
-  const drop = '<svg width="9" height="11" viewBox="0 0 10 12" aria-hidden="true" style="vertical-align:-1px;margin-right:3px"><path d="M5 0C5 0 0 6 0 8.2A5 5 0 0 0 10 8.2C10 6 5 0 5 0z" fill="#8FE3FF"/></svg>';
+  const drop = '<svg class="drop" width="9" height="11" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0C5 0 0 6 0 8.2A5 5 0 0 0 10 8.2C10 6 5 0 5 0z" fill="#8FE3FF"/></svg>';
   const amt = v => v >= .01 ? (v < .1 ? '<0.1' : v.toFixed(v < 1 ? 2 : 1).replace(/^0/, '')) + '"' : '';
   const drawDays = (conf = {}) => {
     $('#days').innerHTML = D.map((d, i) => {

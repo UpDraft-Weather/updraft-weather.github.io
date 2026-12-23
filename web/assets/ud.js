@@ -339,6 +339,11 @@ UD.forecast = async (l) => {
   if (pt) {
     jobs.push(UD.safe(UD.json(pt.forecast, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsDaily = j.properties.periods; }));
     jobs.push(UD.safe(UD.json(pt.forecastHourly, {ttl: 900, headers: UD.UA})).then(j => { if (j) out.nwsHourly = j.properties.periods; }));
+    // the Weather Service's own rain amounts (6-hour blocks), so totals match the forecast text
+    jobs.push(UD.safe(UD.json(pt.forecastGridData, {ttl: 1800, headers: UD.UA, timeout: 20000})).then(j => {
+      const v = j && j.properties && j.properties.quantitativePrecipitation; if (!v || !v.values) return;
+      out.qpfBlocks = v.values.map(x => { const [t, d] = x.validTime.split('/'), h = +(/(\d+)H/.exec(d) || [0, 0])[1] + 24 * +(/(\d+)D/.exec(d) || [0, 0])[1];
+        return {s: Date.parse(t), h: h || 1, in: (x.value || 0) / 25.4}; }); }));
     jobs.push(UD.safe(UD.json(pt.observationStations + '?limit=3', {ttl: 86400, headers: UD.UA})).then(async j => {
       const sts = (j && j.features || []).slice(0, 2);
       const obs = await Promise.all(sts.map(st => UD.safe(UD.json(st.id + '/observations/latest', {ttl: 300, headers: UD.UA}))));
@@ -392,12 +397,21 @@ UD.forecast = async (l) => {
     }
   }
 
+  /* rain amount for any span: NWS amounts when we have them, otherwise Open-Meteo */
+  const qpfBetween = (a, b) => {
+    if (out.qpfBlocks) return out.qpfBlocks.reduce((s, q) => { const e = q.s + q.h * 3600e3, o = Math.max(0, Math.min(b, e) - Math.max(a, q.s)); return s + q.in * o / (q.h * 3600e3); }, 0);
+    if (!om) return null;
+    const H = om.hourly; let s = 0;
+    H.time.forEach((t, i) => { const ts = new Date(t + 'Z').getTime() - om.utc_offset_seconds * 1000; if (ts >= a && ts < b) s += H.precipitation[i] || 0; });
+    return s;
+  };
+  out.qpfBetween = qpfBetween;
   /* extras from Open-Meteo, matched by hour: rain amount, feels-like, gusts */
   if (om && out.hourly.length) {
     const H = om.hourly, at = new Map();
     H.time.forEach((t, i) => at.set(Math.floor((new Date(t + 'Z').getTime() - om.utc_offset_seconds * 1000) / 3600e3), i));
     for (const h of out.hourly) { const i = at.get(Math.floor(Date.parse(h.t) / 3600e3)); if (i == null) continue;
-      h.qpf = H.precipitation[i]; h.feels = H.apparent_temperature[i]; h.gust = H.wind_gusts_10m[i];
+      h.feels = H.apparent_temperature[i]; h.gust = H.wind_gusts_10m[i];
       if (h.pop == null) h.pop = H.precipitation_probability[i]; }
   }
 
@@ -424,7 +438,9 @@ UD.forecast = async (l) => {
       detail: `${UD.wmoText(D.weather_code[i])}. High ${Math.round(D.temperature_2m_max[i])}°, low ${Math.round(D.temperature_2m_min[i])}°. Wind ${UD.compass(D.wind_direction_10m_dominant[i])} up to ${Math.round(D.wind_speed_10m_max[i])} mph. Rain chance ${D.precipitation_probability_max[i] ?? 0}%.`});
   }
   if (out.hourly[0] && out.current && out.current.temp != null) { out.hourly[0].temp = out.current.temp; out.hourly[0].icon = out.current.icon; }
-  if (om) out.daily.forEach(d => { const i = om.daily.time.indexOf(String(d.date).slice(0, 10)); if (i >= 0) { d.qpf = om.daily.precipitation_sum[i]; d.uv = om.daily.uv_index_max[i]; } });
+  out.hourly.forEach(h => { const t = Date.parse(h.t); h.qpf = qpfBetween(t, t + 3600e3); });
+  out.daily.forEach(d => { const t = Date.parse(d.date); d.qpf = qpfBetween(t, t + (d.hi == null ? 12 : 24) * 3600e3);
+    if (om) { const i = om.daily.time.indexOf(String(d.date).slice(0, 10)); if (i >= 0) d.uv = om.daily.uv_index_max[i]; } });
   out.updated = Date.now();
   if (om) { out.sunrise = om.daily.sunrise[0]; out.sunset = om.daily.sunset[0]; out.uv = om.daily.uv_index_max[0]; out.utcOffset = om.utc_offset_seconds; }
   return out;
