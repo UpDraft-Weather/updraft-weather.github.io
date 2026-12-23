@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-23T11:56:36.098006-06:00",
+ "generated": "2026-12-23T15:51:45.690433-06:00",
  "date": "2026-12-23",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 63.0,
+ "water_temp_f": 62.6,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 967,
-   "stage_ft": 5.71,
+   "cfs": 1010,
+   "stage_ft": 5.81,
    "trend": "rising",
-   "change_pct": 38,
+   "change_pct": 49,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 285,
-   "stage_ft": 6.0,
+   "cfs": 300,
+   "stage_ft": 6.12,
    "trend": "rising",
-   "change_pct": 119,
+   "change_pct": 150,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -251,8 +251,8 @@
    "cond": "Sunny",
    "wind": "S 5\u201315 mph",
    "rain": 0,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "2\u20134 ft",
+   "seas_near": "1 ft or less",
+   "seas_off": "~2 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -326,18 +326,18 @@
      "why": "S 5\u201315 mph, 2.9 ft tide swing"
     },
     "surf": {
-     "score": 42,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 2\u20134 ft, S wind"
+     "score": 66,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 1 ft or less, S wind"
     },
     "offshore": {
-     "score": 49,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 2\u20134 ft offshore"
+     "score": 83,
+     "fish": 5,
+     "label": "Excellent",
+     "color": "#34D399",
+     "why": "seas ~2 ft offshore"
     },
     "rivers": {
      "score": 66,
@@ -347,7 +347,7 @@
      "why": "normal flow, rising"
     }
    },
-   "top": "bay"
+   "top": "offshore"
   },
   {
    "date": "2026-12-26",
@@ -466,7 +466,7 @@
    "wind": "N 10\u201315 mph",
    "rain": 0,
    "seas_near": "2\u20134 ft",
-   "seas_off": "4\u20135 ft",
+   "seas_off": "5\u20137 ft (to 9)",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -551,7 +551,7 @@
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20135 ft offshore"
+     "why": "seas 5\u20137 ft (to 9) offshore"
     },
     "rivers": {
      "score": 62,
