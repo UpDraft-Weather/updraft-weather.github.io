@@ -1,8 +1,25 @@
 {
   "post_times": [
-    "2026-12-22T16:59:26-06:00"
+    "2026-12-23T00:07:20-06:00"
   ],
   "posted": {
+    "KHGX.SV.A.0737": {
+      "event": "Severe Thunderstorm Watch",
+      "post_id": "116617671414178_1112916021801495",
+      "posted_at": "2026-12-23T00:07:20-06:00",
+      "push_id": "1fad8436-7aab-4254-9a1e-3a83f7f09fd8",
+      "story": "2026-12-23T00:07:20-06:00",
+      "story_tries": 1,
+      "towns": [
+        "Angleton",
+        "Lake Jackson",
+        "Freeport",
+        "West Columbia",
+        "Alvin",
+        "Pearland"
+      ],
+      "until_iso": "2026-12-23T07:00:00-06:00"
+    },
     "KHGX.TO.A.0732": {
       "cleared": "2026-12-22T16:59:26-06:00",
       "event": "Tornado Watch",
