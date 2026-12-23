@@ -134,6 +134,46 @@ async function alertMirror(url) {
   }
   return {type: 'FeatureCollection', features: f, mirror: true, updated: m.updated};
 }
+/* Alert map: every active watch, warning and advisory in the country, drawn by NOAA's map service in the official
+   NWS colors (county- and zone-based alerts included, which carry no outline of their own in the alert feed).
+   Tap anywhere for what is in effect there. Used by the alerts page and the home page. */
+UD.WWA = 'https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer';
+UD.wwaColors = () => UD.json(UD.WWA + '/1?f=json', {ttl: 86400}).then(j => {
+  const m = {}; ((j.drawingInfo && j.drawingInfo.renderer && j.drawingInfo.renderer.uniqueValueInfos) || (j.drawingInfo.renderer.uniqueValueGroups || []).flatMap(g => g.classes.map(c => ({value: c.label, symbol: c.symbol})))).forEach(u => {
+    const c = u.symbol && u.symbol.color; if (c) m[u.value || u.label] = `rgb(${c[0]},${c[1]},${c[2]})`; });
+  return m; });
+UD.alertMap = (el, l, {zoom = 6, radar = false} = {}) => {
+  const Lf = window.L, esc = UD.esc;
+  el.innerHTML = `<div class="am"><div class="am-map"></div>
+    <div class="am-bar"><div class="am-scope" role="group" aria-label="Map area"><button type="button" data-z="local">My area</button><button type="button" data-z="region">Region</button><button type="button" data-z="us">Whole US</button></div>
+    <label class="am-rad"><input type="checkbox"${radar ? ' checked' : ''}> Radar</label></div><div class="am-key" hidden></div><p class="am-tip dim">Tap the map to see what's in effect there.</p></div>`;
+  const map = Lf.map(UD.$('.am-map', el), {scrollWheelZoom: false, zoomControl: true, attributionControl: true}).setView([l.lat, l.lon], zoom);
+  if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({animate: false})).observe(map.getContainer());
+  Lf.tileLayer(UD.BASE, {attribution: UD.ATTR + ' · Alerts: NWS', maxZoom: 14}).addTo(map);
+  const rad = Lf.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows', {layers: 'conus_bref_qcd', format: 'image/png', transparent: true, version: '1.3.0', opacity: .55, zIndex: 3});
+  const wwa = Lf.tileLayer.wms(UD.WWA.replace('/rest/services/', '/services/') + '/WMSServer', {layers: '1', format: 'image/png', transparent: true, version: '1.3.0', opacity: .62, zIndex: 4}).addTo(map);
+  Lf.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(map);
+  Lf.circleMarker([l.lat, l.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map);
+  if (radar) rad.addTo(map);
+  UD.$('.am-rad input', el).onchange = e => e.target.checked ? rad.addTo(map) : map.removeLayer(rad);
+  const views = {local: () => map.setView([l.lat, l.lon], 8), region: () => map.setView([l.lat, l.lon], 6), us: () => map.setView([38.5, -96.5], innerWidth < 700 ? 3 : 4)};
+  UD.$$('.am-scope button', el).forEach(b => b.onclick = () => { views[b.dataset.z](); UD.$$('.am-scope button', el).forEach(x => x.classList.toggle('on', x === b)); });
+  UD.$(`.am-scope [data-z="${zoom >= 8 ? 'local' : zoom >= 5 ? 'region' : 'us'}"]`, el).classList.add('on');
+  // tap: what is in effect at that spot
+  map.on('click', async e => {
+    const pop = Lf.popup({maxWidth: 300}).setLatLng(e.latlng).setContent('<span class="dim">Checking…</span>').openOn(map);
+    const q = `${UD.WWA}/1/query?geometry=${e.latlng.lng.toFixed(3)},${e.latlng.lat.toFixed(3)}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=prod_type,ends,expiration,wfo,url&returnGeometry=false&f=json`;
+    const [j, col] = await Promise.all([UD.safe(UD.json(q, {ttl: 60})), UD.safe(UD.wwaColors(), {})]);
+    const f = j && j.features ? j.features.map(x => x.attributes).filter((a, i, arr) => arr.findIndex(b => b.prod_type === a.prod_type) === i) : null;
+    pop.setContent(!f ? 'Alert details are unavailable right now.' : !f.length ? '<b>No alerts here</b>' :
+      f.map(a => { const end = a.ends || a.expiration; return `<div class="am-pop"><i style="background:${(col || {})[a.prod_type] || UD.alertColor(a.prod_type)}"></i><b>${esc(a.prod_type)}</b>${end ? `<br><span class="dim">Until ${esc(UD.dayName(end, UD.tz || UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</span>` : ''}</div>`; }).join('')
+      + `<a class="am-more" href="severe.html?${UD.locQuery({lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4), name: 'Selected spot', region: ''})}">Full alerts for this spot →</a>`);
+  });
+  // key: the alert types in effect (fill with setKey(events) once the page knows them)
+  return {map, setKey: async events => {
+    const col = await UD.safe(UD.wwaColors(), {}) || {}, ev = [...new Set(events)].slice(0, 14), k = UD.$('.am-key', el);
+    k.innerHTML = ev.map(e => `<span><i style="background:${col[e] || UD.alertColor(e)}"></i>${esc(e)}</span>`).join(''); k.hidden = !ev.length; }};
+};
 /* Storm Prediction Center convective outlooks (NOAA map service). Day 1–3 risk categories, and the Day 1
    tornado / wind / hail odds. UD.spc(loc) says what applies at one place. */
 UD.SPC_URL = id => `https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer/${id}/query?where=1%3D1&outFields=dn,label,label2,fill,stroke,valid,expire,issue&returnGeometry=true&geometryPrecision=3&outSR=4326&f=geojson`;
@@ -174,13 +214,23 @@ function pruneKept() { try { Object.keys(localStorage).filter(k => k.startsWith(
 UD.safe = async (p, d = null) => { try { return await p; } catch (e) { console.warn(e); return d; } };
 
 /* ---------------------------------------------------------------- location */
+/* Updraft's home region: the six Brazoria County towns of the daily graphic */
+UD.TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
+  ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]].map(([name, lat, lon]) => ({name, lat, lon, region: 'TX'}));
+UD.km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+UD.nearHome = l => !!l && UD.km(l.lat, l.lon, UD.HOME.lat, UD.HOME.lon) < 70;
+/* The visitor's place: from the link, else the last one they chose. `UD.chosen` is false on a first visit, when
+   pages ask for a location instead of assuming one (UD.loc then holds the home region, for code that needs a place). */
+UD.chosen = false;
 UD.loc = (() => {
   const q = new URLSearchParams(location.search);
-  if (q.get('lat') && q.get('lon')) {
+  if (q.get('lat') && q.get('lon') && !isNaN(+q.get('lat')) && !isNaN(+q.get('lon'))) {
     const l = {lat: +q.get('lat'), lon: +q.get('lon'), name: q.get('name') || 'This location', region: q.get('region') || ''};
-    UD.store.set('loc', l); return l;
+    UD.store.set('loc', l); UD.chosen = true; return l;
   }
-  return UD.store.get('loc', UD.HOME);
+  const l = UD.store.get('loc', null);
+  if (l && l.lat != null) { UD.chosen = true; return l; }
+  return UD.HOME;
 })();
 UD.isHome = l => Math.abs(l.lat - UD.HOME.lat) < .001 && Math.abs(l.lon - UD.HOME.lon) < .001;
 UD.label = l => l.name + (l.region ? ', ' + l.region : '');
@@ -203,6 +253,7 @@ UD.toggleSave = l => {
 };
 UD.isSaved = l => UD.saved().some(x => UD.label(x) === UD.label(l));
 const ST = {Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY', 'District of Columbia': 'DC', 'Puerto Rico': 'PR'};
+UD.stateAb = n => ST[n] || (n && n.length === 2 ? n : n || '');
 
 UD.geocode = async q => {
   q = q.trim(); if (!q) return [];
@@ -258,7 +309,24 @@ function appChrome(active) {
     if (u.origin === location.origin && /\/app\/(index\.html)?$/.test(u.pathname) && u.search.includes('lat=')) { e.preventDefault(); location.href = 'forecast.html' + u.search; }
   });
 }
+/* Ask Updraft button: the assistant itself (assets/chat.js) loads only when someone opens it */
+UD.askButton = () => {
+  if (document.querySelector('.ask-btn')) return;
+  const b = document.createElement('button'); b.className = 'ask-btn'; b.type = 'button'; b.setAttribute('aria-label', 'Ask Updraft about the weather');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg><span>Ask</span>';
+  b.onclick = () => UD.openChat();
+  document.body.append(b);
+  if (/[?&]ask\b/.test(location.search)) setTimeout(UD.openChat, 300);
+};
+let chatLoading = null;
+UD.openChat = () => {
+  if (UD.chat) return UD.chat.open();
+  chatLoading = chatLoading || new Promise((res, rej) => { const e = document.createElement('script'); e.src = 'assets/chat.js?v=' + (UD.VER || '1'); e.onload = res; e.onerror = rej; document.head.append(e); });
+  chatLoading.then(() => UD.chat && UD.chat.open()).catch(() => { chatLoading = null; alert('Ask Updraft could not load. Check your connection and try again.'); });
+};
+UD.VER = ((document.querySelector('script[src*="assets/ud.js"]') || {}).src || '').split('v=')[1] || '';
 UD.chrome = (active) => {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', UD.askButton); else UD.askButton();
   const main = document.querySelector('main');
   if (main && !main.id) main.id = 'main';
   if (main) document.body.insertAdjacentHTML('afterbegin', '<a class="skip" href="#main">Skip to content</a>');
@@ -330,15 +398,33 @@ function searchBox(inp, box) {
   inp.addEventListener('blur', () => setTimeout(() => show(''), 150));
 }
 
-UD.useGPS = btn => {
-  if (!navigator.geolocation) return alert('Location is not available in this browser.');
-  if (btn) btn.innerHTML = '<span>🎯</span><span>Finding you…</span>';
+/* Place name for a spot: BigDataCloud's free browser lookup (works everywhere), the Weather Service as backup */
+UD.placeName = async (lat, lon) => {
+  const b = await UD.safe(UD.json(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&localityLanguage=en`, {ttl: 86400, timeout: 8000}));
+  if (b && (b.city || b.locality)) {
+    const us = b.countryCode === 'US', st = (b.principalSubdivisionCode || '').replace(/^US-/, '');
+    return {name: b.city || b.locality, region: us ? st : (b.principalSubdivision || b.countryName || '')};
+  }
+  const pt = await UD.safe(UD.point({lat, lon})), rl = pt && pt.relativeLocation && pt.relativeLocation.properties;
+  return rl ? {name: rl.city, region: rl.state} : {name: 'My location', region: ''};
+};
+UD.useGPS = (btn, page) => {
+  const say = t => { if (btn) btn.textContent = t; };
+  if (!navigator.geolocation) { say('Location isn\'t available in this browser'); return; }
+  say('Finding you…');
   navigator.geolocation.getCurrentPosition(async p => {
-    const lat = p.coords.latitude, lon = p.coords.longitude;
-    const pt = await UD.safe(UD.point({lat, lon}));
-    const rl = pt && pt.relativeLocation && pt.relativeLocation.properties;
-    UD.go({lat, lon, name: rl ? rl.city : 'My location', region: rl ? rl.state : ''});
-  }, () => { if (btn) btn.innerHTML = '<span>🎯</span><span>Location permission was declined</span>'; }, {timeout: 12000});
+    const lat = +p.coords.latitude.toFixed(4), lon = +p.coords.longitude.toFixed(4);
+    UD.go({lat, lon, ...(await UD.placeName(lat, lon))}, page);
+  }, e => say(e.code === 1 ? 'Location permission was declined. Search for your town instead.' : 'Couldn\'t find you. Search for your town instead.'), {timeout: 12000, maximumAge: 600000});
+};
+/* "Where are you?" card: shown on a first visit instead of assuming a place */
+UD.picker = (el, {title = 'Where are you?', text = 'Updraft works anywhere in the country. Share your location or search for a city, town or ZIP code.', page} = {}) => {
+  el.innerHTML = `<div class="picker"><div><h2>${UD.esc(title)}</h2><p class="muted">${UD.esc(text)}</p></div>
+    <div class="pk-acts"><button type="button" class="btn" id="pk-gps">Use my location</button>
+    <div class="search pk-s" role="search"><label><span class="sr">Search a location</span><input id="pk-q" type="search" autocomplete="off" placeholder="City, ZIP or place" aria-controls="pk-res"></label><div class="results" id="pk-res" hidden></div></div></div>
+    <p class="dim pk-home">Or start with Updraft's home region: <a href="index.html?${UD.locQuery(UD.HOME)}">Angleton, TX</a></p></div>`;
+  UD.$('#pk-gps', el).onclick = e => UD.useGPS(e.currentTarget, page);
+  searchBox(UD.$('#pk-q', el), UD.$('#pk-res', el));
 };
 
 /* ---------------------------------------------------------------- NWS + Open-Meteo */
@@ -563,8 +649,16 @@ UD.radarFrames = () => { const f = []; for (let m = 50; m >= 0; m -= 5) f.push(m
 UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '');
 
 /* ---------------------------------------------------------------- page boot */
-UD.boot = (active, fn) => {
+UD.boot = (active, fn, {needsLoc = true} = {}) => {
   UD.chrome(active);
+  // pages that work without a place (the home page shows its own national overview on a first visit)
+  if (['index.html', 'radar.html', 'hurricane.html', 'status.html', 'more.html', 'report.html'].includes(active)) needsLoc = false;
+  if (needsLoc && !UD.chosen) {   // first visit: ask where they are instead of guessing
+    const go = () => { const m = UD.$('main .wrap') || UD.$('main'); if (!m) return;
+      m.innerHTML = '<section id="pk"></section>'; UD.picker(UD.$('#pk'), {page: active.split('#')[0]}); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+    return;
+  }
   document.title = document.title || 'Updraft';
   const run = async () => {
     UD.sponsor();

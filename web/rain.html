@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rainfall tracker — Updraft</title>
-<meta name="description" content="How much rain has fallen in Angleton, Lake Jackson, Freeport, West Columbia, Alvin and Pearland: today, this week, this month and this year, plus the rain expected next.">
+<meta name="description" content="How much rain has fallen where you are: official gauge totals for today, this week, month and year, estimates for your places, and the rain expected next.">
 <meta name="theme-color" content="#070D22">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
 <div class="strip" id="strip"></div>
 <main><div class="wrap">
   <div class="page-h"><div><span class="kicker">Rainfall tracker</span><h1 style="margin-top:4px">How much rain has fallen</h1>
-    <p>Official rain gauge totals from local airports, plus estimates for every town and the rain expected over the next week.</p></div></div>
+    <p>Official rain gauge totals from the airports nearest you, estimates for each of your places, and the rain expected over the next week.</p></div></div>
 
   <section class="card">
     <div class="card-h"><h2>Rain gauge: <span id="gname">—</span></h2><div class="seg" id="gseg" role="group" aria-label="Choose a rain gauge"></div></div>
@@ -44,9 +44,9 @@
   </section>
 
   <section class="card">
-    <div class="card-h"><h2>Every town</h2><span class="dim" style="font-size:13px">Estimated rainfall in inches</span></div>
-    <div class="scroll"><table class="tbl" id="ttable"><thead><tr><th>Town</th><th>Today</th><th>7 days</th><th>30 days</th><th>90 days</th><th class="fut">Next 7 days</th></tr></thead><tbody><tr><td colspan="6"><span class="dim">Loading…</span></td></tr></tbody></table></div>
-    <p class="note">Town estimates blend radar, rain gauges and weather models (Open-Meteo), so they can differ a little from the official gauge above. "Next 7 days" is the forecast.</p>
+    <div class="card-h"><h2>Your places</h2><span class="dim" style="font-size:13px">Estimated rainfall in inches</span></div>
+    <div class="scroll"><table class="tbl" id="ttable"><thead><tr><th>Place</th><th>Today</th><th>7 days</th><th>30 days</th><th>90 days</th><th class="fut">Next 7 days</th></tr></thead><tbody><tr><td colspan="6"><span class="dim">Loading…</span></td></tr></tbody></table></div>
+    <p class="note">Estimates for each place blend radar, rain gauges and weather models (Open-Meteo), so they can differ a little from the official gauge above. "Next 7 days" is the forecast.</p>
   </section>
 
   <section class="card">
@@ -63,49 +63,56 @@ UD.boot('rain.html', async L => {
   const fmt = v => v == null ? '—' : v < .005 ? '0.00"' : v.toFixed(2) + '"';
   const today = UD.ymd(Date.now(), tz);
 
-  /* official gauges (airport weather stations), via the Iowa Environmental Mesonet */
-  const GAUGES = [['LBX', 'Angleton / Lake Jackson'], ['LVJ', 'Pearland'], ['HOU', 'Houston Hobby'], ['GLS', 'Galveston']];
+  /* official gauges: the airport weather stations nearest this place (Iowa Environmental Mesonet station lists) */
+  const tc = t => t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Intl|Muni|Rgnl|Arpt|Afb|Nas)\b/gi, m => m.toUpperCase() === 'AFB' || m.toUpperCase() === 'NAS' ? m.toUpperCase() : m);
+  const st = /^[A-Z]{2}$/.test(L.region || '') ? L.region : null;
+  const net = st && await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/geojson/network/${st}_ASOS.geojson`, {ttl: 7 * 86400}));
+  const GAUGES = ((net && net.features) || []).filter(f => f.properties.online !== false && !f.properties.archive_end)
+    .map(f => ({id: f.id, name: tc(f.properties.sname), tz: f.properties.tzname || tz, d: UD.km(L.lat, L.lon, f.geometry.coordinates[1], f.geometry.coordinates[0])}))
+    .filter(g => g.d < 160).sort((a, b) => a.d - b.d).slice(0, 4);
   let g = 0;
   async function gauge() {
-    const [id, name] = GAUGES[g];
+    if (!GAUGES.length) { $('#gname').textContent = 'none nearby';
+      $('#gkp').innerHTML = `<p class="muted" style="grid-column:1/-1;margin:0">${st ? 'No official rain gauge reports within 100 miles of this place.' : 'Official gauge totals are available for US locations.'} The estimates below still cover it.</p>`; $('#gchart').innerHTML = ''; return; }
+    const {id, name} = GAUGES[g], gtz = GAUGES[g].tz, gday = UD.ymd(Date.now(), gtz);
     $('#gname').textContent = name;
-    $('#gseg').innerHTML = GAUGES.map(([k, n], i) => `<button type="button" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}">${esc(n.split(' / ')[0])}</button>`).join('');
+    $('#gseg').innerHTML = GAUGES.map((x, i) => `<button type="button" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}" title="${esc(x.name)} · ${Math.round(x.d * .621)} mi away">${esc(x.name.split(/[ /-]/)[0])}</button>`).join('');
     UD.$$('#gseg button').forEach((b, i) => b.onclick = () => { g = i; gauge(); });
-    const yr = today.slice(0, 4);
-    const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${id}&network=TX_ASOS&year=${yr}`, {ttl: 1800}));
+    const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${id}&network=${st}_ASOS&year=${gday.slice(0, 4)}`, {ttl: 1800}));
     if (!j || !j.data) { $('#gkp').innerHTML = '<p class="err">The rain gauge archive is not answering right now. Try again in a few minutes.</p>'; $('#gchart').innerHTML = ''; return; }
     // a day with no report is missing, not dry: it shows as "—" and the totals say how many days they lack
-    const D = j.data.filter(r => r.date <= today && r.precip != null), by = Object.fromEntries(D.map(r => [r.date, Math.max(0, r.precip)]));
-    const day = n => UD.ymd(Date.now() - n * 864e5, tz);
+    const D = j.data.filter(r => r.date <= gday && r.precip != null), by = Object.fromEntries(D.map(r => [r.date, Math.max(0, r.precip)]));
+    const day = n => UD.ymd(Date.now() - n * 864e5, gtz);
     const span = dates => { const have = dates.filter(d => d in by); return {v: have.length ? have.reduce((a, d) => a + by[d], 0) : null, miss: dates.length - have.length}; };
     const back = n => Array.from({length: n}, (_, i) => day(i));
     const sinceStart = pre => { const out = []; for (let i = 0; ; i++) { const d = day(i); if (!d.startsWith(pre)) break; out.push(d); } return out; };
-    const cells = [['Today', span([today])], ['Yesterday', span([day(1)])], ['Last 7 days', span(back(7))], ['This month', span(sinceStart(today.slice(0, 7)))], ['This year', span(sinceStart(today.slice(0, 4)))]];
+    const cells = [['Today', span([gday])], ['Yesterday', span([day(1)])], ['Last 7 days', span(back(7))], ['This month', span(sinceStart(gday.slice(0, 7)))], ['This year', span(sinceStart(gday.slice(0, 4)))]];
     $('#gkp').innerHTML = cells.map(([k, x]) => `<div><span>${k}</span><b>${fmt(x.v)}</b>${x.v != null && x.miss && k !== 'Today' ? `<small class="dim" style="display:block;font-size:11.5px;margin-top:2px">${x.miss} day${x.miss > 1 ? 's' : ''} not reported</small>` : ''}</div>`).join('');
     const mon = Array.from({length: 12}, (_, m) => D.filter(r => +r.date.slice(5, 7) === m + 1).reduce((s, r) => s + Math.max(0, r.precip), 0));
-    const curM = +today.slice(5, 7), mx = Math.max(1, ...mon), W = 720, Hh = 190, bw = W / 12;
+    const curM = +gday.slice(5, 7), mx = Math.max(1, ...mon), W = 720, Hh = 190, bw = W / 12;
     $('#gchart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly rainfall this year">${mon.map((v, m) => { const h = v / mx * 130, x = m * bw;
       return `<rect x="${x + bw * .18}" y="${160 - h}" width="${bw * .64}" height="${Math.max(1, h)}" rx="4" fill="${m + 1 > curM ? 'rgba(255,255,255,.06)' : '#3DDCFF'}" fill-opacity="${m + 1 === curM ? .65 : 1}"/>
         ${m + 1 <= curM ? `<text x="${x + bw / 2}" y="${152 - h}" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="Inter,sans-serif">${v.toFixed(1)}</text>` : ''}
         <text x="${x + bw / 2}" y="180" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="11.5" font-family="Inter,sans-serif">${new Date(2026, m, 1).toLocaleString('en-US', {month: 'short'})}</text>`; }).join('')}</svg>`;
-    $('#gsrc').textContent = `K${id} · official daily totals · inches`;
+    $('#gsrc').textContent = `${id} · ${Math.round(GAUGES[g].d * .621)} mi away · official daily totals · inches`;
   }
   gauge();
 
-  /* every town: Open-Meteo estimates for the past 90 days plus the 7-day forecast (one request for all six) */
-  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
-    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
-  const om = await UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${TOWNS.map(t => t[1])}&longitude=${TOWNS.map(t => t[2])}&daily=precipitation_sum&past_days=92&forecast_days=7&precipitation_unit=inch&timezone=America%2FChicago`, {ttl: 1800}));
+  /* your places: this one, then saved places (in the home region with nothing saved: the six Brazoria towns) */
+  const same = (a, b) => Math.abs(a.lat - b.lat) < .02 && Math.abs(a.lon - b.lon) < .02;
+  let P = [L, ...UD.saved().filter(x => !same(x, L))];
+  if (P.length === 1 && UD.nearHome(L)) P = [L, ...UD.TOWNS.filter(x => !same(x, L))];
+  const TOWNS = P.slice(0, 8).map(p => [p.name, +(+p.lat).toFixed(4), +(+p.lon).toFixed(4)]);
+  const om = await UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${TOWNS.map(t => t[1])}&longitude=${TOWNS.map(t => t[2])}&daily=precipitation_sum&past_days=92&forecast_days=7&precipitation_unit=inch&timezone=auto`, {ttl: 1800}));
   if (!om) { $('#ttable tbody').innerHTML = '<tr><td colspan="6"><span class="err">Rain estimates are unavailable right now.</span></td></tr>'; return; }
-  const rows = (Array.isArray(om) ? om : [om]).map(r => r.daily);
-  const ti = rows[0].time.indexOf(today);
-  const past = (d, n) => d.precipitation_sum.slice(Math.max(0, ti - n + 1), ti + 1).reduce((a, b) => a + (b || 0), 0);
-  const next = d => d.precipitation_sum.slice(ti + 1, ti + 8).reduce((a, b) => a + (b || 0), 0);
+  const rows = (Array.isArray(om) ? om : [om]).map(r => ({...r.daily, ti: r.daily.time.indexOf(UD.ymd(Date.now(), r.timezone || tz))}));
+  const past = (d, n) => d.precipitation_sum.slice(Math.max(0, d.ti - n + 1), d.ti + 1).reduce((a, b) => a + (b || 0), 0);
+  const next = d => d.precipitation_sum.slice(d.ti + 1, d.ti + 8).reduce((a, b) => a + (b || 0), 0);
   $('#ttable tbody').innerHTML = TOWNS.map((t, i) => { const d = rows[i];
-    return `<tr><td>${t[0]}</td><td>${fmt(d.precipitation_sum[ti])}</td><td>${fmt(past(d, 7))}</td><td>${fmt(past(d, 30))}</td><td>${fmt(past(d, 90))}</td><td class="fut">${fmt(next(d))}</td></tr>`; }).join('');
+    return `<tr><td>${esc(t[0])}</td><td>${fmt(d.precipitation_sum[d.ti])}</td><td>${fmt(past(d, 7))}</td><td>${fmt(past(d, 30))}</td><td>${fmt(past(d, 90))}</td><td class="fut">${fmt(next(d))}</td></tr>`; }).join('');
   let k = Math.max(0, TOWNS.findIndex(t => Math.abs(t[1] - L.lat) < .03 && Math.abs(t[2] - L.lon) < .03));
   function daily() {
-    const d = rows[k], s = Math.max(0, ti - 29), vals = d.precipitation_sum.slice(s, ti + 8), days = d.time.slice(s, ti + 8);
+    const d = rows[k], s = Math.max(0, d.ti - 29), vals = d.precipitation_sum.slice(s, d.ti + 8), days = d.time.slice(s, d.ti + 8), today = d.time[d.ti];
     $('#dname').textContent = TOWNS[k][0];
     $('#dseg').innerHTML = TOWNS.map((t, i) => `<button type="button" class="${i === k ? 'on' : ''}" aria-pressed="${i === k}">${t[0]}</button>`).join('');
     UD.$$('#dseg button').forEach((b, i) => b.onclick = () => { k = i; daily(); });

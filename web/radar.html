@@ -154,6 +154,8 @@ body>footer,.strip{display:none}
 @media (min-width:901px){.panel.closed{display:none}.panel.closed~.open-panel{display:flex}}
 .legend .wleg{display:none}
 .legend .wleg.sleg{display:flex;gap:5px 10px;margin-top:0}
+.ask-btn{top:126px;bottom:auto;right:auto;left:16px;height:42px;font-size:14px}
+@media (max-width:560px){.ask-btn{top:auto;bottom:auto;left:auto;right:12px;top:118px;width:44px;height:44px}}
 </style>
 </head>
 <body>
@@ -228,7 +230,7 @@ UD.boot('radar.html', async LOC => {
   /* map */
   const q = new URLSearchParams(location.search);
   const map = Lf.map('map', {zoomControl: false, attributionControl: true, minZoom: 3, maxZoom: 13, zoomSnap: .5, wheelPxPerZoomLevel: 90})
-    .setView([LOC.lat, LOC.lon], +q.get('z') || 8);
+    .setView(UD.chosen || q.get('lat') ? [LOC.lat, LOC.lon] : [38.5, -96.5], +q.get('z') || (UD.chosen || q.get('lat') ? 8 : (innerWidth < 700 ? 3 : 4)));
   map.createPane('labels'); map.getPane('labels').style.zIndex = 460; map.getPane('labels').style.pointerEvents = 'none';
   map.createPane('alerts'); map.getPane('alerts').style.zIndex = 440;
   map.createPane('spc'); map.getPane('spc').style.zIndex = 410;
@@ -494,12 +496,18 @@ UD.boot('radar.html', async LOC => {
     $('#futz').hidden = !FUT.length; $('#futz').style.left = L / n * 100 + '%';
     $('#tlr').max = n; progress();
   }
+  let waits = 0, scrubbing = false;
   function show(i) {
     if (!frames.length) return;
     i = Math.max(0, Math.min(i, total() - 1)); idx = i;
     const L = frames.length - 1, fut = i > L;
     const vis = fut ? L : i; if (frames[vis] && !map.hasLayer(frames[vis].layer)) frames[vis].layer.addTo(map);
-    frames.forEach((f, k) => f.layer.setOpacity(on.has('radar') && (k === i || (fut && k === L)) ? opacity * (fut ? .5 : 1) : 0));
+    // smooth: the new scan fades in on top, then the old one fades out underneath (no dip in brightness between
+    // scans); when the visitor drags the timeline the change is instant
+    const fade = !!timer && !scrubbing;
+    frames.forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(), onNow = k === vis;
+      if (c) c.style.transition = !fade ? 'none' : onNow ? 'opacity .32s ease-out' : 'opacity .22s ease-in .3s';
+      f.layer.setOpacity(on.has('radar') && (k === i || (fut && k === L)) ? opacity * (fut ? .5 : 1) : 0); });
     const n = Math.max(1, total() - 1), pct = i / n * 100;
     $('#knob').style.left = pct + '%'; $('#knob').classList.toggle('f', fut); $('#fill').style.width = Math.min(pct, L / n * 100) + '%'; $('#tlr').value = i;
     const t = fut ? new Date(FUT[i - L - 1]) : frames[i].t;
@@ -509,13 +517,19 @@ UD.boot('radar.html', async LOC => {
       $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · K${site[0]}` : ''}`; }
     stormsAt(t);
   }
-  function tick() { show((idx + 1) % total()); timer = setTimeout(tick, (idx === frames.length - 1 ? 1600 : idx === total() - 1 ? 1400 : idx > frames.length - 1 ? 650 : 420) / speed); }
+  // play: hold on the current scan while the next one is still loading (up to ~2 s), so the loop never flashes blank
+  function tick() {
+    const nx = (idx + 1) % total(), f = frames[nx];
+    if (f && nx < frames.length && !f.ready && waits < 8) { waits++; if (!map.hasLayer(f.layer)) f.layer.addTo(map); timer = setTimeout(tick, 250); return; }
+    waits = 0; show(nx);
+    timer = setTimeout(tick, (idx === frames.length - 1 ? 1600 : idx === total() - 1 ? 1400 : idx > frames.length - 1 ? 650 : 480) / speed);
+  }
   function play() { if (timer || !frames.length) return; $('#play').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'; $('#play').setAttribute('aria-label', 'Pause'); tick(); }
   function stop() { clearTimeout(timer); timer = null; $('#play').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>'; $('#play').setAttribute('aria-label', 'Play'); }
   $('#play').onclick = () => timer ? stop() : play();
   $('#prev').onclick = () => { stop(); show((idx - 1 + total()) % total()); };
   $('#next').onclick = () => { stop(); show((idx + 1) % total()); };
-  $('#tlr').oninput = e => { stop(); show(+e.target.value); };
+  $('#tlr').oninput = e => { stop(); scrubbing = true; show(+e.target.value); scrubbing = false; };
   const SPEEDS = [1, 2, .5];
   $('#spd').textContent = speed + '×';
   $('#spd').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('#spd').textContent = speed + '×'; save(); };

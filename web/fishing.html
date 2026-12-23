@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fishing &amp; marine — Updraft</title>
-<meta name="description" content="Fishing outlook for the bay, surf, offshore and rivers, with tides, solunar times and the marine forecast for the Freeport area.">
+<title>Fishing &amp; marine forecast — Updraft</title>
+<meta name="description" content="Fishing outlook, tides, solunar bite times, marine forecasts and river levels for any US coast, lake or river.">
 <meta name="theme-color" content="#070D22">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,11 +66,13 @@
   </section>
 </div></main>
 <script src="assets/ud.js"></script>
+<script src="assets/fish.js"></script>
 <script>
 const ZONES = [['GMZ335', 'Galveston Bay'], ['GMZ330', 'Matagorda Bay'], ['GMZ355', 'Nearshore N of Freeport'], ['GMZ350', 'Nearshore S of Freeport'], ['GMZ375', 'Offshore 20–60 nm']];
 const STATION = '8772471', TZ = 'America/Chicago';
 UD.boot('fishing.html', async () => {
   const $ = UD.$, esc = UD.esc;
+  if (!UD.nearHome(UD.loc)) return UD.fishAnywhere(UD.loc);   // anywhere else in the country
   UD.strip(UD.HOME, $('#strip'));
   const today = UD.ymd(Date.now(), TZ);
 

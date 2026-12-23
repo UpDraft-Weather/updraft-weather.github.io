@@ -69,7 +69,7 @@
   <section id="mode"></section>
 
   <section class="card" id="towns-box" hidden>
-    <div class="card-h"><h2>Brazoria County towns</h2><span class="dim" style="font-size:13px">Tap a town for its forecast</span></div>
+    <div class="card-h"><h2 id="towns-h">Your places</h2><span class="dim" style="font-size:13px">Tap a place for its forecast</span></div>
     <div class="towns" id="towns"></div>
   </section>
 
@@ -83,9 +83,11 @@
   <section class="two">
     <div class="card"><div class="card-h"><h2>Active for this location</h2><span class="dim" id="chk" style="font-size:13px"></span></div><div class="alist" id="mine"></div></div>
     <div class="card"><div class="card-h"><h2>Across <span id="st">the state</span></h2><a href="radar.html">Warnings map →</a></div>
-      <div class="counts" id="counts"><span class="dim">Loading…</span></div>
-      <div class="amap" id="amap" style="margin-top:14px"></div></div>
+      <div class="counts" id="counts"><span class="dim">Loading…</span></div></div>
   </section>
+
+  <section class="card"><div class="card-h"><h2>Alert map</h2><span class="dim" style="font-size:13px">Every watch, warning and advisory in the country, in official NWS colors</span></div>
+    <div id="amap"></div></section>
 
   <section class="card" id="hwo-box" hidden><div class="card-h"><h2>Hazardous weather outlook</h2><span class="dim" id="hwo-t" style="font-size:13px"></span></div><div class="prose" id="hwo"></div></section>
 
@@ -127,12 +129,7 @@ UD.boot('severe.html', async L => {
 
   const pt = await UD.safe(UD.point(L));
   const state = pt && pt.relativeLocation ? pt.relativeLocation.properties.state : (L.region && L.region.length === 2 ? L.region : null);
-  const map = window.L.map('amap', {scrollWheelZoom: false}).setView([L.lat, L.lon], 6);
-  if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({animate: false})).observe(map.getContainer());
-  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(map);
-  window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map);
-  const gl = window.L.geoJSON(null, {style: f => ({color: UD.alertColor(f.properties.event), weight: 2, fillOpacity: .2}),
-    onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.event)}</b><br>${esc(f.properties.areaDesc).slice(0, 200)}`)}).addTo(map);
+  const am = UD.alertMap($('#amap'), L, {zoom: 6});
 
   const KIND = e => /warning|emergency/i.test(e) ? ['warning', 'Warnings'] : /watch/i.test(e) ? ['watch', 'Watches'] : /advisory/i.test(e) ? ['advisory', 'Advisories'] : ['statement', 'Statements'];
   const ORDER = ['warning', 'watch', 'advisory', 'statement'];
@@ -147,20 +144,21 @@ UD.boot('severe.html', async L => {
   const groups = list => ORDER.map(k => { const g = list.filter(a => KIND(a.event)[0] === k); if (!g.length) return '';
     return `<div class="grp"><div class="grp-h" style="--c:${UD.alertColor(g[0].event)}"><i></i>${KIND(g[0].event)[1]} · ${g.length}</div><div class="alist">${g.map(a => card(a, k === 'warning')).join('')}</div></div>`; }).join('');
 
-  /* our towns at a glance */
-  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
-    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]];
+  /* places at a glance: in the home region the six Brazoria County towns, elsewhere the visitor's saved places (same state) */
+  const home = UD.nearHome(L);
+  const TOWNS = (home ? UD.TOWNS : UD.saved().filter(x => (x.region || '') === (L.region || '')).slice(0, 8)).map(t => [t.name, t.lat, t.lon]);
+  if (home) $('#towns-h').textContent = 'Brazoria County towns';
   const inPoly = (lat, lon, g) => { if (!g) return false; const P = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
     return P.some(p => { let c = false; const r = p[0]; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
       if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; }); };
   const townZones = Promise.all(TOWNS.map(([n, la, lo]) => UD.safe(UD.point({lat: la, lon: lo})).then(p => p ? [p.county, p.forecastZone].filter(Boolean).map(z => z.split('/').pop()) : [])));
   async function townBoard(feats) {
-    if (!feats || !(L.lat > 28 && L.lat < 30.5 && L.lon > -96.5 && L.lon < -94.5)) return;
+    if (!feats || !TOWNS.length) return;
     const zones = await townZones;
     $('#towns').innerHTML = TOWNS.map(([n, la, lo], i) => {
       const hits = feats.filter(f => inPoly(la, lo, f.geometry) || (f.properties.affectedZones || []).some(z => zones[i].includes(z.split('/').pop())))
         .map(f => f.properties.event).filter((e, k, arr) => arr.indexOf(e) === k).sort((a, b) => ORDER.indexOf(KIND(a)[0]) - ORDER.indexOf(KIND(b)[0]));
-      return `<a class="town" href="index.html?lat=${la}&lon=${lo}&name=${encodeURIComponent(n)}&region=TX"><b>${n}</b><span>${hits.length ? hits.slice(0, 3).map(e => `<em style="--c:${UD.alertColor(e)}">${esc(e)}</em>`).join('') : '<span class="ok">No alerts</span>'}</span></a>`; }).join('');
+      return `<a class="town" href="index.html?${UD.locQuery({lat: la, lon: lo, name: n, region: L.region || ''})}"><b>${n}</b><span>${hits.length ? hits.slice(0, 3).map(e => `<em style="--c:${UD.alertColor(e)}">${esc(e)}</em>`).join('') : '<span class="ok">No alerts</span>'}</span></a>`; }).join('');
     $('#towns-box').hidden = false;
   }
 
@@ -193,8 +191,7 @@ UD.boot('severe.html', async L => {
     townBoard(f);
     f.forEach(x => n[x.properties.event] = (n[x.properties.event] || 0) + 1);
     $('#counts').innerHTML = Object.keys(n).length ? Object.entries(n).sort((a, b) => b[1] - a[1]).map(([e, c]) => `<span class="pill" style="border-color:${UD.alertColor(e)}"><span style="width:8px;height:8px;border-radius:50%;background:${UD.alertColor(e)}"></span>${esc(e)} · ${c}</span>`).join('') : `<span class="muted">No active alerts anywhere in ${state}.</span>`;
-    gl.clearLayers(); gl.addData({type: 'FeatureCollection', features: f.filter(x => x.geometry)});
-    if (gl.getLayers().length) map.fitBounds(gl.getBounds().extend([L.lat, L.lon]), {maxZoom: 8, padding: [20, 20]});
+    am.setKey(Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0]));
   }
   refresh(); region();
   setInterval(() => { refresh(); region(); }, 120e3);

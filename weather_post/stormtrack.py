@@ -148,6 +148,7 @@ MIRROR_PARAMS = ("eventMotionDescription", "VTEC", "NWSheadline", "tornadoDetect
                  "maxHailSize", "thunderstormDamageThreat", "flashFloodDetection", "flashFloodDamageThreat")
 MIRROR_CHANGED = False
 NWS_CHANGED = False
+NAT_CHANGED = False
 
 
 def _round_geom(g):
@@ -282,7 +283,12 @@ def main(argv: list[str] | None = None) -> int:
     tz = ZoneInfo(cfg["timezone"])
     now = datetime.now(timezone.utc)
     ua = f"({cfg['brand']} storm tracker, {cfg.get('contact_email', 'contact@example.com')})"
-    global NWS_CHANGED
+    global NWS_CHANGED, NAT_CHANGED
+    try:  # storm alerts for Updraft users anywhere in the US
+        from . import national
+        NAT_CHANGED = national.run(cfg, ua, now, live)
+    except Exception as e:
+        print(f"National alerts failed: {e}")
     try:  # backup copy of the towns' forecasts for the website (every 30 minutes)
         from . import nws_mirror
         NWS_CHANGED = nws_mirror.update(cfg, ua, now)
@@ -363,13 +369,14 @@ def main(argv: list[str] | None = None) -> int:
 
 def _finish(live: bool, sent_any: bool) -> int:
     changed = sent_any
-    if live and (MIRROR_CHANGED or NWS_CHANGED):
+    if live and (MIRROR_CHANGED or NWS_CHANGED or NAT_CHANGED):
         import subprocess
         # stage the backup copies so the watch's commit carries them (and status/stormtrack.json must exist to be added)
         if not STATE.exists():
             save_state(load_state(), datetime.now(timezone.utc))
         from .nws_mirror import FILE as NWS_FILE
-        subprocess.run(["git", "add"] + [str(f) for f, c in ((MIRROR, MIRROR_CHANGED), (NWS_FILE, NWS_CHANGED)) if c], cwd=ROOT, check=False)
+        from .national import STATE as NAT_FILE
+        subprocess.run(["git", "add"] + [str(f) for f, c in ((MIRROR, MIRROR_CHANGED), (NWS_FILE, NWS_CHANGED), (NAT_FILE, NAT_CHANGED)) if c], cwd=ROOT, check=False)
         changed = True
     print(f"sent={1 if sent_any else 0} mirror={'changed' if MIRROR_CHANGED else 'same'} nws={'changed' if NWS_CHANGED else 'same'}")
     out = os.environ.get("GITHUB_OUTPUT")

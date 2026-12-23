@@ -252,7 +252,7 @@ def _web_version(src: Path) -> str:
 
 def _prep_page(html: str, name: str, ver: str, base: str, in_app: bool) -> str:
     """Version the shared files and add share-preview tags (Facebook, iMessage, X) to one page."""
-    html = re.sub(r'(assets/ud\.(?:css|js))(?=")', rf"\1?v={ver}", html)
+    html = re.sub(r'(assets/[\w-]+\.(?:css|js))(?=")', rf"\1?v={ver}", html)
     title = re.search(r"<title>(.*?)</title>", html, re.S)
     desc = re.search(r'<meta name="description" content="([^"]*)"', html)
     page = "" if name in ("index.html", "forecast.html") else name
@@ -273,6 +273,27 @@ def _prep_page(html: str, name: str, ver: str, base: str, in_app: bool) -> str:
     if "leaflet" in html:
         tags.append('<link rel="preconnect" href="https://server.arcgisonline.com">')
     return html.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+
+
+def _tide_stations() -> None:
+    """Compact list of NOAA tide-prediction stations ([id, name, lat, lon, state]) so the fishing page can find the
+    nearest one anywhere in the country without downloading NOAA's 2 MB list. Refreshed with each build; on failure
+    the last copy stays."""
+    try:
+        r = requests.get("https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json",
+                         params={"type": "tidepredictions"}, timeout=60)
+        r.raise_for_status()
+        rows = [[s["id"], s.get("name", ""), round(float(s["lat"]), 3), round(float(s["lng"]), 3), s.get("state") or ""]
+                for s in r.json().get("stations", []) if s.get("lat") is not None and s.get("lng") is not None]
+        if len(rows) < 1000:
+            raise ValueError(f"only {len(rows)} stations")
+        body = json.dumps(rows, separators=(",", ":"))
+        for d in (SITE / "assets", SITE / "app" / "assets"):
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "tides.json").write_text(body, encoding="utf-8")
+        print(f"Tide stations: {len(rows)} ({len(body) // 1024} KB)")
+    except Exception as e:  # never let this stop a deploy
+        print("Tide station list skipped:", e)
 
 
 def build_web(cfg: dict | None = None) -> None:
@@ -297,6 +318,7 @@ def build_web(cfg: dict | None = None) -> None:
     for page in (app / "index.html", app / "sw.js"):
         if page.exists():
             page.write_text(page.read_text(encoding="utf-8").replace("__WEB_VERSION__", ver), encoding="utf-8")
+    _tide_stations()
     # small web copy of the morning graphic (the PNG stays for Facebook)
     png = SITE / "today.png"
     if png.exists():

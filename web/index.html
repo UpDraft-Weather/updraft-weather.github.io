@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Updraft Weather — Forecast, radar &amp; alerts</title>
-<meta name="description" content="Live forecast, radar, severe weather, hurricanes and fishing outlook for Brazoria County and anywhere you search.">
+<title>Updraft Weather — Forecast, radar &amp; storm alerts anywhere in the US</title>
+<meta name="description" content="Free, fast forecasts for anywhere in the US: smooth live radar with storm tracking, severe weather alerts and outlooks, hurricanes, rainfall and fishing.">
 <meta name="theme-color" content="#070D22">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../app/apple-touch-icon.png">
@@ -17,6 +17,7 @@
 .loc-chips a{font-size:13px;font-weight:600;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted)}
 .loc-chips a:hover{color:#fff;border-color:var(--line2)}
 .loc-chips a.on{background:rgba(61,220,255,.14);border-color:rgba(61,220,255,.45);color:#fff}
+.loc-chips a.add{border-style:dashed;color:var(--cyan2)}
 .now-acts{display:flex;align-items:center;gap:10px}
 .upd{font-size:12px;color:var(--dim);white-space:nowrap}.upd b{color:var(--muted);font-weight:600}
 .obs{font-size:13.5px;color:var(--dim);margin-top:4px}
@@ -55,20 +56,36 @@
 .rbars i{display:block;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8FE3FF,#3DDCFF);min-height:2px;margin:3px 0}
 .rbars em{font-style:normal;color:var(--muted);font-weight:600}
 /* morning graphic */
-.post-in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:center}
+.post-in{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
 .post-img{display:block}
-.post img{width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:12px;display:block;border:1px solid var(--line)}
-.post-tx h2{margin:6px 0 8px}.post-tx p{margin:0;max-width:52ch;font-size:15px}
+.post img{width:100%;height:auto;object-fit:contain;border-radius:12px;display:block;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.post-tx h2{margin:6px 0 8px}.post-tx p{margin:0;font-size:15px}
 .post-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-@media (max-width:700px){.post-in{grid-template-columns:1fr;gap:18px}.post-img{max-width:360px;width:100%;margin:0 auto}}
+.ptowns{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ptowns th{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);text-align:right;padding:0 6px 8px}
+.ptowns th:first-child,.ptowns td:first-child{text-align:left;padding-left:0}
+.ptowns td{padding:8px 6px;border-top:1px solid rgba(255,255,255,.06);text-align:right;white-space:nowrap}
+.ptowns td:first-child{font-weight:650}.ptowns td.c{color:var(--muted);text-align:left;white-space:normal;font-size:13px}
+.ptowns .hi{color:#FFB27A}.ptowns .lo{color:#8FE3FF}.ptowns .r{color:var(--cyan2)}
+@media (max-width:1050px){.post-in{grid-template-columns:200px minmax(0,1fr)}.post-tb{grid-column:1/-1}}
+@media (max-width:640px){.post-in{grid-template-columns:1fr;gap:18px}.post-img{max-width:300px;width:100%;margin:0 auto}.ptowns td.c{display:none}.ptowns th.c{display:none}}
 @media (max-width:560px){.rtot b{font-size:17px}.upd{display:none}}
+.nat-in{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:22px}
+.nat-map{height:380px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0A1430}
+.nat-key{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.nat-key i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid;margin-right:5px;vertical-align:-1px}
+.nw{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}
+.nw i{width:10px;height:10px;border-radius:3px}.nw b{font-weight:650;font-size:14px}.nw span{font-variant-numeric:tabular-nums;font-weight:700}
+.nw small{grid-column:2/-1;color:var(--dim);font-size:12px}
+.nat-links .tile{min-height:0}.nat-links b{font-size:16px}
+@media (max-width:900px){.nat-in{grid-template-columns:1fr}.nat-map{height:300px}}
 </style>
 </head>
 <body>
 <div class="strip" id="strip"></div>
 <main><div class="wrap">
 
-<nav class="loc-chips" id="chips" aria-label="Choose a town"></nav>
+<nav class="loc-chips" id="chips" aria-label="Your places"></nav>
 
 <section class="hero">
   <div class="now" id="now">
@@ -109,11 +126,12 @@
   <div class="post-in">
     <a class="post-img" id="postlink" href="#" target="_blank" rel="noopener"><img id="postimg" width="1080" height="1350" decoding="async" alt="Updraft daily forecast graphic for Brazoria County"></a>
     <div class="post-tx">
-      <span class="kicker">This morning's graphic</span>
+      <span class="kicker">Updraft home region · this morning's graphic</span>
       <h2>Brazoria County forecast</h2>
       <p class="muted">Every town's high, low, rain chance and wind in one picture. Made automatically from National Weather Service data and posted at sunrise on Facebook and Instagram.</p>
       <div class="post-acts"><a class="btn sm" href="https://www.facebook.com/UpDraftWeather1">Facebook</a><a class="btn ghost sm" href="https://www.instagram.com/updraftweather1">Instagram</a><a class="btn ghost sm" id="postdl" download="updraft-forecast.png">Download</a></div>
     </div>
+    <div class="post-tb" id="posttb"></div>
   </div>
 </section>
 
@@ -136,20 +154,24 @@
 <script>
 UD.boot('index.html', async L => {
   const $ = UD.$, esc = UD.esc;
+  if (!UD.chosen) return nationalHome();
   document.title = `${UD.label(L)} weather — Updraft`;
   $('#place').textContent = UD.label(L);
 
-  /* town selector: our six towns, then saved places, then GPS */
-  const TOWNS = [['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
-    ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.286]].map(([name, lat, lon]) => ({name, lat, lon, region: 'TX'}));
-  const near = (a, b) => Math.abs(a.lat - b.lat) < .02 && Math.abs(a.lon - b.lon) < .02;
-  const chips = [...TOWNS, ...UD.saved().filter(x => !TOWNS.some(t => near(t, x)))];
-  if (!chips.some(c => near(c, L))) chips.push(L);
-  $('#chips').innerHTML = chips.map(c => `<a href="index.html?${UD.locQuery(c)}" class="${near(c, L) ? 'on' : ''}"${near(c, L) ? ' aria-current="page"' : ''}>${esc(c.name)}</a>`).join('') + `<a href="#" id="gps">Near me</a>`;
-  $('#gps').onclick = e => { e.preventDefault(); UD.useGPS(); };
+  /* place chips: the visitor's saved places (in the home region: the six Brazoria towns too), this place, Near me */
+  const TOWNS = UD.TOWNS, near = (a, b) => Math.abs(a.lat - b.lat) < .02 && Math.abs(a.lon - b.lon) < .02;
+  const local = UD.nearHome(L);
+  const chips = [...(local ? TOWNS : []), ...UD.saved().filter(x => !(local && TOWNS.some(t => near(t, x))))];
+  if (!chips.some(c => near(c, L))) chips.unshift(L);
+  $('#chips').innerHTML = chips.slice(0, 14).map(c => `<a href="index.html?${UD.locQuery(c)}" class="${near(c, L) ? 'on' : ''}"${near(c, L) ? ' aria-current="page"' : ''}>${esc(c.name)}</a>`).join('')
+    + `<a href="#" id="gps">Near me</a><a href="#" id="addp" class="add">+ Add a place</a>`;
+  $('#gps').onclick = e => { e.preventDefault(); UD.useGPS(e.currentTarget, 'index.html'); };
+  $('#addp').onclick = e => { e.preventDefault(); const q = UD.$('header #q'); if (q) { q.focus(); q.scrollIntoView({block: 'center'}); } else UD.$('header .aseek') && UD.$('header .aseek').click(); };
   const saveBtn = $('#save');
-  const paintSave = () => { const on = UD.isSaved(L) || UD.isHome(L) || TOWNS.some(t => near(t, L)); saveBtn.textContent = on ? 'Saved' : 'Save'; saveBtn.setAttribute('aria-pressed', on); saveBtn.style.display = TOWNS.some(t => near(t, L)) ? 'none' : ''; };
-  paintSave(); saveBtn.onclick = () => { if (!UD.isHome(L)) { UD.toggleSave(L); paintSave(); } };
+  const inTowns = local && TOWNS.some(t => near(t, L));
+  const paintSave = () => { const on = UD.isSaved(L); saveBtn.textContent = on ? '★ Saved' : '☆ Save place'; saveBtn.setAttribute('aria-pressed', on);
+    saveBtn.title = on ? 'Remove from your places' : 'Add to your places for one-tap switching'; saveBtn.style.display = inTowns ? 'none' : ''; };
+  paintSave(); saveBtn.onclick = () => { UD.toggleSave(L); paintSave(); };
 
   UD.strip(L, $('#strip'));
 
@@ -276,6 +298,10 @@ UD.boot('index.html', async L => {
     const img = $('#postimg'); const d = UD.ymd(Date.now(), UD.TZ_HOME);
     img.onload = () => { $('#post').hidden = false; $('#postlink').href = $('#postdl').href = img.currentSrc || img.src; }; img.onerror = () => { img.onerror = null; img.src = '../today.png?d=' + d; };
     img.src = '../today.webp?d=' + d;  // small web copy; the full PNG is only a fallback
+    // the same numbers as the picture, readable at a glance
+    UD.safe(UD.today()).then(t => { if (!t || !t.towns || t.date !== d) return;
+      $('#posttb').innerHTML = `<table class="ptowns"><thead><tr><th>Town</th><th class="c">Sky</th><th>High</th><th>Low</th><th>Rain</th></tr></thead><tbody>${t.towns.map(x =>
+        `<tr><td><a href="index.html?${UD.locQuery({...x, lat: (UD.TOWNS.find(z => z.name === x.name) || {}).lat, lon: (UD.TOWNS.find(z => z.name === x.name) || {}).lon, region: 'TX'})}">${esc(x.name)}</a></td><td class="c">${esc(x.cond || '')}</td><td class="hi">${UD.deg(x.high)}</td><td class="lo">${UD.deg(x.low)}</td><td class="r">${x.rain != null ? x.rain + '%' : '—'}</td></tr>`).join('')}</tbody></table>`; });
   }
 
   /* tiles */
@@ -302,6 +328,48 @@ UD.boot('index.html', async L => {
     $('#t-trop-s').textContent = n ? 'Tap for the forecast cone and local impacts.' : season ? 'No active Atlantic storms right now.' : 'Off season. Next season starts June 1.';
   });
 });
+/* First visit: no place chosen yet. Ask where they are, and meanwhile show the country: radar, today's severe-weather
+   outlook from the Storm Prediction Center, and the major warnings in effect. */
+async function nationalHome() {
+  const $ = UD.$, esc = UD.esc;
+  document.title = 'Updraft Weather — forecasts, radar and storm alerts for anywhere in the US';
+  $('main .wrap').innerHTML = `<section id="pk"></section>
+    <section class="card nat"><div class="card-h"><h2>Across the US right now</h2><a href="radar.html">Full radar →</a></div>
+      <div class="nat-in"><div class="nat-map" id="nmap" role="img" aria-label="National radar with severe weather risk areas"></div>
+      <div class="nat-side"><div id="nspc"><div class="skeleton" style="height:70px"></div></div><h3 style="margin:18px 0 8px">Major warnings in effect</h3><div id="nwarn"><div class="skeleton" style="height:120px"></div></div></div></div>
+    </section>
+    <section class="three nat-links"><a class="tile" href="radar.html"><b>Radar &amp; storms</b><span class="muted">Live radar for the whole country, storm paths and arrival times</span></a>
+      <a class="tile" href="hurricane.html"><b>Hurricanes</b><span class="muted">Active storms, forecast cones and the tropical outlook</span></a>
+      <a class="tile" href="radar.html?spc=1"><b>Severe outlook</b><span class="muted">Where severe storms are possible today, tomorrow and the day after</span></a></section>`;
+  UD.picker($('#pk'), {page: 'index.html'});
+  const m = window.L.map('nmap', {zoomControl: false, scrollWheelZoom: false, attributionControl: true}).setView([38.5, -96.5], window.innerWidth < 700 ? 3 : 4);
+  window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 10}).addTo(m);
+  window.L.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows', {layers: 'conus_bref_qcd', format: 'image/png', transparent: true, version: '1.3.0', opacity: .75}).addTo(m);
+  window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
+  if (window.ResizeObserver) new ResizeObserver(() => m.invalidateSize({animate: false})).observe(m.getContainer());
+  // SPC day 1 categorical outlook
+  UD.safe(UD.spcGeo(UD.SPC_LAYERS.cat[0])).then(j => {
+    const fs = (j && j.features || []).sort((a, b) => a.properties.dn - b.properties.dn);
+    window.L.geoJSON({type: 'FeatureCollection', features: fs}, {style: f => ({color: f.properties.stroke, weight: 1.2, fillColor: f.properties.fill, fillOpacity: .18}), interactive: false}).addTo(m);
+    const top = fs[fs.length - 1], c = top && UD.SPC_CAT[top.properties.label];
+    $('#nspc').innerHTML = `<span class="kicker">Today's severe outlook</span><p style="margin:6px 0 0;font-size:15px">${c && c[0] > 0
+      ? `Highest risk: <b style="color:${top.properties.fill}">${esc(c[1])} (level ${c[0]} of 5)</b>. ${esc(c[2])} in the shaded areas.`
+      : c ? 'Thunderstorms are possible in the shaded areas, but no severe weather is expected.' : 'No thunderstorms are expected anywhere in the country today.'}</p>
+      <div class="nat-key">${fs.map(f => `<span><i style="background:${f.properties.fill};border-color:${f.properties.stroke}"></i>${esc((UD.SPC_CAT[f.properties.label] || [0, f.properties.label])[1])}</span>`).join('')}</div>`;
+  });
+  // major warnings, grouped, with the states they cover
+  const EV = ['Tornado Warning', 'Severe Thunderstorm Warning', 'Flash Flood Warning', 'Tornado Watch', 'Severe Thunderstorm Watch', 'Hurricane Warning', 'Tropical Storm Warning', 'Blizzard Warning', 'Ice Storm Warning', 'Winter Storm Warning', 'Excessive Heat Warning', 'Red Flag Warning'];
+  const a = await UD.safe(UD.json('https://api.weather.gov/alerts/active?status=actual&event=' + EV.map(encodeURIComponent).join(','), {headers: UD.UA, ttl: 120, timeout: 20000}));
+  if (!a) { $('#nwarn').innerHTML = '<p class="dim">National alerts are unavailable right now.</p>'; return; }
+  const by = {};
+  a.features.forEach(f => { const p = f.properties, e = p.event; (by[e] = by[e] || {n: 0, st: new Set()}).n++;
+    ((p.geocode && p.geocode.UGC) || []).forEach(u => by[e].st.add(u.slice(0, 2))); });
+  const rows = EV.filter(e => by[e]).map(e => `<div class="nw"><i style="background:${UD.alertColor(e)}"></i><b>${esc(e)}</b><span>${by[e].n}</span><small>${[...by[e].st].sort().slice(0, 8).join(', ')}${by[e].st.size > 8 ? ' +' + (by[e].st.size - 8) : ''}</small></div>`);
+  $('#nwarn').innerHTML = rows.length ? rows.join('') : '<p class="muted" style="margin:0">No major warnings anywhere in the country right now.</p>';
+  window.L.geoJSON({type: 'FeatureCollection', features: a.features.filter(f => f.geometry)}, {style: f => ({color: UD.alertColor(f.properties.event), weight: 1.5, fillOpacity: .15}),
+    onEachFeature: (f, l) => l.bindTooltip(esc(f.properties.event) + ' · ' + esc((f.properties.areaDesc || '').split(';').slice(0, 2).join(';')), {sticky: true})}).addTo(m);
+}
+
 </script>
 </body>
 </html>

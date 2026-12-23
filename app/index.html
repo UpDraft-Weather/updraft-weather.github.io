@@ -346,6 +346,24 @@
   .search-go { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 11px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 14.5px; text-decoration: none; }
   .search-go svg { width: 18px; height: 18px; }
   @media (min-width: 700px) { .tabbar { left: 50%; transform: translateX(-50%); max-width: 560px; border-radius: 20px 20px 0 0; border: 1px solid rgba(255,255,255,.1); } }
+/* places: first open, search */
+.welcome h2{margin:0 0 6px;font-size:22px}.welcome p{margin:0 0 14px;color:var(--muted, rgba(255,255,255,.72))}
+.welcome .act{width:100%;margin-top:8px}
+.linkish{background:none;border:0;color:#8FE3FF;font:inherit;font-size:14px;margin-top:12px;padding:8px 0;cursor:pointer}
+.chip.add{border-style:dashed;color:#8FE3FF}
+.find{position:fixed;inset:0;z-index:300;background:rgba(3,7,20,.72);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px 14px}
+.find.show{display:flex}
+.find-in{width:100%;max-width:520px;background:#0D1A3F;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.find-top{display:flex;gap:8px}
+.find-top input{flex:1;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 14px}
+.find-top button{width:46px;height:46px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:18px}
+.find-res{display:flex;flex-direction:column;margin-top:8px;max-height:60vh;overflow:auto}
+.find-res button{display:block;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.07);color:#fff;font:inherit;padding:12px 6px}
+.find-res button small{display:block;color:rgba(255,255,255,.55);font-size:12.5px}
+.find-res .dim{color:rgba(255,255,255,.55);padding:10px 6px;margin:0}
+/* Ask Updraft (opens the assistant on the forecast screen) */
+.askb{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:150;width:54px;height:54px;border-radius:50%;border:0;background:#3DDCFF;color:#0A1430;
+  display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.45);text-decoration:none}
 </style>
 </head>
 <body>
@@ -368,9 +386,14 @@
     <span class="go">Install</span>
   </button>
 
+  <a class="askb" href="forecast.html?ask=1" aria-label="Ask Updraft about the weather"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></a>
   <div class="err" id="err"></div>
+  <div class="find" id="find" role="dialog" aria-label="Find a place"><div class="find-in"><div class="find-top"><input id="find-q" type="search" placeholder="Town, City, ST or ZIP code" autocomplete="off" aria-label="Town or ZIP code"><button id="find-x" aria-label="Close">✕</button></div><div class="find-res" id="find-res"></div></div></div>
 
   <main id="v-weather">
+  <section class="card welcome" id="welcome" hidden><h2>Where are you?</h2><p>Updraft works anywhere in the US: forecasts, smooth live radar, storm alerts and more for your town.</p>
+    <button class="act" id="w-gps">Use my location</button><button class="act ghost" id="w-find">Search for a town or ZIP</button>
+    <button class="linkish" id="w-home">Or start with Brazoria County, TX</button></section>
   <nav class="places" id="places"></nav>
 
   <section class="hero skeleton" id="hero">
@@ -445,6 +468,8 @@
 
 <script>
 'use strict';
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const STATE_AB = {Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', 'District of Columbia': 'DC', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY', 'Puerto Rico': 'PR'};
 const TOWNS = [
   ['Angleton', 29.1694, -95.4319], ['Lake Jackson', 29.0339, -95.4344], ['Freeport', 28.9541, -95.3597],
   ['West Columbia', 29.1439, -95.6452], ['Alvin', 29.4238, -95.2441], ['Pearland', 29.5636, -95.2860],
@@ -535,37 +560,78 @@ async function mirrorAlerts(loc, pts) {
   } catch (e) { return []; }
 }
 
-/* ---------- places ---------- */
-let places = TOWNS.map(([name, lat, lon]) => ({ name, lat, lon }));
-let current = store.get('place', 'Angleton');
+/* ---------- places ----------
+   The visitor's own places (any US town, added with +), My location, and Updraft's home region (the six Brazoria
+   County towns) for people who live there or haven't added a place of their own yet. */
+const TOWN_PLACES = TOWNS.map(([name, lat, lon]) => ({ name, lat, lon, region: 'TX', home: true }));
+let mine = store.get('myplaces', []);
+let current = store.get('place', null);   // null: first open, ask where they are
 let gps = store.get('gps', null);   // {lat, lon, name}
+const kmTo = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const isHomeArea = l => !!l && kmTo(l, TOWN_PLACES[0]) < 70;
+function placeList() {
+  const showHome = !mine.length || TOWN_PLACES.some(t => t.name === current) || (current === '@gps' && gps && isHomeArea(gps));
+  return [...mine, ...(showHome ? TOWN_PLACES.filter(t => !mine.some(m => m.name === t.name)) : [])];
+}
+let places = placeList();
+// other screens of the app (radar, alerts, fishing...) read the shared website location
+function syncLoc(l) { try { localStorage.setItem('ud_loc', JSON.stringify({ lat: +(+l.lat).toFixed(4), lon: +(+l.lon).toFixed(4), name: l.name, region: l.region || '' })); } catch (e) {} }
 
 function drawPlaces() {
+  places = placeList();
   const nav = $('places');
   const pin = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   nav.innerHTML = '';
-  const add = (label, key, html) => { const b = document.createElement('button'); b.className = 'chip' + (current === key ? ' on' : '');
-    b.innerHTML = html || ''; b.append(label); b.onclick = () => choose(key); nav.append(b); };
+  const add = (label, key, html, cls) => { const b = document.createElement('button'); b.className = 'chip' + (current === key ? ' on' : '') + (cls ? ' ' + cls : '');
+    b.innerHTML = html || ''; b.append(label); b.onclick = () => key === '@add' ? openFind() : choose(key); nav.append(b); };
   add(gps && gps.name ? gps.name : 'My location', '@gps', pin);
   places.forEach(p => add(p.name, p.name));
+  add('+ Add', '@add', '', 'add');
 }
 function choose(key) {
   if (key === '@gps') { locate(); return; }
-  current = key; store.set('place', key); drawPlaces(); load();
+  current = key; store.set('place', key); const p = where(); if (p) syncLoc(p); hideWelcome(); drawPlaces(); load();
 }
 function locate() {
   if (!navigator.geolocation) { showErr('Location is not available on this device.'); return; }
   spin(true);
   navigator.geolocation.getCurrentPosition(pos => {
-    gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'My location' };
-    current = '@gps'; store.set('place', current); store.set('gps', gps); drawPlaces(); load();
-  }, () => { spin(false); showErr('Location permission was not given. Pick a town above, or allow location for Safari in Settings › Privacy › Location Services.'); },
+    gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, name: (gps && gps.name) || 'My location' };
+    current = '@gps'; store.set('place', current); store.set('gps', gps); syncLoc(gps); hideWelcome(); drawPlaces(); load();
+  }, () => { spin(false); showErr('Location permission was not given. Tap + Add to search for your town, or allow location for Safari in Settings › Privacy › Location Services.'); },
   { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 }
 function where() {
   if (current === '@gps' && gps) return gps;
-  return places.find(p => p.name === current) || places[0];
+  return places.find(p => p.name === current) || mine.find(p => p.name === current) || TOWN_PLACES.find(p => p.name === current) || null;
 }
+/* search any town or ZIP code (Open-Meteo place search; ZIP codes via Zippopotam) */
+function openFind() {
+  const f = $('find'); f.classList.add('show'); const q = $('find-q'); q.value = ''; $('find-res').innerHTML = ''; setTimeout(() => q.focus(), 50);
+}
+function closeFind() { $('find').classList.remove('show'); }
+let findT;
+async function findPlaces(text) {
+  const t = text.trim(); if (t.length < 2) { $('find-res').innerHTML = ''; return; }
+  let res = [];
+  try {
+    if (/^\d{5}$/.test(t)) { const z = await (await fetch('https://api.zippopotam.us/us/' + t)).json();
+      res = (z.places || []).map(p => ({ name: p['place name'], region: p['state abbreviation'], lat: +p.latitude, lon: +p.longitude })); }
+    else { const j = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=' + encodeURIComponent(t.split(',')[0]))).json();
+      res = (j.results || []).filter(r => r.country_code === 'US').map(r => ({ name: r.name, region: STATE_AB[r.admin1] || r.admin1 || '', lat: r.latitude, lon: r.longitude, sub: r.admin2 })); }
+  } catch (e) {}
+  const want = (t.split(',')[1] || '').trim().toLowerCase();
+  if (want) res.sort((a, b) => ((b.region || '').toLowerCase().startsWith(want)) - ((a.region || '').toLowerCase().startsWith(want)));
+  $('find-res').innerHTML = res.length ? res.map((r, i) => `<button data-i="${i}"><b>${esc(r.name)}, ${esc(r.region)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</button>`).join('') : '<p class="dim">No US places found.</p>';
+  $('find-res').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const r = res[+b.dataset.i], p = { name: r.name, region: r.region, lat: +r.lat.toFixed(4), lon: +r.lon.toFixed(4) };
+    mine = [p, ...mine.filter(m => !(m.name === p.name && m.region === p.region))].slice(0, 8); store.set('myplaces', mine);
+    closeFind(); choose(p.name);
+  });
+}
+/* first open: ask where they are instead of assuming Angleton */
+function showWelcome() { $('welcome').hidden = false; $('places').hidden = true; }
+function hideWelcome() { $('welcome').hidden = true; $('places').hidden = false; }
 
 /* ---------- load + render ---------- */
 let loading = false, loadedAt = 0;
@@ -1000,7 +1066,7 @@ const ONESIGNAL_APP_ID = '__ONESIGNAL_APP_ID__';
 const pushConfigured = ONESIGNAL_APP_ID && !ONESIGNAL_APP_ID.startsWith('__');
 const townTag = n => 'town_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let OS = null, osLoading = null;
-let prefs = store.get('notify', { towns: [current === '@gps' ? 'Angleton' : current], daily: true, on: false });
+let prefs = store.get('notify', { towns: TOWN_PLACES.some(t => t.name === current) ? [current] : [], daily: true, on: false });
 const EXTRA_TOPICS = [['rain', 'Rain near me'], ['daily', 'Daily 6 AM forecast'], ['evening', 'Evening: tomorrow\'s forecast'], ['marine', 'Weekend marine (Fri)'], ['tropical', 'Tropical updates'], ['fishing', 'Daily fishing report'], ['fishgood', 'Good fishing alerts']];
 if (prefs.tropical === undefined) prefs.tropical = true;
 if (prefs.rain === undefined) prefs.rain = true;
@@ -1044,7 +1110,11 @@ function drawNotify(state, msg) {
     body.innerHTML = `<p>This browser can't receive notifications. On iPhone, notifications need iOS 16.4 or newer and Updraft added to the Home Screen.</p>`; return;
   }
   if (prefs.on) $('status').before(card);  // once set up, keep it out of the way at the bottom
-  const picks = places.map(p => `<button class="pick${prefs.towns.includes(p.name) ? ' on' : ''}" data-t="${p.name}">${p.name}</button>`).join('');
+  // the Brazoria towns (home region) plus the place this phone is set to, anywhere in the US
+  const here = where(), hereAway = here && !here.home && !TOWN_PLACES.some(t => t.name === here.name);
+  const picks = (hereAway ? `<button class="pick${prefs.place && prefs.place.name === here.name ? ' on' : ''}" data-here="1">📍 ${esc(here.name)}</button>` : '')
+    + (prefs.place && (!hereAway || prefs.place.name !== here.name) ? `<button class="pick on" data-keep="1">📍 ${esc(prefs.place.name)}</button>` : '')
+    + places.filter(p => p.home).map(p => `<button class="pick${prefs.towns.includes(p.name) ? ' on' : ''}" data-t="${p.name}">${p.name}</button>`).join('');
   $('notify-tag').textContent = prefs.on ? 'On' : '';
   body.innerHTML = `<p>Warnings and watches for:</p><div class="row2" id="n-towns">${picks}</div>
     <p style="margin-top:12px">Also send me:</p>
@@ -1052,6 +1122,9 @@ function drawNotify(state, msg) {
     <button class="act${prefs.on ? ' ghost' : ''}" id="n-go">${prefs.on ? 'Save alert choices' : 'Turn on notifications'}</button>
     <div class="state${state === 'ok' ? ' ok' : ''}" id="n-state">${msg || (prefs.on ? 'Notifications are on for this phone.' : 'You can change these any time.')}</div>`;
   body.querySelectorAll('#n-towns .pick').forEach(b => b.onclick = () => {
+    if (b.dataset.here) { const on = !(prefs.place && prefs.place.name === here.name); prefs.place = on ? {name: here.name, lat: here.lat, lon: here.lon} : null;
+      body.querySelectorAll('#n-towns [data-keep]').forEach(x => x.remove()); b.classList.toggle('on', on); return; }
+    if (b.dataset.keep) { prefs.place = null; b.remove(); return; }
     const t = b.dataset.t; prefs.towns = prefs.towns.includes(t) ? prefs.towns.filter(x => x !== t) : [...prefs.towns, t]; b.classList.toggle('on');
   });
   body.querySelectorAll('#n-topics .pick').forEach(b => b.onclick = () => { const k = b.dataset.k; prefs[k] = !prefs[k]; b.classList.toggle('on'); });
@@ -1088,7 +1161,8 @@ async function waitForSub(O) {
 // Write this phone's choices to OneSignal. Done after the subscription exists (tags sent earlier can be lost),
 // and again on every open so a phone whose tags went missing fixes itself.
 // OneSignal's free plan keeps at most 6 tags per phone and rejects any update that would go over, so the
-// choices are packed into 3 tags: tw (towns) and tp (topics) as bit numbers, plus rcell (rain square).
+// choices are packed into 3 tags: tw (towns) and tp (topics) as bit numbers, plus rcell (rain square),
+// and two more for a place anywhere in the US: ac (its county code) and az (its forecast-zone code).
 // The bit order must match TOWN_BITS / TOPIC_BITS in weather_post/notify.py.
 const TOWN_BITS = ['Angleton', 'Lake Jackson', 'Freeport', 'West Columbia', 'Alvin', 'Pearland'];
 const TOPIC_BITS = ['rain', 'daily', 'evening', 'marine', 'tropical', 'fishing', 'fishgood'];
@@ -1116,6 +1190,17 @@ async function pushTags(O, askLocation) {
   if (tw) tags.tw = String(tw);
   if (tp) tags.tp = String(tp);
   if (prefs.rain) { const at = await hereNow(askLocation); if (at) tags.rcell = cellOf(at.lat, at.lon); }
+  // a place anywhere in the US: its NWS county and forecast-zone codes (the storm watch sends warnings by these)
+  if (prefs.place) {
+    try {
+      let z = store.get('placeZones', null);
+      if (!z || z.name !== prefs.place.name) {
+        const pt = (await getJSON(`https://api.weather.gov/points/${(+prefs.place.lat).toFixed(4)},${(+prefs.place.lon).toFixed(4)}`)).properties;
+        z = {name: prefs.place.name, ac: (pt.county || '').split('/').pop(), az: (pt.forecastZone || '').split('/').pop()}; store.set('placeZones', z);
+      }
+      if (z.ac) tags.ac = z.ac; if (z.az) tags.az = z.az;
+    } catch (e) {}
+  }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       // 1) clear anything else on this phone (old-format tags, choices turned off), 2) write the new ones
@@ -1262,7 +1347,12 @@ setupNotify();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 drawPlaces();
-if (current === '@gps' && gps) load(); else { if (current === '@gps') current = 'Angleton'; load(); }
+$('find-q').oninput = e => { clearTimeout(findT); findT = setTimeout(() => findPlaces(e.target.value), 250); };
+$('find-x').onclick = closeFind; $('find').onclick = e => { if (e.target.id === 'find') closeFind(); };
+$('w-gps').onclick = locate; $('w-find').onclick = openFind; $('w-home').onclick = () => choose('Angleton');
+if (current === '@gps' && !gps) current = null;
+if (current && !where()) current = null;
+if (!current) showWelcome(); else { syncLoc(where()); load(); }
 showView(location.hash === '#fishing' ? 'fishing' : location.hash === '#notify' ? 'weather' : store.get('view', 'weather'));
 if (location.hash === '#notify') setTimeout(() => { const c = $('notify'); if (!c.hidden) c.scrollIntoView({behavior: 'smooth', block: 'center'}); else openSheet(); }, 600);
 

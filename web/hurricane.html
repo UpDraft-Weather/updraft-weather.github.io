@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hurricane center — Updraft</title>
-<meta name="description" content="Live Atlantic and Gulf storms, forecast cones, the 7-day outlook and what a storm means for Brazoria County.">
+<meta name="description" content="Live Atlantic and Gulf storms, forecast cones, the 7-day outlook and what a storm means for your town.">
 <meta name="theme-color" content="#070D22">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,13 +52,13 @@
       <div class="chk" id="kit"></div><div class="prog"><i id="kitp"></i></div></div>
   </section>
 
-  <section class="card"><div class="card-h"><h2>Storms that hit close to home</h2><span class="dim" style="font-size:13px">Brazoria County and the upper Texas coast</span></div>
+  <section class="card" id="histbox"><div class="card-h"><h2>Storms that hit close to home</h2><span class="dim" style="font-size:13px">Brazoria County and the upper Texas coast</span></div>
     <div class="scroll-x"><table class="t"><thead><tr><th>Storm</th><th>Date</th><th>Landfall strength</th><th>Where</th><th>What we remember</th></tr></thead><tbody id="hist"></tbody></table></div></section>
 
   <section class="three">
-    <div class="card"><h3>Know your zone</h3><p class="muted" style="font-size:14px">Storm surge, not wind, causes most hurricane deaths. Find out now whether your address is in an evacuation zone.</p><a href="https://www.brazoriacountytx.gov/">Brazoria County →</a></div>
+    <div class="card"><h3>Know your zone</h3><p class="muted" style="font-size:14px">Storm surge, not wind, causes most hurricane deaths. Find out now whether your address is in an evacuation zone.</p><a id="zone" href="https://www.ready.gov/hurricanes">Evacuation zones and plans →</a></div>
     <div class="card"><h3>Official sources</h3><p class="muted" style="font-size:14px">Advisories come out at 4 and 10, AM and PM Central (more often near landfall).</p><a href="https://www.nhc.noaa.gov/">National Hurricane Center →</a></div>
-    <div class="card"><h3>Get alerts</h3><p class="muted" style="font-size:14px">Turn on Tropics in the Updraft app to get a push when a storm threatens the Gulf.</p><a href="../app/">Updraft app →</a></div>
+    <div class="card"><h3>Get alerts</h3><p class="muted" style="font-size:14px">Turn on alerts for your place in the Updraft app to get a push when a hurricane or storm surge warning is issued.</p><a href="../app/">Updraft app →</a></div>
   </section>
 </div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -87,6 +87,8 @@ const miles = (a, b, c, d) => { const R = 3958.8, r = Math.PI / 180, x = Math.si
 UD.boot('hurricane.html', async L => {
   const $ = UD.$, esc = UD.esc, Lf = window.L;
   UD.strip(L, $('#strip'));
+  // the history table and county link are for Updraft's home region; elsewhere point to national guidance
+  if (!UD.nearHome(UD.loc)) $('#histbox').hidden = true; else { $('#zone').href = 'https://www.brazoriacountytx.gov/'; $('#zone').textContent = 'Brazoria County →'; }
   $('#hist').innerHTML = HIST.map(h => `<tr><td><b>${h[0]}</b></td><td>${h[1]}</td><td>${h[2]}</td><td>${h[3]}</td><td class="muted">${h[4]}</td></tr>`).join('');
 
   /* kit */

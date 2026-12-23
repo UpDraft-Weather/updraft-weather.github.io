@@ -5,6 +5,7 @@ People turn notifications on inside the Updraft app. OneSignal's free plan keeps
   tw    = towns picked, as a number: bit i set for TOWN_BITS[i]       (e.g. Angleton + Freeport = 1 + 4 = "5")
   tp    = topics picked, as a number: bit i set for TOPIC_BITS[i]
   rcell = the ~5 km square the phone is in (only while "Rain near me" is on), used by rainnow.py
+  ac/az = the NWS county and forecast-zone codes of the phone's chosen place anywhere in the US (national.py)
 OneSignal filters can only match whole values, so to reach "everyone who picked Freeport" this module lists
 every number that has Freeport's bit set (32 values) in one OR filter. Phones still on the old one-tag-per-choice
 format (town_angleton = 1, daily = 1, ...) are matched too until they update.
@@ -64,8 +65,20 @@ def _or(filters: list[dict]) -> list[dict]:
     return out
 
 
+def place_filters(ugc: list[str]) -> list[dict]:
+    """Phones whose chosen place (tags ac = county code, az = forecast zone code, set by the app for any US place)
+    is in one of these NWS areas, leaving out phones that follow the Brazoria towns (they get the local alerts)."""
+    out: list[dict] = []
+    for code in sorted(set(ugc))[:60]:
+        key = "ac" if code[2:3] == "C" else "az"
+        if out:
+            out.append({"operator": "OR"})
+        out += [{"field": "tag", "key": key, "relation": "=", "value": code}, {"field": "tag", "key": "tw", "relation": "not_exists"}]
+    return out
+
+
 def send(cfg: dict, title: str, body: str, *, towns: list[str] | None = None, daily: bool = False,
-         tag: str | None = None, url: str | None = None, ttl_minutes: int = 180) -> dict:
+         tag: str | None = None, url: str | None = None, ttl_minutes: int = 180, ugc: list[str] | None = None) -> dict:
     """Send one notification to phones that follow any of `towns`, want the daily forecast, or opted in to `tag`
     (evening, marine, tropical)."""
     from . import control
@@ -73,7 +86,9 @@ def send(cfg: dict, title: str, body: str, *, towns: list[str] | None = None, da
         print("Paused: not sending a phone notification.")
         return {"paused": True}
     key = os.environ["ONESIGNAL_REST_API_KEY"]
-    if daily or tag:
+    if ugc:
+        filters = place_filters(ugc)
+    elif daily or tag:
         filters = _or(topic_filters("daily" if daily else tag))
     else:
         filters = _or(town_filters(towns or []))
