@@ -661,6 +661,85 @@ UD.IEM = layer => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${layer
 UD.radarFrames = () => { const f = []; for (let m = 50; m >= 0; m -= 5) f.push(m); return f; }; // minutes ago
 UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '');
 
+/* Radar color table. NOAA's radar images and point readings use the NWS 256-color table, 0.5 dBZ per step;
+   UD.dbzOf turns a pixel back into its reflectivity (null when it isn't a radar color). */
+UD.RADAR_PAL_HEX = ['000000000000836c92846e9085718f85718f86738d87758b87758b8877898979878979878a7b858b7d848b7d848c7f828d81808d81808e837e8f857c8f857c90877b918979918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ecf005ecf005dde005dde005dde005cdd005cdd004bdc004bdc004bdc004aeb004aeb0049ea0049ea0049ea0038e90038e90038e90037e80037e80036f70036f70036f70025f60025f60024f50024f50024f50023f40023f40023f400130300130300120200120200120203a67b53a67b5ffffff', '00000085718f85728f86738d87758b87768b887789897987897a878a7b858b7d848b7e848c7f828d81808d82808e837e8f847c8f857c90877b918879918979928b77938d759691539894579b975b9d9a60a09d64a3a068a5a36da8a671aaa976adac7ab0af7eb2b283b7b88cbabb90bdbe94bfc199c2c49dc4c7a2c7caa6cacdaaccd0afd2d4b4cfd2b4c9ccb4c6c9b4c3c7b4c0c4b4bdc1b4b9beb4b6bbb4b3b9b4b0b6b4adb3b4aab0b4a4abb4a0a8b49da5b49aa2b497a0b4949db4919ab4949bb59098b48c95b38892b2808cb07c89af7886ae7483ac7080ab6c7daa6779a96376a85f73a75b70a6576da44f67a24b64a14761a0435e9f415b9e4361a24568a6486faa4a76ae4d7db24f84b6518bbb5699c3599fc75ba6cb5eadcf60b4d462bbd865c2dc67c9e06ad0e46fd6e868d6d759d6b352d6a24bd69043d67e3cd66d35d65b11d51811d11710cd1710c81610c4160fbc150fb7140eb3140eaf130eab130da6120da2120d9e110c99110c95100c91100b880f0b840e0a800e0a7c0d0a770d09730c096f0c096b0b08660b08620a095e09327308467d085b88076f9207849d0698a806adb205c1bd05d6c704ead204ffe200ffd800ffd300ffce00ffc900ffc400ffc000ffbb00ffb600ffb100ffac00ffa700ffa200ff9900ff9400ff8f00ff8a00ff8500ff8000ff0000f80000f10000ea0000e30000d50000cd0000c60000bf0000b80000b10000aa0000a300009b00009400008d00007f0000780000710000fffffffff5ffffeaffffdfffffd4ffffc9ffffbeffffb3ffff9dffff92ffff75fffc6bfdf960faf656f7f34bf4f040f1ed36efea2bece720e9e10be3b200ffac00fca400f79b00f49300ef8800ea8300e87900e27200dd6900db05ecf005ebf005eaf005dde005dce005dbe005cdd005ccd004bdc004bcc004bbc004aeb004adb0049ea0049da0049ca0038e90038d90038c90037e80037d80036f70036e70036d70025f60025e60024f50024e50024d50023f40023e40023d40013030012f30012020011f20011e203a67b53a66b53a65b53a64b53a63b53a62b5'];
+UD.dbzOf = (() => {
+  let IDX = null, PAL = null; const NEAR = new Map();
+  const init = () => { IDX = new Map(); for (const hex of UD.RADAR_PAL_HEX) for (let i = 1; i < 256; i++) { const k = parseInt(hex.substr(i * 6, 6), 16); if (!IDX.has(k)) IDX.set(k, i); }
+    PAL = [...IDX.entries()].map(([k, i]) => [k >> 16, (k >> 8) & 255, k & 255, i]); };
+  return (r, g, b) => { if (!IDX) init(); const k = (r << 16) | (g << 8) | b; let i = IDX.get(k);
+    if (i === undefined) { i = NEAR.get(k); if (i === undefined) { let bd = 45 * 45; i = 0; for (const [R, G, B, j] of PAL) { const d = (r - R) ** 2 + (g - G) ** 2 + (b - B) ** 2; if (d < bd) { bd = d; i = j; } } NEAR.set(k, i); } }
+    return i ? i * .5 - 32.5 : null; };
+})();
+UD.noaaBlocked = () => { try { return Date.now() - (+sessionStorage.getItem('noaa_block') || 0) < 10 * 60e3; } catch (e) { return false; } };
+/* the national radar at one spot right now: dBZ, 0 for nothing there, null when it can't be read */
+UD.radarAt = async l => {
+  if (UD.noaaBlocked()) return null;
+  const la = +l.lat, lo = +l.lon;
+  const j = await UD.json(`https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=conus_bref_qcd&query_layers=conus_bref_qcd&info_format=application/json&crs=EPSG:4326&bbox=${(la - .01).toFixed(3)},${(lo - .01).toFixed(3)},${(la + .01).toFixed(3)},${(lo + .01).toFixed(3)}&width=3&height=3&i=1&j=1`, {ttl: 120, timeout: 8000});
+  const p = j && j.features && j.features[0] && j.features[0].properties;
+  if (!p) return null;
+  if (!p.ALPHA_BAND) return 0;
+  const v = UD.dbzOf(p.RED_BAND, p.GREEN_BAND, p.BLUE_BAND); return v == null ? 0 : v;
+};
+/* lightning within about 10 miles in the last 15 minutes (NOAA nowCOAST strike density, read from a tiny image) */
+UD.lightningNear = async l => {
+  const la = +l.lat, lo = +l.lon, dy = .145, dx = .145 / Math.cos(la * Math.PI / 180);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.src = `https://nowcoast.noaa.gov/geoserver/lightning_detection/ows?service=WMS&request=GetMap&layers=ldn_lightning_strike_density&styles=&format=image/png&transparent=true&version=1.3.0&crs=EPSG:4326&bbox=${(la - dy).toFixed(3)},${(lo - dx).toFixed(3)},${(la + dy).toFixed(3)},${(lo + dx).toFixed(3)}&width=32&height=32&t=${Math.floor(Date.now() / 3e5)}`;
+  await Promise.race([img.decode(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]);
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, 32, 32).data; let n = 0;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (d[(y * 32 + x) * 4 + 3] > 40 && (x - 15.5) ** 2 + (y - 15.5) ** 2 <= 256) n++;   // inside the 10-mile circle
+  return n > 0;
+};
+/* "Rain at your spot": what the radar shows there now, plus the next two hours in 15-minute steps
+   (Open-Meteo's 15-minute forecast, which leans on the HRRR model in the US). */
+UD.nowcast = async l => {
+  const [m, dbz] = await Promise.all([
+    UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${(+l.lat).toFixed(3)}&longitude=${(+l.lon).toFixed(3)}&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=10&past_minutely_15=1&current=temperature_2m&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=GMT`, {ttl: 300})),
+    UD.safe(UD.radarAt(l))]);
+  if (!m && dbz == null) return null;
+  const M = m && m.minutely_15, now = Date.now();
+  const s = M ? M.time.map((t, i) => ({t: Date.parse(t + 'Z'), in: M.precipitation[i] || 0, p: M.precipitation_probability ? M.precipitation_probability[i] : null})) : [];
+  const cur = s.filter(x => x.t + 15 * 60e3 > now).slice(0, 8);
+  const temp = m && m.current ? m.current.temperature_2m : null;
+  const what = temp != null && temp <= 30 ? 'Snow' : temp != null && temp <= 34 ? 'Wintry mix' : 'Rain';
+  const wet = x => x.in >= .01;
+  const raining = dbz != null ? dbz >= 20 : !!(cur[0] && cur[0].in >= .02);
+  const tm = t => UD.time(t, l.tz);
+  let text, tone;
+  if (raining) {
+    const k = what === 'Rain' ? (dbz >= 50 ? 'Very heavy rain' : dbz >= 40 ? 'Heavy rain' : dbz >= 30 ? 'Moderate rain' : 'Light rain') : what;
+    const end = cur.findIndex((x, i) => i > 0 && !wet(x) && (!cur[i + 1] || !wet(cur[i + 1])));
+    text = end > 0 ? `${k} now, ending around ${tm(cur[end].t)}` : `${k} now, likely lasting the next 2 hours`; tone = dbz >= 40 ? 'heavy' : 'wet';
+  } else {
+    const st = cur.findIndex(wet);
+    if (st >= 0) { const mins = Math.max(0, Math.round((cur[st].t - now) / 60e3));
+      text = mins <= 10 ? `${what} starting any minute` : `${what} likely starting around ${tm(cur[st].t)}, in about ${Math.max(15, Math.round(mins / 5) * 5)} min`; tone = 'soon'; }
+    else { text = `No ${what === 'Rain' ? 'rain' : what.toLowerCase()} expected in the next 2 hours`; tone = 'dry'; }
+  }
+  return {dbz, raining, series: cur, text, tone, what};
+};
+/* the bar itself (home page, radar page, app): a line of text and eight 15-minute bars; refreshes every 5 minutes */
+UD.nowcastBar = (el, l, {label = true, override} = {}) => {
+  if (!el) return;
+  const draw = async () => {
+    const [n, zap] = await Promise.all([UD.safe(UD.nowcast(l)), UD.safe(UD.lightningNear(l), false)]);
+    if (!n) { el.hidden = true; return; }
+    const o = override && override();   // e.g. a storm from the radar tracker headed for this spot
+    const text = (zap ? '⚡ Lightning within 10 miles. ' : '') + (o ? o.text : n.text), tone = zap ? 'heavy' : o ? o.tone : n.tone;
+    const mx = Math.max(.1, ...n.series.map(x => x.in));
+    el.hidden = false; el.className = 'ncb ' + tone;
+    el.innerHTML = `<div class="ncb-t"><span class="ncb-dot" aria-hidden="true"></span><span>${label ? `<b>${UD.esc(l.name || 'Here')}:</b> ` : ''}${UD.esc(text)}</span></div>`
+      + (n.series.length ? `<div class="ncb-bars" role="img" aria-label="Expected precipitation, next 2 hours">${n.series.map((x, i) => `<i style="height:${Math.max(2, Math.round(x.in / mx * 100))}%;opacity:${x.in >= .01 ? Math.max(.45, (x.p ?? 70) / 100) : .25}" title="${UD.time(x.t, l.tz)}: ${x.in.toFixed(2)} in${x.p != null ? ', ' + x.p + '%' : ''}"></i>`).join('')}</div>
+        <div class="ncb-x"><span>Now</span><span>+1 h</span><span>+2 h</span></div>` : '');
+  };
+  draw(); clearInterval(el._t); el._t = setInterval(() => { if (!document.hidden) draw(); }, 5 * 60e3);
+  return {refresh: draw};
+};
+
 /* ---------------------------------------------------------------- page boot */
 UD.boot = (active, fn, {needsLoc = true} = {}) => {
   UD.chrome(active);

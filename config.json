@@ -91,7 +91,16 @@
       "Cold Weather Advisory",
       "Special Weather Statement"
     ],
-    "all_clear": true
+    "all_clear": true,
+    "storm_reel": {
+      "enabled": false,
+      "events": [
+        "Tornado Warning",
+        "Severe Thunderstorm Warning",
+        "Flash Flood Warning",
+        "Extreme Wind Warning"
+      ]
+    }
   },
   "hashtags": "#Updraft #txwx #BrazoriaCounty",
   "graph_api_version": "v25.0",

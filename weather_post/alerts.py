@@ -453,6 +453,20 @@ def main() -> int:
         print(f"Posted {p['event']}: {res}")
         if story_wanted(p["event"], cfg):
             late.append(a)
+        # a short radar video Reel for warnings (off unless alerts.storm_reel.enabled)
+        if can_fb and cfg.get("alerts", {}).get("storm_reel", {}).get("enabled") and not state["posted"][a["key"]].get("reel"):
+            try:
+                from . import reel, stormreel   # loaded only when a Reel is wanted
+                if not stormreel.wanted(p["event"], cfg):
+                    raise LookupError("not a Reel event")
+                mp4, rtext = stormreel.build(cfg, v, now)
+                got = reel.publish(cfg, mp4, rtext)
+                state["posted"][a["key"]]["reel"] = now.isoformat(timespec="seconds")
+                print(f"Storm reel for {p['event']}: {got}")
+            except LookupError:
+                pass
+            except Exception as e:
+                print(f"Storm reel failed for {p['event']}: {e}")
 
     # urgent alerts also go out as a Facebook + Instagram story (new ones above, plus any that are still missing one)
     if args.sample:
