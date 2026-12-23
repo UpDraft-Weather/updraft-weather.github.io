@@ -56,7 +56,9 @@
     return null;
   }
   // "in Denver", "for Miami, FL", "at 77001"
+  const WHEN_TAIL = /\s+(?:(?:this|next|on|by|for|over the|later)\s+)?(?:today|tonight|tomorrow(?:\s+night)?|now|right now|morning|afternoon|evening|weekend|week|(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:\s+night)?)\s*\??$/i;
   function placeIn(text) {
+    for (let i = 0; i < 3 && WHEN_TAIL.test(text); i++) text = text.replace(WHEN_TAIL, '');   // "in Denver this weekend" -> "in Denver"
     const m = text.match(/\b(?:in|for|at|near|around)\s+([A-Za-z .'-]+(?:,\s*[A-Za-z]{2,})?|\d{5})\s*\??$/i);
     if (!m) return null;
     const p = m[1].trim(); if (/^(the |this |next |my )|^(today|tonight|tomorrow|morning|afternoon|evening|weekend|week)$/i.test(p)) return null;
@@ -84,7 +86,10 @@
     if (w.dow != null) return D.filter(d => new Date(d.date).getDay() === w.dow).slice(0, 1);
     if (w.day === 0) return [D[0]];
     // "tomorrow": the first entry that starts on a later calendar day
-    const t0 = UD.ymd(Date.now(), f.tz); return D.filter(d => UD.ymd(d.date, f.tz) > t0).slice(0, 1);
+    // (asked in the small hours, people mean the coming daytime: at 12:30 AM Wednesday, "tomorrow" is Wednesday)
+    const t0 = UD.ymd(Date.now(), f.tz), hr = +new Intl.DateTimeFormat('en-US', {hour: 'numeric', hourCycle: 'h23', timeZone: f.tz || undefined}).format(new Date());
+    if (hr < 4) { const d = D.find(d => UD.ymd(d.date, f.tz) === t0 && d.hi != null); if (d) return [d]; }
+    return D.filter(d => UD.ymd(d.date, f.tz) > t0).slice(0, 1);
   }
   const dayLabel = (d, f) => { const t0 = UD.ymd(Date.now(), f.tz), y = UD.ymd(d.date, f.tz); return y === t0 ? (d.hi == null ? 'Tonight' : 'Today') : d.name || UD.dayName(d.date, f.tz, {weekday: 'long'}); };
   const firstRainHour = f => f.hourly.find(h => (h.pop || 0) >= 40 || (h.qpf || 0) >= .02);

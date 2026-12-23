@@ -65,14 +65,15 @@ UD.fishAnywhere = async L => {
     if (nearNF < .07) { s += 14; why.push(ph > .4 && ph < .6 ? 'full moon' : 'new moon'); } else if (nearNF < .14) s += 7;
     if (wind != null) { if (wind < 8) { s += 14; why.push('light wind'); } else if (wind < 12) s += 7; else if (wind < 16) s -= 2; else if (wind < 20) { s -= 12; why.push('breezy'); } else { s -= 26; why.push('windy'); } }
     if (dp <= -1 && dp >= -5) { s += 10; why.push('falling pressure'); } else if (dp > 4) { s -= 10; why.push('rising pressure after a front'); } else if (dp < -5) { s -= 4; why.push('storm system'); }
-    if (d.rain >= 70) { s -= 10; why.push('rain likely'); }
+    if (gust != null) { if (gust >= 40) { s -= 18; why.push('strong gusts'); } else if (gust >= 30) { s -= 9; why.push('gusty'); } }
+    if (d.rain >= 90) { s -= 18; why.push('rain'); } else if (d.rain >= 70) { s -= 10; why.push('rain likely'); }
     const dawnDusk = w => [d.rise, d.set].some(x => Math.abs(w.center - x) < 75 * 6e4);
     const best = d.sol.major.find(dawnDusk) || d.sol.minor.find(dawnDusk) || d.sol.major.find(w => w.center > d.rise && w.center < d.set) || d.sol.major[0];
     if (best && dawnDusk(best)) { s += 10; why.push('bite window at ' + (Math.abs(best.center - d.rise) < Math.abs(best.center - d.set) ? 'sunrise' : 'sunset')); }
     d.score = Math.max(5, Math.min(98, Math.round(s))); d.wind = wind; d.gust = gust; d.best = best; d.why = why;
     d.rating = d.score >= 75 ? ['Great', 5, '#34D399'] : d.score >= 60 ? ['Good', 4, '#8BE36B'] : d.score >= 45 ? ['Fair', 3, '#FFC94D'] : d.score >= 30 ? ['Poor', 2, '#FF8A3D'] : ['Stay in', 1, '#F43F5E'];
     const dw = hrs.length ? hrs[Math.floor(hrs.length / 2)].d : null;
-    d.windTxt = wind == null ? '—' : `${dw != null ? UD.compass(dw) + ' ' : ''}${Math.round(wind)}${gust > wind + 8 ? '–' + Math.round(gust) : ''} mph`;
+    d.windTxt = wind == null ? '—' : `${dw != null ? UD.compass(dw) + ' ' : ''}${Math.round(wind)} mph${gust > wind + 8 ? ', gusts ' + Math.round(gust) : ''}`;
   });
 
   /* nearest NOAA tide station, waves and water temperature */
@@ -83,6 +84,7 @@ UD.fishAnywhere = async L => {
   const M = await UD.safe(UD.json(`https://marine-api.open-meteo.com/v1/marine?latitude=${sea.lat}&longitude=${sea.lon}&hourly=wave_height,sea_surface_temperature&daily=wave_height_max&forecast_days=7&timezone=auto&length_unit=imperial`, {ttl: 1800}));
   const wave = M && M.daily && M.daily.wave_height_max ? Object.fromEntries(M.daily.time.map((t, i) => [t, M.daily.wave_height_max[i]])) : {};
   const sstNow = M && M.hourly && M.hourly.sea_surface_temperature ? M.hourly.sea_surface_temperature.find(v => v != null) : null;
+  const sstF = sstNow != null ? sstNow * 9 / 5 + 32 : null;   // the marine model gives °C
   days.forEach(d => { d.wave = wave[d.date]; if (d.wave != null && d.wave > 5) { d.score -= 10; d.why.push('rough seas'); } });
 
   let sel = 0;
@@ -109,7 +111,7 @@ UD.fishAnywhere = async L => {
   const p3 = H.find(h => h.t >= Date.now() - 3 * 36e5);
   const trend = cur && p3 ? cur.p - p3.p : 0;
   $('#cond').innerHTML = [['Air', UD.deg(cur.tf)], ['Wind', `${UD.compass(cur.d)} ${Math.round(cur.w)} mph`], ['Pressure', `${(cur.p * .02953).toFixed(2)} in · ${trend < -.7 ? 'falling' : trend > .7 ? 'rising' : 'steady'}`],
-    [coastal || sstNow != null ? 'Water temp' : 'Gusts', sstNow != null ? UD.deg(sstNow) : `${Math.round(cur.g)} mph`]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+    [coastal || sstNow != null ? 'Water temp' : 'Gusts', sstF != null ? UD.deg(sstF) : `${Math.round(cur.g)} mph`]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   $('#upd').textContent = 'Updated ' + UD.time(Date.now(), tz);
 
   /* tides */
@@ -164,11 +166,13 @@ UD.fishAnywhere = async L => {
   /* rivers: the nearest USGS stream gauges with flow, and how it changed in a day */
   const b = [L.lon - .35, L.lat - .3, L.lon + .35, L.lat + .3].map(v => v.toFixed(3)).join(',');
   const R = await UD.safe(UD.json(`https://waterservices.usgs.gov/nwis/iv/?format=json&bBox=${b}&parameterCd=00060&siteStatus=active&siteType=ST&period=P1D`, {ttl: 1800, timeout: 25000}));
-  const rivers = ((R && R.value && R.value.timeSeries) || []).map(s => { const v = s.values[0].value.filter(x => +x.value >= 0), g = s.sourceInfo.geoLocation.geogLocation;
-    return v.length ? {name: s.sourceInfo.siteName, now: +v[v.length - 1].value, then: +v[0].value, d: UD.km(L.lat, L.lon, g.latitude, g.longitude), id: s.sourceInfo.siteCode[0].value} : null; })
+  const rivers = ((R && R.value && R.value.timeSeries) || []).map(s => { const all = s.values[0].value.map(x => +x.value).filter(x => x > -9e5), v = all.filter(x => x >= 0), g = s.sourceInfo.geoLocation.geogLocation;
+    // a tidal gauge: flow reverses (negative values) or swings several-fold within the day, so a 24-hour change means nothing
+    const tidal = all.some(x => x < 0) || (v.length > 4 && Math.max(...v) > 4 * Math.max(1, Math.min(...v)));
+    return v.length ? {name: s.sourceInfo.siteName, now: v[v.length - 1], then: v[0], tidal, d: UD.km(L.lat, L.lon, g.latitude, g.longitude), id: s.sourceInfo.siteCode[0].value} : null; })
     .filter(Boolean).sort((a, b) => a.d - b.d).slice(0, 4);
   const nm = t => t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\b(Nr|At|Abv|Blw)\b/g, m => ({Nr: 'near', At: 'at', Abv: 'above', Blw: 'below'})[m]).replace(/,? ?(Tx|La|Fl|Ca|[A-Z][a-z])$/, m => m.toUpperCase());
   $('#riv').innerHTML = rivers.length ? rivers.map(r => { const pct = r.then > 0 ? (r.now - r.then) / r.then * 100 : 0, tr = pct > 25 ? 'rising' : pct < -20 ? 'falling' : 'steady';
-    return `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,.06)"><b><a href="https://waterdata.usgs.gov/monitoring-location/${r.id}/">${esc(nm(r.name))}</a></b><div class="muted" style="font-size:13.5px">${Math.round(r.now).toLocaleString()} cfs · ${tr} (${pct >= 0 ? '+' : ''}${Math.round(pct)}% in 24 h) · ${Math.round(r.d * .621)} mi away</div></div>`; }).join('')
+    return `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,.06)"><b><a href="https://waterdata.usgs.gov/monitoring-location/${r.id}/">${esc(nm(r.name))}</a></b><div class="muted" style="font-size:13.5px">${r.tidal ? 'Tidal gauge · flow follows the tide' : `${Math.round(r.now).toLocaleString()} cfs · ${tr} (${pct >= 0 ? '+' : ''}${Math.round(pct)}% in 24 h)`} · ${Math.round(r.d * .621)} mi away</div></div>`; }).join('')
     : '<p class="muted" style="margin:0">No active river gauges within about 20 miles.</p>';
 };

@@ -151,7 +151,7 @@ UD.alertMap = (el, l, {zoom = 6, radar = false} = {}) => {
   if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({animate: false})).observe(map.getContainer());
   Lf.tileLayer(UD.BASE, {attribution: UD.ATTR + ' · Alerts: NWS', maxZoom: 14}).addTo(map);
   const rad = Lf.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows', {layers: 'conus_bref_qcd', format: 'image/png', transparent: true, version: '1.3.0', opacity: .55, zIndex: 3});
-  const wwa = Lf.tileLayer.wms(UD.WWA.replace('/rest/services/', '/services/') + '/WMSServer', {layers: '1', format: 'image/png', transparent: true, version: '1.3.0', opacity: .62, zIndex: 4}).addTo(map);
+  const wwa = Lf.tileLayer.wms(UD.WWA.replace('/rest/services/', '/services/') + '/WMSServer', {layers: '0', format: 'image/png', transparent: true, version: '1.3.0', opacity: .62, zIndex: 4}).addTo(map);
   Lf.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(map);
   Lf.circleMarker([l.lat, l.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map);
   if (radar) rad.addTo(map);
@@ -169,10 +169,23 @@ UD.alertMap = (el, l, {zoom = 6, radar = false} = {}) => {
       f.map(a => { const end = a.ends || a.expiration; return `<div class="am-pop"><i style="background:${(col || {})[a.prod_type] || UD.alertColor(a.prod_type)}"></i><b>${esc(a.prod_type)}</b>${end ? `<br><span class="dim">Until ${esc(UD.dayName(end, UD.tz || UD.TZ_HOME, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</span>` : ''}</div>`; }).join('')
       + `<a class="am-more" href="severe.html?${UD.locQuery({lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4), name: 'Selected spot', region: ''})}">Full alerts for this spot →</a>`);
   });
-  // key: the alert types in effect (fill with setKey(events) once the page knows them)
-  return {map, setKey: async events => {
-    const col = await UD.safe(UD.wwaColors(), {}) || {}, ev = [...new Set(events)].slice(0, 14), k = UD.$('.am-key', el);
-    k.innerHTML = ev.map(e => `<span><i style="background:${col[e] || UD.alertColor(e)}"></i>${esc(e)}</span>`).join(''); k.hidden = !ev.length; }};
+  // key: the alert types in view, worst first, refreshed as the map moves (the page's own alerts are always listed)
+  let pinned = [], keyT, keyN = 0;
+  const rank = e => (/Tornado|Extreme Wind|Hurricane Warning|Storm Surge Warning/.test(e) ? 0 : 10) + (/Warning/.test(e) ? 0 : /Watch/.test(e) ? 3 : /Advisory/.test(e) ? 6 : 8)
+    + (/Marine|Small Craft|Gale|Storm Watch|Storm Warning|Freezing Spray|Hazardous Seas|Surf|Rip Current|Beach/.test(e) ? 2 : 0);
+  const drawKey = async () => {
+    const n = ++keyN, b = map.getBounds(), q = `${UD.WWA}/1/query?geometry=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(v => v.toFixed(2)).join(',')}`
+      + '&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=prod_type&returnDistinctValues=true&returnGeometry=false&f=json';
+    const [j, col] = await Promise.all([UD.safe(UD.json(q, {ttl: 120})), UD.safe(UD.wwaColors(), {})]);
+    if (n !== keyN) return;
+    const seen = j && j.features ? j.features.map(f => f.attributes.prod_type) : [];
+    const ev = [...new Set([...pinned, ...seen.sort((x, y) => rank(x) - rank(y) || x.localeCompare(y))])], k = UD.$('.am-key', el), more = ev.length - 12;
+    k.innerHTML = ev.slice(0, 12).map(e => `<span><i style="background:${(col || {})[e] || UD.alertColor(e)}"></i>${esc(e)}</span>`).join('') + (more > 0 ? `<span class="dim">+${more} more · tap the map</span>` : '');
+    k.hidden = !ev.length;
+  };
+  map.on('moveend', () => { clearTimeout(keyT); keyT = setTimeout(drawKey, 400); });
+  drawKey();
+  return {map, setKey: events => { pinned = [...new Set(events)]; drawKey(); }};
 };
 /* Storm Prediction Center convective outlooks (NOAA map service). Day 1–3 risk categories, and the Day 1
    tornado / wind / hail odds. UD.spc(loc) says what applies at one place. */

@@ -71,14 +71,23 @@ UD.boot('rain.html', async L => {
     .map(f => ({id: f.id, name: tc(f.properties.sname), tz: f.properties.tzname || tz, d: UD.km(L.lat, L.lon, f.geometry.coordinates[1], f.geometry.coordinates[0])}))
     .filter(g => g.d < 160).sort((a, b) => a.d - b.d).slice(0, 4);
   let g = 0;
+  const yearOf = x => UD.ymd(Date.now(), x.tz).slice(0, 4), gdata = {};
+  const gfetch = x => gdata[x.id] || (gdata[x.id] = UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${x.id}&network=${st}_ASOS&year=${yearOf(x)}`, {ttl: 1800})));
+  // start on the nearest gauge that reports most days (some small airports skip many days); otherwise the most complete one
+  if (GAUGES.length > 1) {
+    const doy = Math.max(1, Math.round((Date.now() - new Date(new Date().getFullYear(), 0, 1)) / 864e5));
+    const cov = await Promise.all(GAUGES.map(async x => { const j = await gfetch(x); return j && j.data ? j.data.filter(r => r.precip != null).length / doy : 0; }));
+    const ok = cov.findIndex(c => c >= .8);
+    g = ok >= 0 ? ok : cov.indexOf(Math.max(...cov));
+  }
   async function gauge() {
     if (!GAUGES.length) { $('#gname').textContent = 'none nearby';
       $('#gkp').innerHTML = `<p class="muted" style="grid-column:1/-1;margin:0">${st ? 'No official rain gauge reports within 100 miles of this place.' : 'Official gauge totals are available for US locations.'} The estimates below still cover it.</p>`; $('#gchart').innerHTML = ''; return; }
     const {id, name} = GAUGES[g], gtz = GAUGES[g].tz, gday = UD.ymd(Date.now(), gtz);
     $('#gname').textContent = name;
-    $('#gseg').innerHTML = GAUGES.map((x, i) => `<button type="button" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}" title="${esc(x.name)} · ${Math.round(x.d * .621)} mi away">${esc(x.name.split(/[ /-]/)[0])}</button>`).join('');
+    $('#gseg').innerHTML = GAUGES.map((x, i) => `<button type="button" class="${i === g ? 'on' : ''}" aria-pressed="${i === g}" title="${esc(x.name)} · ${Math.round(x.d * .621)} mi away" aria-label="${esc(x.name)}">${esc(x.id)}</button>`).join('');
     UD.$$('#gseg button').forEach((b, i) => b.onclick = () => { g = i; gauge(); });
-    const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${id}&network=${st}_ASOS&year=${gday.slice(0, 4)}`, {ttl: 1800}));
+    const j = await gfetch(GAUGES[g]);
     if (!j || !j.data) { $('#gkp').innerHTML = '<p class="err">The rain gauge archive is not answering right now. Try again in a few minutes.</p>'; $('#gchart').innerHTML = ''; return; }
     // a day with no report is missing, not dry: it shows as "—" and the totals say how many days they lack
     const D = j.data.filter(r => r.date <= gday && r.precip != null), by = Object.fromEntries(D.map(r => [r.date, Math.max(0, r.precip)]));
@@ -93,7 +102,7 @@ UD.boot('rain.html', async L => {
     $('#gchart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly rainfall this year">${mon.map((v, m) => { const h = v / mx * 130, x = m * bw;
       return `<rect x="${x + bw * .18}" y="${160 - h}" width="${bw * .64}" height="${Math.max(1, h)}" rx="4" fill="${m + 1 > curM ? 'rgba(255,255,255,.06)' : '#3DDCFF'}" fill-opacity="${m + 1 === curM ? .65 : 1}"/>
         ${m + 1 <= curM ? `<text x="${x + bw / 2}" y="${152 - h}" text-anchor="middle" fill="#fff" font-size="12" font-weight="600" font-family="Inter,sans-serif">${v.toFixed(1)}</text>` : ''}
-        <text x="${x + bw / 2}" y="180" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="11.5" font-family="Inter,sans-serif">${new Date(2026, m, 1).toLocaleString('en-US', {month: 'short'})}</text>`; }).join('')}</svg>`;
+        <text x="${x + bw / 2}" y="180" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="11.5" font-family="Inter,sans-serif">${new Date(2000, m, 1).toLocaleString('en-US', {month: 'short'})}</text>`; }).join('')}</svg>`;
     $('#gsrc').textContent = `${id} · ${Math.round(GAUGES[g].d * .621)} mi away · official daily totals · inches`;
   }
   gauge();

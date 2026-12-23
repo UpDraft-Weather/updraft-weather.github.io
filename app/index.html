@@ -348,7 +348,9 @@
   @media (min-width: 700px) { .tabbar { left: 50%; transform: translateX(-50%); max-width: 560px; border-radius: 20px 20px 0 0; border: 1px solid rgba(255,255,255,.1); } }
 /* places: first open, search */
 .welcome h2{margin:0 0 6px;font-size:22px}.welcome p{margin:0 0 14px;color:var(--muted, rgba(255,255,255,.72))}
-.welcome .act{width:100%;margin-top:8px}
+.welcome .act{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;background:var(--cyan);color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.welcome .act.ghost{background:transparent;color:var(--cyan);border:1.5px solid rgba(61,220,255,.5)}
+#v-weather.first > :not(#welcome){display:none!important}
 .linkish{background:none;border:0;color:#8FE3FF;font:inherit;font-size:14px;margin-top:12px;padding:8px 0;cursor:pointer}
 .chip.add{border-style:dashed;color:#8FE3FF}
 .find{position:fixed;inset:0;z-index:300;background:rgba(3,7,20,.72);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px 14px}
@@ -362,7 +364,7 @@
 .find-res button small{display:block;color:rgba(255,255,255,.55);font-size:12.5px}
 .find-res .dim{color:rgba(255,255,255,.55);padding:10px 6px;margin:0}
 /* Ask Updraft (opens the assistant on the forecast screen) */
-.askb{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:150;width:54px;height:54px;border-radius:50%;border:0;background:#3DDCFF;color:#0A1430;
+.askb{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;width:54px;height:54px;border-radius:50%;border:0;background:#3DDCFF;color:#0A1430;
   display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.45);text-decoration:none}
 </style>
 </head>
@@ -630,8 +632,8 @@ async function findPlaces(text) {
   });
 }
 /* first open: ask where they are instead of assuming Angleton */
-function showWelcome() { $('welcome').hidden = false; $('places').hidden = true; }
-function hideWelcome() { $('welcome').hidden = true; $('places').hidden = false; }
+function showWelcome() { $('welcome').hidden = false; $('v-weather').classList.add('first'); }
+function hideWelcome() { $('welcome').hidden = true; $('v-weather').classList.remove('first'); }
 
 /* ---------- load + render ---------- */
 let loading = false, loadedAt = 0;
@@ -639,8 +641,9 @@ function spin(on) { $('refresh').classList.toggle('spin', on); }
 function showErr(msg) { const e = $('err'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
 
 async function load() {
-  if (loading) return; loading = true; spin(true); showErr('');
   const loc = where();
+  if (!loc) { showWelcome(); return; }        // no place chosen yet (first open)
+  if (loading) return; loading = true; spin(true); showErr('');
   const cacheKey = 'data:' + (current === '@gps' ? '@gps' : loc.name);
   const cached = store.get(cacheKey, null);
   if (cached) render(cached, loc, true);
@@ -931,7 +934,7 @@ if (!standalone) {
   $('getapp').classList.add('show');
   // show the guide once on a phone's first visit, then again at most every 3 days
   const seen = store.get('sheetSeen', 0);
-  if ((ios || android) && Date.now() - seen > 3 * 864e5) setTimeout(openSheet, 1200);
+  if ((ios || android) && Date.now() - seen > 3 * 864e5) setTimeout(function tryOpen() { if (!$('welcome').hidden) return setTimeout(tryOpen, 4000); openSheet(); }, 1200);
 }
 
 
@@ -1007,6 +1010,9 @@ function renderFishing() {
   $('fnote').innerHTML = `${f.note}<br>Updated ${clock(new Date(f.generated))} · Data: NWS, NOAA, USGS`;
 }
 function showView(v) {
+  // the Fishing tab's own report covers the Texas coast; anywhere else, the nationwide fishing page (tides, waves, solunar)
+  const here = where();
+  if (v === 'fishing' && here && !here.home && !isHomeArea(here)) { store.set('view', 'weather'); syncLoc(here); location.href = 'fishing.html'; return; }
   document.querySelectorAll('#tabs button, .tabbar a[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('v-weather').hidden = v !== 'weather'; $('v-fishing').hidden = v !== 'fishing';
   document.body.classList.toggle('fishing', v === 'fishing'); showErr('');
