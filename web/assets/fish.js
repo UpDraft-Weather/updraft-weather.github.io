@@ -71,7 +71,7 @@ UD.fishAnywhere = async L => {
     if (dp <= -1 && dp >= -5) { s += 10; why.push('falling pressure'); } else if (dp > 4) { s -= 10; why.push('rising pressure after a front'); } else if (dp < -5) { s -= 4; why.push('storm system'); }
     if (gust != null) { if (gust >= 40) { s -= 18; why.push('strong gusts'); } else if (gust >= 30) { s -= 9; why.push('gusty'); } }
     if (d.rain >= 90) { s -= 18; why.push('rain'); } else if (d.rain >= 70) { s -= 10; why.push('rain likely'); }
-    if (d.hi != null) { if (d.hi < 32) { s -= 14; why.push('below freezing'); } else if (d.hi < 45) { s -= 6; why.push('cold'); } else if (d.hi > 96) { s -= 8; why.push('very hot'); } }
+    if (d.hi != null) { if (d.hi < 32) { s -= 22; why.push('below freezing'); } else if (d.hi < 45) { s -= 6; why.push('cold'); } else if (d.hi > 96) { s -= 8; why.push('very hot'); } }
     const dawnDusk = w => [d.rise, d.set].some(x => Math.abs(w.center - x) < 75 * 6e4);
     const best = d.sol.major.find(dawnDusk) || d.sol.minor.find(dawnDusk) || d.sol.major.find(w => w.center > d.rise && w.center < d.set) || d.sol.major[0];
     if (best && dawnDusk(best)) { s += 10; why.push('bite window at ' + (Math.abs(best.center - d.rise) < Math.abs(best.center - d.set) ? 'sunrise' : 'sunset')); }
@@ -128,7 +128,7 @@ UD.fishAnywhere = async L => {
     $('#reph').textContent = `${dayWord === 'Today' ? "Today's" : dayWord + "'s"} fishing report`;
     const bad = d.why.filter(w => !GOOD.includes(w) && !/^bite window/.test(w));
     const pos = d.why.filter(w => GOOD.includes(w));
-    const badTxt = bad.map(w => w === 'strong gusts' || w === 'gusty' ? `gusts to ${Math.round(d.gust)} mph` : w === 'rain' ? `a ${d.rain}% rain chance` : w === 'rough seas' ? `${W8.toFixed(1)} ft seas` : w === 'below freezing' ? `a high of only ${Math.round(d.hi)}°` : w);
+    const badTxt = bad.map(w => w === 'strong gusts' || w === 'gusty' ? `gusts to ${Math.round(d.gust)} mph` : w === 'rain' ? `a ${d.rain}% rain chance` : w === 'rough seas' ? `${W8.toFixed(1)} ft seas` : w === 'below freezing' ? `a high of only ${Math.round(d.hi)}°` : w === 'cold' ? `a cold high of ${Math.round(d.hi)}°` : w === 'rain likely' ? `a ${d.rain}% rain chance` : w === 'breezy' || w === 'windy' ? `${Math.round(d.wind)} mph winds` : w === 'storm system' ? 'a passing storm system' : w === 'rising pressure after a front' ? 'rising pressure behind a front' : w);
     const out = [];
     out.push(`<b style="color:${d.rating[2]}">${d.rating[0]} day</b> to fish near ${esc(L.name)}. ${pos.length ? `The ${list(pos)} ${pos.length > 1 ? 'help' : 'helps'}` : 'Nothing stands out in the fish\'s favor'}${badTxt.length ? `${pos.length ? ', but ' : ', and '}${list(badTxt)} ${badTxt.length > 1 ? 'work' : 'works'} against it.` : '.'}`);
     if (d.best) { const nearSun = [d.rise, d.set].find(x => Math.abs(d.best.center - x) < 75 * 6e4);
@@ -142,7 +142,7 @@ UD.fishAnywhere = async L => {
     const water = [];
     if (coastal && W8 != null) water.push(`seas around ${W8.toFixed(1)} ft${W8 > 4 ? ', so small boats should think twice about going out' : W8 < 2 ? ', calm enough for small boats and kayaks' : ''}`);
     if (sstF != null && d.date === today) water.push(`water near ${Math.round(sstF)}°${sstF < 60 ? ': fish slower and a little deeper' : sstF > 86 ? ': go early or late, when it is cooler' : ''}`);
-    if (water.length) out.push(water[0][0].toUpperCase() + list(water).slice(1) + '.');
+    water.forEach(x => out.push(x[0].toUpperCase() + x.slice(1) + '.'));
     if (!coastal && d.hi != null && d.hi < 32) out.push('Below freezing all day: if the lakes are iced over, only go out on ice you know is safe (at least 4 inches of clear ice to walk on).');
     if (adv.length && d.date === today) out.push(`<b style="color:#FFC94D">${esc(list(adv))} in effect</b> for nearby waters.`);
     if (riverUp && riverUp.length) out.push(`Rivers are rising fast (${esc(nm(riverUp[0].name))}): expect muddy, fast water, and fish the slack edges.`);
