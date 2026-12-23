@@ -45,6 +45,18 @@
 .town .ok{font-size:12.5px;color:var(--green)}
 .counts{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:900px){.storm .act,.terms,.tips{grid-template-columns:1fr}.amap{height:320px}}
+.spcd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.spc{border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-top:4px solid var(--c,rgba(255,255,255,.15))}
+.spc .d{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.spc b{display:block;font-size:20px;margin:4px 0 2px}
+.spc .lv{display:flex;gap:3px;margin:8px 0}
+.spc .lv i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
+.spc .lv i.f{background:var(--c)}
+.spc small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.spcp{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.spcp span{font-size:13px;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.spcp span b{font-variant-numeric:tabular-nums}
+@media (max-width:760px){.spcd{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -59,6 +71,13 @@
   <section class="card" id="towns-box" hidden>
     <div class="card-h"><h2>Brazoria County towns</h2><span class="dim" style="font-size:13px">Tap a town for its forecast</span></div>
     <div class="towns" id="towns"></div>
+  </section>
+
+  <section class="card" id="spc-box">
+    <div class="card-h"><h2>Severe weather outlook</h2><span class="dim" style="font-size:13px">Storm Prediction Center · <span id="spc-where"></span></span></div>
+    <div class="spcd" id="spcd"><div class="skeleton" style="height:118px"></div><div class="skeleton" style="height:118px"></div><div class="skeleton" style="height:118px"></div></div>
+    <div class="spcp" id="spcp"></div>
+    <p class="note" style="margin:14px 0 0;font-size:13px"><a href="radar.html?spc=1">See the risk areas on the map →</a> &nbsp; <a href="https://www.spc.noaa.gov/products/outlook/">Full outlooks at spc.noaa.gov</a></p>
   </section>
 
   <section class="two">
@@ -178,6 +197,27 @@ UD.boot('severe.html', async L => {
   }
   refresh(); region();
   setInterval(() => { refresh(); region(); }, 120e3);
+
+  /* SPC convective outlook for this place: days 1–3, and today's tornado / wind / hail odds */
+  const COLS = ['#C1E9C1', '#66A366', '#FFE066', '#FFA366', '#E06666', '#EE99EE'];
+  async function spc() {
+    $('#spc-where').textContent = UD.label(L);
+    const o = await UD.safe(UD.spc(L));
+    if (!o) { $('#spcd').innerHTML = '<p class="err" style="grid-column:1/-1;margin:0">The Storm Prediction Center outlook is unavailable right now.</p>'; return; }
+    const tz = UD.TZ_HOME;
+    $('#spcd').innerHTML = o.days.map(d => {
+      const when = d.day === 1 ? 'Today' : d.valid ? d.valid.toLocaleDateString('en-US', {weekday: 'long', timeZone: tz}) : 'Day ' + d.day;
+      const c = d.level >= 0 ? COLS[d.level] : null, lv = Math.max(0, d.level);
+      return `<div class="spc" style="--c:${c || 'rgba(255,255,255,.18)'}"><span class="d">${when}</span><b>${d.level > 0 ? esc(d.name) + ' risk' : esc(d.name)}</b>
+        <div class="lv" role="img" aria-label="Level ${lv} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'f' : ''}"></i>`).join('')}</div>
+        <small>${d.level > 0 ? `Level ${lv} of 5 · ` : ''}${esc(d.desc)}${d.ok ? '' : ' (not loaded)'}</small></div>`;
+    }).join('');
+    const pr = [['Tornado', o.torn, o.sig.torn], ['Damaging wind', o.wind, o.sig.wind], ['Large hail', o.hail, o.sig.hail]].filter(x => x[1] != null);
+    $('#spcp').innerHTML = pr.some(x => x[1] > 0)
+      ? '<span class="dim" style="border:0;background:none;padding-left:0">Today within 25 miles:</span>' + pr.map(([n, v, g]) => `<span>${n} <b>${v}%</b>${g ? ' · could be strong' : ''}</span>`).join('')
+      : '';
+  }
+  spc(); setInterval(() => { if (!document.hidden) spc(); }, 15 * 60e3);
 
   if (pt) UD.safe(UD.json(`https://api.weather.gov/products/types/HWO/locations/${pt.cwa}`, {headers: UD.UA, ttl: 900})).then(async j => {
     const p = j && j['@graph'] && j['@graph'][0]; if (!p) return;

@@ -159,16 +159,35 @@ UD.boot('index.html', async L => {
     const m = window.L.map('map', {zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !window.matchMedia('(pointer:coarse)').matches})
       .setView([L.lat, L.lon], 8);
     window.L.tileLayer(UD.BASE, {attribution: UD.ATTR, maxZoom: 16}).addTo(m);
-    // the Houston/Galveston radar's own high-resolution scan when it covers this place; the national composite otherwise
-    const nearHGX = Math.hypot(L.lat - 29.472, (L.lon + 95.079) * .87) < 2.3;
-    // straight from the NOAA/NWS radar server (latest scan); fresh every 5 minutes
-    const lyr = 'conus_bref_qcd', ws = 'conus';   // quality-controlled mosaic: no ground-clutter speckle
-    window.L.tileLayer.wms(`https://opengeo.ncep.noaa.gov/geoserver/${ws}/${lyr}/ows`, {layers: lyr, format: 'image/png', transparent: true, version: '1.3.0',
-      _: Math.floor(Date.now() / 3e5), opacity: .8, maxNativeZoom: 10}).addTo(m);
+    // The NWS quality-controlled national mosaic: cleaner than a single radar's raw scan (no ground-clutter speckle).
+    // The time shown is the scan's own time, read from the radar server; Iowa State's copy is the backup.
+    radarPreview(m);
     window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
-    $('#rtime').textContent = 'Updated ' + UD.time(Date.now() - 5 * 60e3, UD.TZ_HOME);
     return m;
+  }
+  async function radarPreview(m) {
+    const lyr = 'conus_bref_qcd', url = `https://opengeo.ncep.noaa.gov/geoserver/conus/${lyr}/ows`;
+    let t = null;
+    try {
+      const r = await fetch(url + '?service=WMS&version=1.3.0&request=GetCapabilities', {signal: AbortSignal.timeout(10000)});
+      if (r.ok) { const d = new DOMParser().parseFromString(await r.text(), 'text/xml');
+        const dim = [...d.getElementsByTagName('Dimension')].find(x => x.getAttribute('name') === 'time');
+        const last = dim && dim.textContent.trim().split(',').pop().trim(); if (last && !isNaN(Date.parse(last))) t = last; }
+    } catch (e) {}
+    let layer, when;
+    if (t) {
+      layer = window.L.tileLayer.wms(url, {layers: lyr, time: t, format: 'image/png', transparent: true, version: '1.3.0', opacity: .8, maxNativeZoom: 10});
+      when = new Date(t);
+    } else {   // NOAA not answering: Iowa State's copy of the same national mosaic
+      layer = window.L.tileLayer(UD.IEM(UD.radarLayer(0)), {opacity: .8, maxNativeZoom: 10});
+      const meta = await UD.safe(UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 120}));
+      when = meta && meta.meta && new Date(meta.meta.valid);
+    }
+    layer.addTo(m);
+    const ok = when && !isNaN(when);
+    $('#rtime').textContent = ok ? 'Scan ' + UD.time(when, UD.TZ_HOME) : 'Latest scan';
+    if (ok && Date.now() - when > 30 * 60e3) $('#rtime').textContent += ' (delayed)';
   }
 
   const F = await UD.forecast(L);

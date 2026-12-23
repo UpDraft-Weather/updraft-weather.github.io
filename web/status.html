@@ -27,7 +27,7 @@
 <div class="strip" id="strip"></div>
 <main><div class="wrap">
   <div class="page-h"><div><span class="kicker">System status</span><h1 style="margin-top:4px">Is everything working?</h1>
-    <p>Live checks of every data source and automated job behind Updraft. This page re-checks every minute. When a source has trouble, Updraft switches to a backup where one exists.</p></div></div>
+    <p>Live checks of every data source and automated job behind Updraft. This page re-checks every 5 minutes. When a source has trouble, Updraft switches to a backup where one exists.</p></div></div>
   <section class="overall wait" id="overall"><div><b>Checking…</b><small>Running live checks</small></div></section>
   <section class="card"><div class="card-h"><h2>Data sources</h2><span class="dim" style="font-size:13px" id="t1"></span></div><div class="rows" id="src"></div></section>
   <section class="card"><div class="card-h"><h2>Automation</h2><a href="https://github.com/UpDraft-Weather/updraft-weather.github.io/actions">All runs on GitHub</a></div><div class="rows" id="auto"></div></section>
@@ -48,7 +48,12 @@ UD.boot('status.html', async L => {
       const body = opts.text ? await r.text() : await r.json();
       const v = judge ? judge(body) : {};
       return {cls: v.cls || (ms > 4000 ? 'slow' : 'ok'), right: v.right || (ms > 4000 ? 'Slow' : 'Working'), sub: v.sub || ms + ' ms'};
-    } catch (e) { return {cls: 'down', right: 'Not answering', sub: e.name === 'TimeoutError' ? 'timed out' : 'blocked or offline'}; }
+    } catch (e) {
+      if (e.name === 'TimeoutError') return {cls: 'down', right: 'Not answering', sub: 'timed out'};
+      // the server answered but withheld permission: that is a firewall block of this network, not an outage
+      const up = await fetch(url, {mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(10000)}).then(() => true, () => false);
+      return up ? {cls: 'slow', right: 'Blocked for this network', sub: 'its firewall, for a while; backups in use'} : {cls: 'down', right: 'Not answering', sub: 'offline'};
+    }
   }
   const fresh = (t, okMin, slowMin) => { const m = (Date.now() - t) / 6e4; return {cls: m <= okMin ? 'ok' : m <= slowMin ? 'slow' : 'down', right: m <= okMin ? 'Working' : 'Delayed', sub: 'data from ' + ago(t)}; };
   const SRC = [
@@ -60,6 +65,9 @@ UD.boot('status.html', async L => {
     ['Radar storm tracking', 'Storm paths and arrival times (Iowa Environmental Mesonet)', () => probe('https://mesonet.agron.iastate.edu/geojson/nexrad_attr.geojson', j => {
       const t = Math.max(0, ...(j.features || []).map(f => Date.parse(f.properties.valid) || 0)); return t ? {...fresh(t, 20, 60), right: `${(j.features || []).length} storms`} : {cls: 'slow', right: 'No storms reported'}; })],
     ['Backup alert feed', 'Updraft copy of active alerts, used when the NWS is busy', () => probe(UD.RAW + 'status/live_alerts.json', j => ({cls: 'ok', right: `${(j.features || []).length} alerts`, sub: 'last changed ' + ago(Date.parse(j.updated))}))],
+    ['Backup forecast copy', 'Updraft copy of the six towns\' NWS forecasts, used when the NWS is blocked', () => probe(UD.RAW + 'status/nws_mirror.json', j => { const m = (Date.now() - Date.parse(j.updated)) / 6e4;
+      return {cls: m < 60 ? 'ok' : m < 180 ? 'slow' : 'down', right: `${Object.keys(j.data || {}).length} items`, sub: 'updated ' + ago(Date.parse(j.updated))}; })],
+    ['SPC severe outlook', 'Storm Prediction Center risk areas (NOAA)', () => probe(UD.SPC_URL(1))],
     ['Open-Meteo forecasts', 'Backup forecasts, rain amounts and feels-like', () => probe('https://api.open-meteo.com/v1/forecast?latitude=29.17&longitude=-95.43&current=temperature_2m')],
     ['Forecast confidence', '31-run GFS ensemble (Open-Meteo)', () => probe('https://ensemble-api.open-meteo.com/v1/ensemble?latitude=29.17&longitude=-95.43&hourly=temperature_2m&models=gfs025&forecast_days=1')],
     ['Rain gauges', 'Official daily totals (Iowa Environmental Mesonet)', () => probe(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=LBX&network=TX_ASOS&year=${UD.ymd(Date.now(), tz).slice(0, 4)}`)],
@@ -96,7 +104,7 @@ UD.boot('status.html', async L => {
     const o = $('#overall'); o.className = 'overall ' + (bad ? 'down' : slow ? 'slow' : 'ok');
     o.innerHTML = `<div><b>${bad ? `${bad} system${bad > 1 ? 's' : ''} having trouble` : slow ? 'Working, with minor delays' : 'All systems working'}</b><small>${bad ? 'Updraft uses backups where it can. Alerts and radar keep working from other sources.' : 'Last checked ' + UD.time(Date.now(), tz)}</small></div>`;
   }
-  all(); setInterval(() => { if (!document.hidden) all(); }, 60e3);
+  all(); setInterval(() => { if (!document.hidden) all(); }, 5 * 60e3);
 });
 </script>
 </body>

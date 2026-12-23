@@ -147,6 +147,7 @@ MIRROR = ROOT / "status" / "live_alerts.json"
 MIRROR_PARAMS = ("eventMotionDescription", "VTEC", "NWSheadline", "tornadoDetection", "tornadoDamageThreat", "maxWindGust",
                  "maxHailSize", "thunderstormDamageThreat", "flashFloodDetection", "flashFloodDamageThreat")
 MIRROR_CHANGED = False
+NWS_CHANGED = False
 
 
 def _round_geom(g):
@@ -281,11 +282,17 @@ def main(argv: list[str] | None = None) -> int:
     tz = ZoneInfo(cfg["timezone"])
     now = datetime.now(timezone.utc)
     ua = f"({cfg['brand']} storm tracker, {cfg.get('contact_email', 'contact@example.com')})"
+    global NWS_CHANGED
+    try:  # backup copy of the towns' forecasts for the website (every 30 minutes)
+        from . import nws_mirror
+        NWS_CHANGED = nws_mirror.update(cfg, ua, now)
+    except Exception as e:
+        print(f"NWS mirror failed: {e}")
     try:
         storms = tracked(cfg, now, ua)
     except Exception as e:
         print(f"Storm tracker: Weather Service feed failed: {e}")
-        return 0
+        return _finish(live, False)
     from .main import site_url
     link = site_url(cfg).rstrip("/") + "/app/tracker.html"
     print(f"Storm tracker {now:%H:%MZ}: {len(storms)} warned storm(s) within {NEAR_KM} km"
@@ -356,14 +363,15 @@ def main(argv: list[str] | None = None) -> int:
 
 def _finish(live: bool, sent_any: bool) -> int:
     changed = sent_any
-    if live and MIRROR_CHANGED:
+    if live and (MIRROR_CHANGED or NWS_CHANGED):
         import subprocess
-        # stage the backup copy so the watch's commit carries it (and status/stormtrack.json must exist to be added)
+        # stage the backup copies so the watch's commit carries them (and status/stormtrack.json must exist to be added)
         if not STATE.exists():
             save_state(load_state(), datetime.now(timezone.utc))
-        subprocess.run(["git", "add", str(MIRROR)], cwd=ROOT, check=False)
+        from .nws_mirror import FILE as NWS_FILE
+        subprocess.run(["git", "add"] + [str(f) for f, c in ((MIRROR, MIRROR_CHANGED), (NWS_FILE, NWS_CHANGED)) if c], cwd=ROOT, check=False)
         changed = True
-    print(f"sent={1 if sent_any else 0} mirror={'changed' if MIRROR_CHANGED else 'same'}")
+    print(f"sent={1 if sent_any else 0} mirror={'changed' if MIRROR_CHANGED else 'same'} nws={'changed' if NWS_CHANGED else 'same'}")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a") as fh:

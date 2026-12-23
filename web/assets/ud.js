@@ -47,21 +47,34 @@ UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
   const job = (async () => {
     try {
       let v, err;
-      // the Weather Service sometimes refuses browser requests for a minute or two: try again before giving up
-      for (let i = 0; i < (nws ? 3 : 1); i++) {
-        if (i) await new Promise(r => setTimeout(r, 1200 * i));
+      // While the Weather Service is blocking this network (its firewall answers "Access Denied" for a while
+      // after heavy use), don't keep knocking: every refused request extends the block. Go to the backups.
+      const skip = nws && UD.nwsBlocked();
+      for (let i = 0; i < (skip ? 0 : nws ? 2 : 1); i++) {
+        if (i) await new Promise(r => setTimeout(r, 2500));
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
         try {
           const r = await fetch(url, {headers, signal: ctl.signal});
           if (!r.ok) throw new Error(r.status + ' ' + url);
           v = await r.json(); err = null; break;
-        } catch (e) { err = e; if (/^4\d\d /.test(e.message) && !/^429 /.test(e.message)) break; } finally { clearTimeout(tm); }
+        } catch (e) {
+          err = e;
+          // a refused request shows up as a network error (the block page carries no permission for browsers)
+          if (nws && e.name === 'TypeError') { UD.nwsBlock(); break; }
+          if (!/^(429|5\d\d) /.test(e.message)) break;   // only busy/server errors are worth one more try
+        } finally { clearTimeout(tm); }
       }
+      if (skip) err = new Error('NWS blocked for now');
       if (err) {
-        // alerts: read Updraft's own copy (refreshed every few minutes by the storm watch)
-        if (nws && url.includes('/alerts/active')) { const m = await UD.safe(alertMirror(url)); if (m) return m; }
+        if (nws) {
+          // alerts: Updraft's own copy (refreshed every few minutes by the storm watch)
+          if (url.includes('/alerts/active')) { const m = await UD.safe(alertMirror(url)); if (m) { UD.usedBackup('alerts', m.updated); return m; } }
+          // forecasts, conditions, discussion for the home towns: the 30-minute copy
+          const m = await UD.safe(nwsMirror());
+          if (m && m.data[url]) { UD.usedBackup('forecast', m.updated); return m.data[url]; }
+        }
         // anything else: the last copy we had, however old, beats an empty page
-        try { const c = JSON.parse(box.getItem(key)) || JSON.parse(localStorage.getItem(key)); if (c && c.v) return c.v; } catch (e) {}
+        try { const c = JSON.parse(box.getItem(key)) || JSON.parse(localStorage.getItem(key)); if (c && c.v) { if (nws) UD.usedBackup('saved', c.t); return c.v; } } catch (e) {}
         throw err;
       }
       if (ttl) {
@@ -73,6 +86,23 @@ UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
     } finally { delete inflight[url]; }
   })();
   return (inflight[url] = job);
+};
+/* Weather Service block switch: remembered for 10 minutes on this device */
+UD.nwsBlocked = () => { try { return Date.now() - (+localStorage.getItem('nws_block') || 0) < 10 * 60e3; } catch (e) { return false; } };
+UD.nwsBlock = () => { try { localStorage.setItem('nws_block', Date.now()); } catch (e) {} };
+let mirrorJob = null;
+const nwsMirror = () => mirrorJob || (mirrorJob = fetch(UD.RAW + 'status/nws_mirror.json?t=' + Math.floor(Date.now() / 3e5))
+  .then(r => r.ok ? r.json() : null).then(m => m && Date.now() - new Date(m.updated) < 12 * 3600e3 ? m : null).catch(() => null));
+/* A small note under the header whenever a page is showing backup data, so nobody mistakes it for live */
+UD.usedBackup = (kind, when) => {
+  if (UD._bk) return; UD._bk = 1;
+  const add = () => {
+    const t = when ? new Date(when) : null, ago = t && !isNaN(t) ? Math.max(1, Math.round((Date.now() - t) / 6e4)) : null;
+    const el = document.createElement('div'); el.className = 'bknote'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="wrap"><b>Backup data</b> The National Weather Service isn't answering this device right now, so Updraft is showing its own copy${ago ? `, updated ${ago < 90 ? ago + ' min' : Math.round(ago / 60) + ' hr'} ago` : ''}. It switches back automatically. <a href="status.html">Status</a></div>`;
+    const top = document.querySelector('header.top'); top ? top.after(el) : document.body.prepend(el);
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', add) : add();
 };
 /* Backup for active alerts: status/live_alerts.json in the repo holds every active Texas/Louisiana alert.
    Answers the same questions the alerts API does (area=, event=, point=) for places it covers. */
@@ -97,6 +127,34 @@ async function alertMirror(url) {
   }
   return {type: 'FeatureCollection', features: f, mirror: true, updated: m.updated};
 }
+/* Storm Prediction Center convective outlooks (NOAA map service). Day 1–3 risk categories, and the Day 1
+   tornado / wind / hail odds. UD.spc(loc) says what applies at one place. */
+UD.SPC_URL = id => `https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer/${id}/query?where=1%3D1&outFields=dn,label,label2,fill,stroke,valid,expire,issue&returnGeometry=true&geometryPrecision=3&outSR=4326&f=geojson`;
+UD.SPC_LAYERS = {cat: [1, 9, 17], torn: 3, hail: 5, wind: 7, cig: [2, 4, 6]};
+UD.SPC_CAT = {TSTM: [0, 'Thunderstorms', 'General thunderstorms'], MRGL: [1, 'Marginal', 'Isolated severe storms possible'],
+  SLGT: [2, 'Slight', 'Scattered severe storms possible'], ENH: [3, 'Enhanced', 'Numerous severe storms possible'],
+  MDT: [4, 'Moderate', 'Widespread severe storms likely'], HIGH: [5, 'High', 'Widespread, intense severe storms expected']};
+UD.spcGeo = id => UD.json(UD.SPC_URL(id), {ttl: 900, timeout: 20000});
+UD.spcTime = s => s && s.length >= 12 ? new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12))) : null;
+UD.spc = async l => {
+  const at = (j, pick) => { const hit = (j && j.features || []).filter(f => inside(l.lat, l.lon, f.geometry)); return hit.length ? pick(hit) : null; };
+  const [d1, d2, d3, torn, hail, wind, ct, ch, cw] = await Promise.all([...UD.SPC_LAYERS.cat, UD.SPC_LAYERS.torn, UD.SPC_LAYERS.hail, UD.SPC_LAYERS.wind, ...UD.SPC_LAYERS.cig].map(id => UD.safe(UD.spcGeo(id))));
+  if (!d1 && !d2 && !d3) return null;
+  const days = [d1, d2, d3].map((j, i) => {
+    const f = j && j.features && j.features[0], p = f ? f.properties : {};
+    const top = at(j, h => h.sort((a, b) => b.properties.dn - a.properties.dn)[0]);
+    const c = top && UD.SPC_CAT[top.properties.label];
+    return {day: i + 1, valid: UD.spcTime(p.valid), expire: UD.spcTime(p.expire), cat: top ? top.properties.label : null,
+      level: c ? c[0] : -1, name: c ? c[1] : 'No severe risk', desc: c ? c[2] : 'No thunderstorms or severe weather expected',
+      fill: top ? top.properties.fill : null, stroke: top ? top.properties.stroke : null, ok: !!j};
+  });
+  // probabilities: the highest percentage that covers the place. Conditional-intensity areas (CIG 1–3) mean any
+  // storm that does form there could be strong: EF2+ tornadoes, 2"+ hail or 75+ mph wind.
+  const prob = j => { if (!j) return null; const h = (j.features || []).filter(f => inside(l.lat, l.lon, f.geometry)); if (!h.length) return 0;
+    return Math.round(100 * Math.max(0, ...h.map(f => parseFloat(f.properties.label)).filter(v => !isNaN(v)))); };
+  const sig = j => Math.max(0, ...((j && j.features) || []).filter(f => inside(l.lat, l.lon, f.geometry)).map(f => +(/(\d)/.exec(f.properties.label) || [0, 0])[1]));
+  return {days, torn: prob(torn), hail: prob(hail), wind: prob(wind), sig: {torn: sig(ct), hail: sig(ch), wind: sig(cw)}};
+};
 function inside(lat, lon, g) {
   if (!g) return false;
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
@@ -501,8 +559,25 @@ UD.radarLayer = m => 'nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0'
 UD.boot = (active, fn) => {
   UD.chrome(active);
   document.title = document.title || 'Updraft';
-  const run = () => { fn(UD.loc); UD.sponsor(); };
+  const run = async () => {
+    UD.sponsor();
+    // anything still showing a loading placeholder after 20 seconds gets a message and a Retry button
+    const slow = setTimeout(() => UD.stuck('Still loading. The weather services may be slow right now.'), 20000);
+    try { await fn(UD.loc); }
+    catch (e) { console.error(e); UD.stuck("Part of this page didn't load."); }
+    finally { clearTimeout(slow); setTimeout(() => UD.stuck('Still loading. The weather services may be slow right now.'), 20000); }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+};
+/* Replace leftover loading placeholders with a short message and a Retry button */
+UD.stuck = msg => {
+  UD.$$('main .skeleton').forEach(el => {
+    if (el.dataset.stuck) return; el.dataset.stuck = 1;
+    const box = document.createElement('div'); box.className = 'stuck'; box.setAttribute('role', 'status');
+    box.innerHTML = `<span>${UD.esc(msg)}</span><button type="button" class="btn ghost">Retry</button>`;
+    UD.$('button', box).onclick = () => location.reload();
+    el.replaceWith(box);
+  });
 };
 /* Sponsor strip: fills any [data-sponsor] element from the site's sponsor.json (written each build).
    With no sponsor, the website shows a small "sponsor Updraft" link and the app shows nothing. */

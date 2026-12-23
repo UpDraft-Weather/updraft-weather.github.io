@@ -74,11 +74,14 @@ UD.boot('rain.html', async L => {
     const yr = today.slice(0, 4);
     const j = await UD.safe(UD.json(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${id}&network=TX_ASOS&year=${yr}`, {ttl: 1800}));
     if (!j || !j.data) { $('#gkp').innerHTML = '<p class="err">The rain gauge archive is not answering right now. Try again in a few minutes.</p>'; $('#gchart').innerHTML = ''; return; }
+    // a day with no report is missing, not dry: it shows as "—" and the totals say how many days they lack
     const D = j.data.filter(r => r.date <= today && r.precip != null), by = Object.fromEntries(D.map(r => [r.date, Math.max(0, r.precip)]));
-    const day = n => UD.ymd(Date.now() - n * 864e5, tz), sumDays = n => Array.from({length: n}, (_, i) => by[day(i)] || 0).reduce((a, b) => a + b, 0);
-    const mtd = D.filter(r => r.date.slice(0, 7) === today.slice(0, 7)).reduce((s, r) => s + Math.max(0, r.precip), 0);
-    const ytd = D.reduce((s, r) => s + Math.max(0, r.precip), 0);
-    $('#gkp').innerHTML = [['Today', by[today]], ['Yesterday', by[day(1)]], ['Last 7 days', sumDays(7)], ['This month', mtd], ['This year', ytd]].map(([k, v]) => `<div><span>${k}</span><b>${fmt(v)}</b></div>`).join('');
+    const day = n => UD.ymd(Date.now() - n * 864e5, tz);
+    const span = dates => { const have = dates.filter(d => d in by); return {v: have.length ? have.reduce((a, d) => a + by[d], 0) : null, miss: dates.length - have.length}; };
+    const back = n => Array.from({length: n}, (_, i) => day(i));
+    const sinceStart = pre => { const out = []; for (let i = 0; ; i++) { const d = day(i); if (!d.startsWith(pre)) break; out.push(d); } return out; };
+    const cells = [['Today', span([today])], ['Yesterday', span([day(1)])], ['Last 7 days', span(back(7))], ['This month', span(sinceStart(today.slice(0, 7)))], ['This year', span(sinceStart(today.slice(0, 4)))]];
+    $('#gkp').innerHTML = cells.map(([k, x]) => `<div><span>${k}</span><b>${fmt(x.v)}</b>${x.v != null && x.miss && k !== 'Today' ? `<small class="dim" style="display:block;font-size:11.5px;margin-top:2px">${x.miss} day${x.miss > 1 ? 's' : ''} not reported</small>` : ''}</div>`).join('');
     const mon = Array.from({length: 12}, (_, m) => D.filter(r => +r.date.slice(5, 7) === m + 1).reduce((s, r) => s + Math.max(0, r.precip), 0));
     const curM = +today.slice(5, 7), mx = Math.max(1, ...mon), W = 720, Hh = 190, bw = W / 12;
     $('#gchart').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly rainfall this year">${mon.map((v, m) => { const h = v / mx * 130, x = m * bw;
