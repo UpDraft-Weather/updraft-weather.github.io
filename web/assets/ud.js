@@ -60,7 +60,7 @@ UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
         } catch (e) {
           err = e;
           // a refused request shows up as a network error (the block page carries no permission for browsers)
-          if (nws && e.name === 'TypeError') { UD.nwsBlock(); break; }
+          if (nws && e.name === 'TypeError') { if (await UD.nwsConfirmBlock(url)) UD.nwsBlock(); break; }
           if (!/^(429|5\d\d) /.test(e.message)) break;   // only busy/server errors are worth one more try
         } finally { clearTimeout(tm); }
       }
@@ -87,9 +87,16 @@ UD.json = async (url, {ttl = 300, headers, timeout = 15000} = {}) => {
   })();
   return (inflight[url] = job);
 };
-/* Weather Service block switch: remembered for 10 minutes on this device */
-UD.nwsBlocked = () => { try { return Date.now() - (+localStorage.getItem('nws_block') || 0) < 10 * 60e3; } catch (e) { return false; } };
+/* Weather Service block switch: remembered for 5 minutes on this device */
+UD.nwsBlocked = () => { try { return Date.now() - (+localStorage.getItem('nws_block') || 0) < 5 * 60e3; } catch (e) { return false; } };
 UD.nwsBlock = () => { try { localStorage.setItem('nws_block', Date.now()); } catch (e) {} };
+/* A failed request is only a block when the server did answer, just without permission for browsers. Requests the
+   browser cancelled because the visitor left the page, or that failed because the device is offline, are not. */
+let leaving = false; addEventListener('pagehide', () => { leaving = true; }); addEventListener('beforeunload', () => { leaving = true; });
+UD.nwsConfirmBlock = async url => {
+  if (leaving || !navigator.onLine) return false;
+  try { await fetch(url, {mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000)}); return !leaving; } catch (e) { return false; }
+};
 let mirrorJob = null;
 const nwsMirror = () => mirrorJob || (mirrorJob = fetch(UD.RAW + 'status/nws_mirror.json?t=' + Math.floor(Date.now() / 3e5))
   .then(r => r.ok ? r.json() : null).then(m => m && Date.now() - new Date(m.updated) < 12 * 3600e3 ? m : null).catch(() => null));
