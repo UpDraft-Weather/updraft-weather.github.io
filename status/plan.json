@@ -1,12 +1,12 @@
 {
   "date": "2026-12-23",
-  "made": "2026-12-23T05:54-06:00",
+  "made": "2026-12-23T07:15-06:00",
   "weather": {
-    "morning_rain_chance": 38,
+    "morning_rain_chance": 43,
     "rain_today_in": 0.13,
     "rain_ended": "2026-12-23T04:00-06:00",
     "raining_now": false,
-    "tomorrow_rain_chance": 1,
+    "tomorrow_rain_chance": 0,
     "tomorrow_high": 51,
     "today_high": 73,
     "tomorrow_low": 38,
@@ -15,8 +15,8 @@
   },
   "posts": {
     "reel": {
-      "at": "9:00 AM",
-      "why": "testing a different time to learn (untested)"
+      "at": "7:00 AM",
+      "why": "rain chance 43% this morning: out before people leave"
     },
     "rainrecap": {
       "at": "12:00 PM",
