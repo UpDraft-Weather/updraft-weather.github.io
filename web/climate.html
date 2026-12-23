@@ -29,7 +29,7 @@
 <main><div class="wrap">
   <div class="page-h"><div><span class="kicker">Climate &amp; records</span><h1 style="margin-top:4px" id="ttl">Climate</h1>
     <p>How today stacks up against decades of official records: normals, records and how this month is running.</p></div></div>
-  <section class="kpis" id="kpis"></section>
+  <section class="kpis" id="kpis"><div class="skeleton" style="height:86px"></div><div class="skeleton" style="height:86px"></div><div class="skeleton" style="height:86px"></div><div class="skeleton" style="height:86px"></div></section>
   <section class="card ch"><div class="card-h"><h2>Last 30 days vs normal</h2><div class="lg"><span><i style="background:#FF8A3D"></i>High</span><span><i style="background:#3DDCFF"></i>Low</span><span><i style="background:rgba(255,255,255,.18);height:10px"></i>Normal range</span></div></div>
     <svg id="chart" viewBox="0 0 900 280" role="img" aria-label="Temperatures for the last 30 days compared with normal"></svg></section>
   <section class="two">
@@ -50,7 +50,7 @@ UD.boot('climate.html', async L => {
   /* Official station history from NOAA's Applied Climate Information System (ACIS): pick the nearby station
      that is still reporting and has the longest record. Outside the US, fall back to Open-Meteo reanalysis. */
   const num = v => v === 'T' ? 0.001 : (v === 'M' || v == null || v === '' ? null : parseFloat(v));
-  const acis = (path, body) => fetch('https://data.rcc-acis.org/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const acis = (path, body) => fetch('https://data.rcc-acis.org/' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(25000)}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   const km = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
   const Rp = UD.safe(UD.json(`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&forecast_days=1&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`, {ttl: 1800}));  // runs alongside the records download
   let rows = [], source = '', station = null;

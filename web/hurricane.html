@@ -100,6 +100,7 @@ UD.boot('hurricane.html', async L => {
 
   /* map */
   const map = Lf.map('map', {scrollWheelZoom: false, worldCopyJump: true}).setView([25, -75], 4);
+  if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize({animate: false})).observe(map.getContainer());
   Lf.tileLayer(UD.BASE, {attribution: UD.ATTR.replace(' · Radar: NOAA/NWS', ' · Storms: NHC'), maxZoom: 10}).addTo(map);
   Lf.circleMarker([L.lat, L.lon], {radius: 6, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(map).bindTooltip(UD.label(L));
 

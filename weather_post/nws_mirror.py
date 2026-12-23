@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "status" / "nws_mirror.json"
 EVERY_MIN = 30
 API = "https://api.weather.gov"
+MARINE = ("GMZ335", "GMZ330", "GMZ355", "GMZ350", "GMZ375")
 
 
 def _strip(j: dict) -> dict:
@@ -98,6 +99,15 @@ def build(cfg: dict, ua: str) -> dict:
             j = _get(s, c)
             if j:
                 data[c] = {"properties": {"name": (j.get("properties") or {}).get("name")}}
+    # marine forecasts the fishing page shows (Galveston & Matagorda bays, nearshore, offshore)
+    for z in MARINE:
+        mu = f"{API}/zones/coastal/{z}/forecast"
+        j = _get(s, mu)
+        if j:
+            j = _strip(j)
+            j["properties"] = {"updated": j["properties"].get("updated"), "periods": [
+                {k: p.get(k) for k in ("number", "name", "detailedForecast")} for p in j["properties"].get("periods", [])[:8]]}
+            data[mu] = j
     # forecast discussion and hazardous weather outlook: the list and the latest issue
     for off in sorted(o for o in offices if o):
         for kind in ("AFD", "HWO"):

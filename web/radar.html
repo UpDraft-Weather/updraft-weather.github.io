@@ -349,7 +349,8 @@ UD.boot('radar.html', async LOC => {
       const urlAt = (dx, dy) => { const y = coords.y + dy; if (y < 0 || y >= max) return null;
         const pt = Lf.point((coords.x + dx + max) % max, y); pt.z = coords.z; return this.getTileUrl(pt); };   // a real point: map-service (WMS) layers need one
       const offs = [[0, 0], [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
-      const stale = () => this._map ? Math.min(Math.round(this._map.getZoom()), this.options.maxNativeZoom || 99) !== coords.z : true;
+      // the zoom level the layer itself wants tiles for (it changes at the start of a zoom, before the map's does)
+      const stale = () => !this._map || this._tileZoom !== coords.z;
       Promise.all(offs.map(([dx, dy]) => { const u = urlAt(dx, dy); return u ? loadImg(u, stale) : null; })).then(imgs => {
         if (!imgs[0]) { done(new Error('tile'), c); return; }
         try {
@@ -537,6 +538,9 @@ UD.boot('radar.html', async LOC => {
   /* ---------------- other layers */
   const rainTL = Lf.tileLayer(UD.IEM(rainLayer), {opacity, maxNativeZoom: 10, maxZoom: 13, zIndex: 290});
   const satTL = Lf.tileLayer(UD.IEM('goes-east-ir-4km-900913'), {opacity: .75, maxNativeZoom: 9, maxZoom: 13, zIndex: 280});
+  // Iowa State's tile server sometimes drops a tile under load, leaving blank squares: try each failed tile twice more
+  [rainTL, satTL].forEach(l => l.on('tileerror', e => { const t = e.tile, n = +(t.dataset.r || 0); if (n >= 2) return;
+    t.dataset.r = n + 1; setTimeout(() => { t.src = t.src.split('?')[0] + '?r=' + (n + 1); }, 1500 * (n + 1)); }));
   const WCOL = ev => UD.alertColor(ev);
   const warnG = Lf.geoJSON(null, {pane: 'alerts', style: f => ({color: WCOL(f.properties.event), weight: /warning/i.test(f.properties.event) ? 3 : 2, fillOpacity: .14, dashArray: /watch/i.test(f.properties.event) ? '6 5' : null}),
     onEachFeature: (f, l) => l.bindPopup(() => `<div class="pp"><div class="h" style="color:${WCOL(f.properties.event)}">${esc(f.properties.event)}</div><div class="r">${esc(f.properties.areaDesc).slice(0, 160)}</div>
@@ -742,14 +746,16 @@ UD.boot('radar.html', async LOC => {
       if (!mo.pts.some(p => view.contains(p))) continue;
       const key = x.warned || x.size >= 18 || x.etas.length;   // warned, severe, or headed for one of our towns
       if (!key && z < 7.5) continue;                           // zoomed out: only the storms that matter
+      // the shaded path cone only for storms that concern us: headed for one of our towns, or warned within 200 km
+      const cone = x.etas.length || (x.warned && x.near < 200);
       const o = {renderer: cv, interactive: false};
       if (!line) {
         const steps = [0, 15, 30, 45, 60].map(m => ahead(mo, base + m)[0]);
-        if (key) {
+        if (cone) {
           const h = (mo.from + 180) % 360 * Math.PI / 180, side = (p, k_) => [p[0] + k_ * Math.cos(h + Math.PI / 2) / 110.57, p[1] + k_ * Math.sin(h + Math.PI / 2) / (111.32 * Math.cos(p[0] * Math.PI / 180))];
           Lf.polygon([...steps.map((p, k) => side(p, 1.5 + k * 2.2)), ...steps.map((p, k) => side(p, -(1.5 + k * 2.2))).reverse()], {...o, stroke: false, fillColor: c, fillOpacity: .1}).addTo(coneG);
         }
-        Lf.polyline(steps, {...o, color: c, weight: key ? 1.5 : 1, opacity: key ? .85 : .45, dashArray: '3 5'}).addTo(coneG);
+        if (cone || z >= 7.5) Lf.polyline(steps, {...o, color: c, weight: cone ? 1.5 : 1, opacity: cone ? .85 : .35, dashArray: '3 5'}).addTo(coneG);
         if (x.etas.length || x.warned) [1, 2, 3, 4].forEach(k => { const d = Lf.circleMarker(steps[k], {...o, radius: 2.5, color: c, weight: 1.5, fillColor: '#0A0E1B', fillOpacity: 1});
           d.addTo(coneG);
           if (x.etas.length && (k === 2 || k === 4)) Lf.tooltip({permanent: true, direction: 'right', offset: [4, 0], className: 'tdot'}).setLatLng(steps[k]).setContent(shortT(Date.now() + k * 15 * 6e4)).addTo(coneG); });

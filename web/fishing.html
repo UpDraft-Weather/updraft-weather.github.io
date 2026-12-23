@@ -14,6 +14,8 @@
 .bite{border-radius:24px;padding:26px;display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:linear-gradient(150deg,rgba(52,211,153,.2),rgba(61,220,255,.06));border:1px solid rgba(52,211,153,.4)}
 .bite .moon{font-size:64px;line-height:1}
 .bite .v{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.bite .stats .v{font-size:18px;font-weight:700;letter-spacing:0;line-height:1.25}
+.bite .stats small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35}
 .rates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .rate{border-radius:18px;padding:18px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c)}
 .rate .l{font-size:24px;font-weight:800;color:var(--c);margin:4px 0}
@@ -137,7 +139,7 @@ UD.boot('fishing.html', async () => {
     }
     $('#bite').innerHTML = `<div class="moon" aria-hidden="true">${d.moon.emoji}</div><div style="flex:1 1 300px"><span class="kicker">${kick}</span>
       <div class="v">${esc(win)}</div><div class="muted" style="margin-top:4px">${esc(why)} · ${esc(d.moon.name)}, ${d.moon.illum}% lit</div></div>
-      <div class="stats" style="grid-template-columns:repeat(3,minmax(90px,1fr));flex:1 1 320px"><div class="stat"><div class="k">Air</div><div class="v">${UD.deg(d.air_high)} · ${esc(d.cond)}</div></div>
+      <div class="stats" style="grid-template-columns:repeat(3,minmax(90px,1fr));flex:1 1 320px"><div class="stat"><div class="k">Air</div><div class="v">${UD.deg(d.air_high)}</div><small>${esc(d.cond)}</small></div>
       <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.wind)}</div></div><div class="stat"><div class="k">Seas</div><div class="v">${esc(d.seas_near || '—')}</div></div></div>`;
     $('#rates').innerHTML = f.waters.map(w => { const r = d.ratings[w.key]; return `<div class="rate" style="--c:${r.color}"><span class="kicker">${esc(w.name)}</span><div class="l">${esc(r.label)}</div>
       <div class="f" aria-label="${r.fish} of 5">${[...Array(5)].map((_, i) => UD.fishSvg(i < r.fish ? r.color : 'rgba(255,255,255,.14)')).join('')}</div><div class="muted" style="font-size:14px">${esc(r.why)}</div></div>`; }).join('');

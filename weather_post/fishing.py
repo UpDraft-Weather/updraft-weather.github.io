@@ -236,14 +236,22 @@ def zone_days(zone: str, ua: str, now: datetime) -> dict[date, dict]:
     """Daytime marine-forecast text by date for a coastal zone, plus 'adv' (advisory words in the headline)."""
     from .extras import _day_date
     periods = nws.get(f"{nws.API}/zones/coastal/{zone}/forecast", ua)["properties"]["periods"]
-    out = {}
+    day, night = {}, {}
     for p in periods:
-        name = p["name"]
-        if "night" in name.lower() or name.lower() == "tonight":
-            continue
-        d = _day_date(name, now)
-        out.setdefault(d, p["detailedForecast"])
-    return out
+        name, txt = p["name"], p["detailedForecast"]
+        low = name.lower()
+        if low in ("tonight", "this evening", "overnight", "late tonight", "rest of tonight"):
+            night.setdefault(now.date(), txt)          # today's evening period (the marine forecast's first after ~4 PM)
+        elif low.startswith("rest of today"):
+            day.setdefault(now.date(), txt)
+        elif low.endswith(" night"):
+            night.setdefault(_day_date(name[:-6], now), txt)
+        else:
+            day.setdefault(_day_date(name, now), txt)
+    # a day with no daytime period left (evening runs) uses its night period, so it never shows "not out yet"
+    for d, txt in night.items():
+        day.setdefault(d, txt)
+    return day
 
 
 # ================================================================ scoring

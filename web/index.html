@@ -164,6 +164,10 @@ UD.boot('index.html', async L => {
     radarPreview(m);
     window.L.tileLayer(UD.BASE_LABELS, {pane: 'markerPane'}).addTo(m);
     window.L.circleMarker([L.lat, L.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#3DDCFF', fillOpacity: 1}).addTo(m);
+    // the card changes size as the page fills in: keep the map's size and centre in step (otherwise it sits off-centre
+    // with blank areas where no tiles were loaded)
+    if (window.ResizeObserver) { let w = 0, h = 0; new ResizeObserver(([e]) => { const r = e.contentRect; if (Math.abs(r.width - w) < 2 && Math.abs(r.height - h) < 2) return;
+      w = r.width; h = r.height; m.invalidateSize({animate: false}); m.setView([L.lat, L.lon], m.getZoom(), {animate: false}); }).observe(m.getContainer()); }
     return m;
   }
   async function radarPreview(m) {
