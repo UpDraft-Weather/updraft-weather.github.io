@@ -727,7 +727,7 @@ UD.boot('radar.html', async LOC => {
     const hits = storms.flatMap(x => x.etas.map(e => ({...e, x}))).sort((a, b) => (b.x.tor - a.x.tor) || (b.x.warned - a.x.warned) || a.left - b.left);
     const nearby = storms.filter(x => x.near < 80 && (x.size >= 14 || x.warned));
     // the list: whatever is headed for our towns, then warned/severe storms within ~120 miles, strongest first
-    cardList = [...new Set([...(focus ? [focus] : []), ...storms.filter(x => x.etas.length), ...storms.filter(x => (x.warned || x.size >= 18) && x.near < 200)])].slice(0, 10);
+    cardList = [...new Set([...(focus ? [focus] : []), ...storms.filter(x => x.etas.length).sort((x, y) => Math.min(...x.etas.map(e => e.left)) - Math.min(...y.etas.map(e => e.left))), ...storms.filter(x => (x.warned || x.size >= 18) && x.near < 200)])].slice(0, 10);
     const watch = locAlerts.find(a => /Watch|Warning/.test(a.event)), inWarn = locAlerts.find(a => SEV.slice(0, 2).includes(a.event) || /Extreme Wind|Flash Flood Warning/.test(a.event));
     let c, txt, sub = '';
     if (inWarn && !hits.some(h => h.n === LOC.name && h.left > 1 && h.x.warned)) { c = SCOL(inWarn.event);
