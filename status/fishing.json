@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24T13:00:30.912794-06:00",
+ "generated": "2026-12-24T16:55:35.112912-06:00",
  "date": "2026-12-24",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,10 +9,10 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 893,
-   "stage_ft": 5.55,
+   "cfs": 862,
+   "stage_ft": 5.48,
    "trend": "steady",
-   "change_pct": -9,
+   "change_pct": -17,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 296,
-   "stage_ft": 6.09,
+   "cfs": 271,
+   "stage_ft": 5.88,
    "trend": "steady",
-   "change_pct": 1,
+   "change_pct": -11,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -39,8 +39,8 @@
    "cond": "Sunny",
    "wind": "NW 5\u201310 mph",
    "rain": 0,
-   "seas_near": "3\u20135 ft",
-   "seas_off": "5\u20138 ft (to 10)",
+   "seas_near": "2\u20134 ft",
+   "seas_off": "4\u20136 ft (to 8)",
    "advisory": false,
    "moon": {
     "name": "Full moon",
@@ -114,18 +114,18 @@
      "why": "NW 5\u201310 mph, 3.1 ft tide swing"
     },
     "surf": {
-     "score": 54,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 3\u20135 ft, NW wind"
+     "score": 66,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 2\u20134 ft, NW wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20138 ft (to 10) offshore"
+     "why": "seas 4\u20136 ft (to 8) offshore"
     },
     "rivers": {
      "score": 82,
@@ -146,8 +146,8 @@
    "cond": "Sunny",
    "wind": "SE 5\u201310 mph",
    "rain": 0,
-   "seas_near": "2\u20133 ft",
-   "seas_off": "2\u20133 ft",
+   "seas_near": "1 ft or less",
+   "seas_off": "~2 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -221,18 +221,18 @@
      "why": "SE 5\u201310 mph, 2.9 ft tide swing"
     },
     "surf": {
-     "score": 68,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft, SE wind"
+     "score": 80,
+     "fish": 5,
+     "label": "Excellent",
+     "color": "#34D399",
+     "why": "seas 1 ft or less, SE wind"
     },
     "offshore": {
-     "score": 66,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft offshore"
+     "score": 83,
+     "fish": 5,
+     "label": "Excellent",
+     "color": "#34D399",
+     "why": "seas ~2 ft offshore"
     },
     "rivers": {
      "score": 78,
@@ -253,8 +253,8 @@
    "cond": "Mostly Sunny",
    "wind": "S 5\u201315 mph",
    "rain": 10,
-   "seas_near": "4\u20136 ft (to 8)",
-   "seas_off": "5\u20136 ft (to 8)",
+   "seas_near": "3\u20135 ft",
+   "seas_off": "4\u20135 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -328,18 +328,18 @@
      "why": "S 5\u201315 mph, 2.6 ft tide swing"
     },
     "surf": {
-     "score": 5,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8), S wind"
+     "score": 30,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "seas 3\u20135 ft, S wind"
     },
     "offshore": {
-     "score": 5,
+     "score": 17,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20136 ft (to 8) offshore"
+     "why": "seas 4\u20135 ft offshore"
     },
     "rivers": {
      "score": 78,
@@ -360,8 +360,8 @@
    "cond": "Sunny",
    "wind": "N 10\u201315 mph",
    "rain": 0,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "5\u20137 ft (to 9)",
+   "seas_near": "2\u20133 ft",
+   "seas_off": "3\u20134 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -435,18 +435,18 @@
      "why": "N 10\u201315 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 50,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 2\u20134 ft, N wind"
+     "score": 62,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas 2\u20133 ft, N wind"
     },
     "offshore": {
-     "score": 5,
+     "score": 17,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20137 ft (to 9) offshore"
+     "why": "seas 3\u20134 ft offshore"
     },
     "rivers": {
      "score": 74,
