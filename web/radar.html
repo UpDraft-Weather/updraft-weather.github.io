@@ -166,8 +166,6 @@ body>footer,.strip{display:none}
 .pick .pl button{display:flex;width:100%;align-items:baseline;gap:10px;padding:9px 8px;border:0;border-radius:9px;background:none;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .pick .pl button:hover,.pick .pl button.on{background:rgba(61,220,255,.12)}
 .pick .pl b{min-width:44px;font-variant-numeric:tabular-nums}.pick .pl span{flex:1;color:var(--muted)}.pick .pl i{font-style:normal;color:var(--dim);font-size:12px}
-.rsite{background:rgba(10,14,27,.9);color:#fff;border:1px solid rgba(61,220,255,.7);border-radius:6px;font:700 10.5px Inter,sans-serif;padding:2px 5px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.rsite.on{background:#3DDCFF;color:#0A1430}
 .shbar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.shbar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
 .shbox video{display:block;width:100%;border-radius:10px;margin-top:10px;background:#000}
 .shact{display:flex;gap:8px;margin-top:12px}.shact .btn{flex:1;text-align:center;justify-content:center}
@@ -215,6 +213,60 @@ body:has(#panel:not(.closed)) .ask-btn,body:has(#pick:not([hidden])) .ask-btn{di
 }
 .ask-btn{top:126px;bottom:auto;right:auto;left:16px;height:42px;font-size:14px}
 @media (max-width:560px){.ask-btn{bottom:auto;right:auto;left:8px;top:186px;width:44px;height:44px}}   /* under Layers, clear of the key */
+
+/* ===== Radar, 2026: quiet and modern, everything one tap away ===== */
+.glass{background:rgba(15,18,27,.86);border:1px solid rgba(255,255,255,.07);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.ask-btn{display:none!important}   /* Ask lives in the button column on this page */
+.open-panel{height:40px;padding:0 13px;font-size:13.5px;border-radius:12px}
+/* radar pill: which radar you're on; tap to change it */
+.rpill{left:50%;top:14px;transform:translateX(-50%);height:40px;display:flex;align-items:center;gap:8px;padding:0 12px 0 13px;color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap;max-width:calc(100% - 330px)}
+.rpill:hover{border-color:rgba(61,220,255,.5)}
+.rpill b{font-weight:800;letter-spacing:.02em}.rpill span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rpill .dot{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 0 3px rgba(52,211,153,.2);flex:0 0 7px}
+.rpill svg{width:14px;height:14px;color:var(--dim);flex:0 0 14px}
+/* button column */
+.tools{gap:0;background:rgba(15,18,27,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.tools button,.tools button.glass{width:42px;height:42px;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tools button+button{border-top:1px solid rgba(255,255,255,.07)}
+.tools button:hover{background:rgba(255,255,255,.06)}
+.tools svg{width:19px;height:19px}
+.tools #askT{color:#3DDCFF}
+@media (pointer:coarse){.tools #zin,.tools #zout{display:none}}
+/* bottom dock */
+.sheet{bottom:18px;width:min(720px,calc(100% - 28px));border-radius:18px}
+.sum{padding:10px 14px;font-size:13.5px}
+.prod{display:flex;gap:4px;padding:9px 12px 0;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(255,255,255,.06)}
+.prod::-webkit-scrollbar{display:none}
+.prod button{flex:0 0 auto;height:30px;padding:0 12px;border-radius:9px;border:0;background:rgba(255,255,255,.05);color:var(--muted);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.prod button:hover{color:#fff}.prod button.on{background:rgba(255,255,255,.93);color:#0A1430}
+.prod[hidden],.dleg[hidden]{display:none}
+.tl{border-top:0;padding:6px 12px 6px;gap:12px}
+.clock .tm{font-size:17px}
+.dleg{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:0 14px 10px}
+.dleg .u{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;white-space:nowrap}
+.dleg .scale{height:5px;border-radius:3px}
+.dleg .ticks{font-size:9.5px;margin-top:3px}
+/* radar sites on the map */
+.rsite{transform:translate(-50%,-50%);background:rgba(15,18,27,.8);color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:700 9.5px Inter,sans-serif;letter-spacing:.02em;padding:1px 4px;white-space:nowrap;cursor:pointer;box-shadow:none}
+.rsite:hover{border-color:#3DDCFF;color:#fff}
+.rsite.on{background:#3DDCFF;color:#0A1430;border-color:#3DDCFF}
+#map.lowz .rsite:not(.on),#map.nosite .rsite{display:none}
+html.embed .rsite,html.embed .rpill,html.embed .prod,html.embed .dleg{display:none!important}
+body.sheet-open .rpill{display:none}
+.legend[hidden]{display:none!important}
+@media (max-width:900px){
+  .rpill{top:8px;max-width:calc(100% - 250px)}
+  .sheet{bottom:12px;width:calc(100% - 16px)}
+}
+@media (max-width:560px){
+  .rpill{padding:0 10px;gap:6px}.rpill span{display:none}
+  .tools button,.tools button.glass{width:40px;height:40px}
+  .prod{padding:8px 10px 0}.prod button{height:29px;padding:0 10px;font-size:12px}
+  .dleg{padding:0 12px 9px}
+  .sum{padding:9px 12px}.sum .tx small{display:none}
+  .ncrow{padding:6px 12px}
+  .tl{padding:4px 10px 4px}
+}
 </style>
 </head>
 <body>
@@ -234,10 +286,12 @@ body:has(#panel:not(.closed)) .ask-btn,body:has(#pick:not([hidden])) .ask-btn{di
     <p class="dim" style="font-size:11.5px;margin:12px 2px 0">Tap anywhere for conditions there. Keys: <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> step.</p>
   </aside>
   <button class="ov glass open-panel" id="openP" aria-label="Show layers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Layers</button>
+  <button class="ov glass rpill" id="rpill" aria-label="Choose a radar"><b>Radar</b><span>Loading…</span></button>
 
   <div class="ov glass legend" id="legend"></div>
 
   <div class="ov tools">
+    <button class="glass" id="askT" title="Ask Updraft" aria-label="Ask Updraft about the weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></button>
     <button class="glass" id="locate" title="My location" aria-label="Go to my location"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     <button class="glass" id="home" title="Back to my place" aria-label="Back to saved location"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></button>
     <button class="glass" id="zin" aria-label="Zoom in">+</button>
@@ -265,6 +319,7 @@ body:has(#panel:not(.closed)) .ask-btn,body:has(#pick:not([hidden])) .ask-btn{di
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
     <div class="sbody" id="sbody"></div>
     <div class="ncrow" id="nc" hidden></div>
+    <div class="prod" id="prod" role="tablist" aria-label="Radar product"></div>
     <div class="tl" id="tl">
       <div class="loading" id="ldbar" style="width:0"></div>
       <div class="btns">
@@ -278,6 +333,7 @@ body:has(#panel:not(.closed)) .ask-btn,body:has(#pick:not([hidden])) .ask-btn{di
         <input type="range" id="tlr" min="0" max="10" value="10" aria-label="Radar time"></div>
       <div class="clock"><div class="tm" id="tm">—</div><div class="ago" id="ago"><span class="live">LIVE</span>Loading radar…</div></div>
     </div>
+    <div class="dleg" id="dleg" hidden></div>
   </section>
 </div>
 
@@ -389,7 +445,7 @@ UD.boot('radar.html', async LOC => {
   const km = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.hypot(x, y) * 6371; };
   const nearestList = (lat, lon) => RADARS.map(R => [km(lat, lon, R[2], R[3]), R]).sort((x, y) => x[0] - y[0]);
   const nearest = (lat, lon) => nearestList(lat, lon)[0];
-  const MODES = [['hd', 'HD local'], ['vel', 'Storm motion'], ['all', 'All radars'], ['type', 'Rain / snow']];
+  const MODES = [['hd', 'Reflectivity'], ['vel', 'Velocity'], ['all', 'All radars'], ['type', 'Rain / snow']];
   let mode = ['hd', 'vel', 'all', 'type'].includes(pref.mode) ? pref.mode : 'hd', site = null, srcNote = '', primary = null, radarDown = null;
   let frames = [], loaded = 0, idx = 0, timer = null, gen = 0;
   const pad = n => String(n).padStart(2, '0');
@@ -694,7 +750,8 @@ UD.boot('radar.html', async LOC => {
     $('#tm').textContent = fut && F.lead >= 360 ? new Date(t).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ}) : UD.time(t, TZ);
     if (fut) $('#ago').innerHTML = `<span class="live fut">FORECAST</span>${lead(F.lead)} · HRRR model, not radar`;
     else { const ago = Math.round((Date.now() - t) / 60e3);
-      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · <button class="site-b" title="Choose a radar">${rid(site)}${pin ? '' : ' (auto)'} ▾</button>` : mode === 'hd' || mode === 'vel' ? '' : ` · <button class="site-b" title="Choose a radar">Pick a radar ▾</button>`}${radarDown ? ` · <span style="color:#FFC94D">${radarDown} down</span>` : ''}`; }
+      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${radarDown ? ` · <span style="color:#FFC94D">${radarDown} down</span>` : ''}`; }
+    pill();
     stormsAt(t);
   }
   /* smooth motion: between two scans, estimate how far the rain moved on screen (one shift for the whole view, found by
@@ -756,6 +813,44 @@ UD.boot('radar.html', async LOC => {
   const SPEEDS = [1, 2, .5];
   $('#spd').textContent = speed + '×';
   $('#futb').onclick = () => setFut(!futOn);
+  // product bar, radar pill and color scale (all in step with the mode, the radar and the radar switch)
+  function setMode(m) { if (mode === m) return; mode = m; save(); drawLayers(); buildFrames(); }
+  var pillH = '';
+  function dock() {
+    const R = on.has('radar');
+    $('#prod').hidden = !R; $('#dleg').hidden = !R;
+    $('#prod').innerHTML = MODES.map(([m, t]) => `<button role="tab" data-m="${m}" class="${m === mode ? 'on' : ''}" aria-selected="${m === mode}">${t}</button>`).join('');
+    UD.$$('#prod button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+    $('#dleg').innerHTML = mode === 'vel'
+      ? `<span class="u">mph</span><div><div class="scale" style="background:linear-gradient(90deg,#e8ffe8 0%,#7dff7d 10%,#00e04a 23%,#00a03a 37%,#1d5e2a 46%,#5d6b60 49%,#6b5d5d 51%,#6a1d1d 54%,#b40e0e 63%,#ff2a2a 77%,#ff8a8a 90%,#ffe8e8 100%)"></div><div class="ticks"><span>60 toward</span><span>30</span><span>0</span><span>30</span><span>60 away</span></div></div>`
+      : mode === 'type'
+      ? `<span class="u">Type</span><div><div class="scale" style="background:linear-gradient(90deg,#6ee07a,#159e2a 18%,#f0e21c 30%,#e5261b 40%,#ffc6ee 45%,#a92aa0 62%,#b5dcff 67%,#2563d6 84%,#3b2f9e)"></div><div class="ticks"><span>Rain</span><span>Mix / ice</span><span>Snow</span></div></div>`
+      : `<span class="u">dBZ</span><div><div class="scale" style="background:linear-gradient(90deg,#6ee07a 0%,#33c447 8%,#159e2a 17%,#0b7c1b 25%,#f0e21c 33%,#f6b40c 42%,#f57d0c 50%,#e5261b 58%,#b8121e 67%,#8c0b3e 75%,#d326c6 83%,#f5a3f2 92%,#ffffff 100%)"></div><div class="ticks"><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span></div></div>`;
+    pill(); siteVis();
+  }
+  function pill() {
+    const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+    const h = mode === 'all' ? '<b>All radars</b><span>National view</span>' : mode === 'type' ? '<b>Rain / snow</b><span>National view</span>'
+      : site ? `<i class="dot"></i><b>${rid(site)}</b><span>${esc(site[1])}${pin ? '' : ' · auto'}</span>` : `<b>Radar</b><span>${radarDown ? 'Finding a radar…' : 'Loading…'}</span>`;
+    if (h !== pillH) { pillH = h; $('#rpill').innerHTML = h + chev; }
+    markSites();
+  }
+  $('#rpill').onclick = () => openPick();
+  $('#askT').onclick = () => UD.openChat && UD.openChat();
+  // every radar on the map (small labels; from state-wide zoom in, or all of them while choosing)
+  const siteMk = new Map();
+  function buildSites() {
+    siteG.clearLayers(); siteMk.clear();
+    RADARS.forEach(R => { const m = Lf.marker([R[2], R[3]], {icon: Lf.divIcon({className: '', html: `<div class="rsite" data-id="${R[0]}" title="${esc(R[1])}">${rid(R)}</div>`, iconSize: null}), keyboard: false, zIndexOffset: -500})
+      .on('click', () => setPin(R[0])); m.addTo(siteG); siteMk.set(R[0], m); });
+    if (!embedded) siteG.addTo(map);
+    markSites(); siteVis();
+  }
+  function markSites() { const cur = mode === 'hd' || mode === 'vel' ? pin || (site && site[0]) : pin;
+    UD.$$('#map .rsite').forEach(el => el.classList.toggle('on', el.dataset.id === cur)); }
+  function siteVis() { const el = map.getContainer(); el.classList.toggle('lowz', map.getZoom() < 6 && $('#pick').hidden); el.classList.toggle('nosite', !on.has('radar')); }
+  map.on('zoomend', siteVis);
+  setTimeout(() => { buildSites(); radarsReady.then(buildSites); }, 0);   // (once the picker below is set up)
   /* choosing the radar: a list (nearest first, searchable) and the radars themselves on the map while it is open */
   const siteG = Lf.layerGroup();
   function setPin(id) {
@@ -775,13 +870,10 @@ UD.boot('radar.html', async LOC => {
   }
   function openPick() {
     $('#pick').hidden = false; $('#pickq').value = ''; pickList();
-    siteG.clearLayers();
-    RADARS.forEach(R => Lf.marker([R[2], R[3]], {icon: Lf.divIcon({className: '', html: `<div class="rsite ${(pin || (site && site[0])) === R[0] ? 'on' : ''}">${rid(R)}</div>`, iconSize: null}), keyboard: false, zIndexOffset: 900})
-      .on('click', () => setPin(R[0])).addTo(siteG));
-    siteG.addTo(map);
+    siteVis(); markSites();
     if (innerWidth > 560) setTimeout(() => $('#pickq').focus(), 50);
   }
-  function closePick() { $('#pick').hidden = true; map.removeLayer(siteG); }
+  function closePick() { $('#pick').hidden = true; siteVis(); }
   $('#pickq').oninput = pickList;
   $('#pickx').onclick = closePick;
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pick').hidden) closePick(); });
@@ -850,7 +942,7 @@ UD.boot('radar.html', async LOC => {
   }
   setInterval(() => { if (on.has('tracks') && !document.hidden) loadTracks(); }, 10 * 60e3);
   const WCOL = ev => UD.alertColor(ev);
-  const warnG = Lf.geoJSON(null, {pane: 'alerts', style: f => ({color: WCOL(f.properties.event), weight: /warning/i.test(f.properties.event) ? 3 : 2, fillOpacity: .14, dashArray: /watch/i.test(f.properties.event) ? '6 5' : null}),
+  const warnG = Lf.geoJSON(null, {pane: 'alerts', style: f => ({color: WCOL(f.properties.event), weight: /warning/i.test(f.properties.event) ? 2.4 : 1.6, fillOpacity: .06, dashArray: /watch/i.test(f.properties.event) ? '6 5' : null}),
     onEachFeature: (f, l) => l.bindPopup(() => `<div class="pp"><div class="h" style="color:${WCOL(f.properties.event)}">${esc(f.properties.event)}</div><div class="r">${esc(f.properties.areaDesc).slice(0, 160)}</div>
       <div class="r" style="margin-top:6px">Until <b style="color:#fff">${esc(UD.dayName(f.properties.ends || f.properties.expires, TZ, {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}</b></div>
       ${f.properties.headline ? `<div style="margin-top:6px;font-size:12.5px">${esc(f.properties.headline)}</div>` : ''}<div style="margin-top:8px"><a href="severe.html">Full details →</a></div></div>`)});
@@ -912,8 +1004,6 @@ UD.boot('radar.html', async LOC => {
   }
   function drawLayers() {
     $('#layers').innerHTML = LAYERS.map(([k, ic, n, s]) => `<button class="lay ${on.has(k) ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${on.has(k)}"><span class="ic">${ic}</span><span class="t"><b>${n}</b><small>${typeof s === 'function' ? s() : s}</small></span><span class="sw"></span></button>`
-      + (k === 'radar' && on.has('radar') ? `<div class="chips">${MODES.map(([m, t]) => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${t}</button>`).join('')}</div>`
-        + `<div class="chips"><button data-o="fut" class="${futOn ? 'on' : ''}" aria-pressed="${futOn}">Future radar</button><button data-o="site" class="${pin ? 'on' : ''}">Radar: ${pin ? rid(RADARS.find(R => R[0] === pin) || [pin]) : 'Auto' + (site ? ' · ' + rid(site) : '')} ▾</button></div>` : '')
       + (k === 'rain' && on.has('rain') ? `<div class="chips">${RAIN.map(([t, v]) => `<button data-r="${v}" class="${v === rainLayer ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
       + (k === 'spc' && on.has('spc') ? `<div class="chips">${['Today', 'Tomorrow', 'Day 3'].map((t, i) => `<button data-d="${i + 1}" class="${i + 1 === spcDay ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')).join('');
     UD.$$('#layers .lay').forEach(b => b.onclick = () => { const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k);
@@ -929,21 +1019,21 @@ UD.boot('radar.html', async LOC => {
     legend();
   }
   function legend() {
-    futBtn();
+    futBtn(); dock();
     let h = '';
-    if (on.has('radar') && mode === 'vel' && site) h += `<div class="ttl">Storm motion <span>mph</span></div><div class="scale" style="background:linear-gradient(90deg,#00ff6a 0%,#00a050 25%,#2c3a2c 48%,#3a2c2c 52%,#b00000 75%,#ff4040 100%)"></div>
+    if (false) h += `<div class="ttl">Storm motion <span>mph</span></div><div class="scale" style="background:linear-gradient(90deg,#00ff6a 0%,#00a050 25%,#2c3a2c 48%,#3a2c2c 52%,#b00000 75%,#ff4040 100%)"></div>
       <div class="ticks"><span>-60</span><span>-30</span><span>0</span><span>30</span><span>60</span></div><div class="words"><span>Toward radar</span><span>Away from radar</span></div>`;
-    else if (on.has('radar') && mode === 'type' && frames.length && frames[0].name.startsWith('conus@')) h += `<div class="ttl">Rain, snow &amp; ice <span>light → heavy</span></div>
+    else if (false) h += `<div class="ttl">Rain, snow &amp; ice <span>light → heavy</span></div>
       ${[['Rain', 'linear-gradient(90deg,#6ee07a,#159e2a,#f0e21c,#f57d0c,#e5261b,#d326c6)'], ['Mix / ice', 'linear-gradient(90deg,#ffc6ee,#ea6fcd,#a92aa0,#761d80)'], ['Snow', 'linear-gradient(90deg,#b5dcff,#5ea8ff,#2563d6,#3b2f9e)']]
         .map(([n, g]) => `<div style="display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:5px;font-size:12px"><span>${n}</span><div class="scale" style="background:${g};height:9px"></div></div>`).join('')}`;
-    else if (on.has('radar')) h += `<div class="ttl">Radar reflectivity <span>dBZ</span></div><div class="scale" style="background:linear-gradient(90deg,#6ee07a 0%,#33c447 8%,#159e2a 17%,#0b7c1b 25%,#f0e21c 33%,#f6b40c 42%,#f57d0c 50%,#e5261b 58%,#b8121e 67%,#8c0b3e 75%,#d326c6 83%,#f5a3f2 92%,#ffffff 100%)"></div>
+    else if (false) h += `<div class="ttl">Radar reflectivity <span>dBZ</span></div><div class="scale" style="background:linear-gradient(90deg,#6ee07a 0%,#33c447 8%,#159e2a 17%,#0b7c1b 25%,#f0e21c 33%,#f6b40c 42%,#f57d0c 50%,#e5261b 58%,#b8121e 67%,#8c0b3e 75%,#d326c6 83%,#f5a3f2 92%,#ffffff 100%)"></div>
       <div class="ticks"><span>15</span><span>30</span><span>45</span><span>60</span><span>75</span></div><div class="words"><span>Light</span><span>Moderate</span><span>Heavy</span><span>Severe / hail</span></div>`;
     if (on.has('rain')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Rain total <span>${RAIN.find(r => r[1] === rainLayer)[0]}</span></div><div class="scale" style="background:linear-gradient(90deg,#99ff99,#00cc00,#006600,#ffff00,#ff9900,#ff0000,#cc00cc)"></div><div class="ticks"><span>0.01"</span><span>0.5"</span><span>1"</span><span>2"</span><span>4"</span><span>10"+</span></div>`;
     if (on.has('sat')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Cloud-top temperature</div><div class="scale" style="background:linear-gradient(90deg,#111,#777,#ddd,#fff,#4bf,#f80,#f00)"></div><div class="ticks"><span>Warm / low</span><span>Cold / tall</span></div>`;
     if (on.has('spc') && spcCats.length) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Severe outlook <span>Day ${spcDay}</span></div><div class="wleg sleg">${spcCats.map(([l, n, f, st]) => `<span><i style="background:${f};border:1px solid ${st}"></i>${esc(n.replace(/ Risk$/, '').replace('General Thunderstorms', 'Thunderstorms'))}</span>`).join('')}</div>`;
     if (on.has('light')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Lightning <span>last 15 min</span></div><div class="scale" style="background:linear-gradient(90deg,#ffffcc,#ffec78,#ffd600,#ffa400,#ff4500,#bc0025,#cc0066,#ff00ff)"></div><div class="ticks"><span>Few strikes</span><span>Many</span></div>`;
     if (on.has('tracks')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Hail &amp; rotation <span>24 h</span></div><div class="wleg sleg">${[['#FFD84D', 'Hail'], ['#FF9F1C', '1"+'], ['#FF3B5C', '2"+'], ['#D946EF', 'Rotation']].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#3DDCFF"></i>Wind report</span><span><i style="background:#FF3B5C;border-radius:50%"></i>T = tornado report</span></div>`;
-    if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
+    if (false) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
     $('#legend').classList.toggle('mini', legMini && innerWidth <= 560);
   }
@@ -1063,7 +1153,7 @@ UD.boot('radar.html', async LOC => {
       const mo = x.mo, line = mo.pts.length > 1, base = (Date.now() - mo.t) / 6e4, c = x.color;
       if (!mo.pts.some(p => view.contains(p))) continue;
       const key = x.warned || x.size >= 18 || x.etas.length;   // warned, severe, or headed for one of our towns
-      if (!key && z < 7.5) continue;                           // zoomed out: only the storms that matter
+      if (!key && z < 9) continue;                             // only the storms that matter, until zoomed in close
       // the shaded path cone only for storms that concern us: headed for one of our towns, or warned within 200 km
       const cone = x.etas.length || (x.warned && x.near < 200);
       const o = {renderer: cv, interactive: false};
@@ -1078,9 +1168,9 @@ UD.boot('radar.html', async LOC => {
           d.addTo(coneG);
           if (x.etas.length && (k === 2 || k === 4)) Lf.tooltip({permanent: true, direction: 'right', offset: [4, 0], className: 'tdot'}).setLatLng(steps[k]).setContent(shortT(Date.now() + k * 15 * 6e4)).addTo(coneG); });
       } else [30, 60].forEach(m => Lf.polyline(ahead(mo, base + m), {...o, color: c, weight: 1.5, dashArray: '5 6', opacity: m === 30 ? .8 : .45}).addTo(coneG));
-      const head = (mo.from + 180) % 360, sz = x.size;
+      const head = (mo.from + 180) % 360, sz = Math.round(x.size * .78);
       const icon = Lf.divIcon({className: '', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2],
-        html: `<div class="stm${x.tor ? ' t' : ''}" style="--c:${c};width:${sz}px;height:${sz}px">${sz >= 14 ? `<svg viewBox="0 0 24 24" width="${sz * .6}" height="${sz * .6}" style="transform:rotate(${head}deg)"><path d="M12 3l6 14-6-3-6 3z" fill="#0A0E1B"/></svg>` : ''}</div>`});
+        html: `<div class="stm${x.tor ? ' t' : ''}" style="--c:${c};width:${sz}px;height:${sz}px">${sz >= 11 ? `<svg viewBox="0 0 24 24" width="${sz * .6}" height="${sz * .6}" style="transform:rotate(${head}deg)"><path d="M12 3l6 14-6-3-6 3z" fill="#0A0E1B"/></svg>` : ''}</div>`});
       x.mk = line ? Lf.polyline(mo.pts, {pane: 'labels', color: c, weight: 5, opacity: .95}) : Lf.marker(mo.pts[0], {icon, pane: 'labels', zIndexOffset: Math.round(x.rank * 10)});
       x.mk.bindTooltip(`${esc(x.title)} · ${UD.compass(head)} ${mph(mo.kt)} mph`, {direction: 'top', offset: [0, -sz / 2]}).on('click', () => openStorm(x)).addTo(stormG);
     }
