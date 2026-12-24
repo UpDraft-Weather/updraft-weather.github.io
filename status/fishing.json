@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-23T19:20:01.699816-06:00",
+ "generated": "2026-12-23T23:05:18.935209-06:00",
  "date": "2026-12-23",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 62.1,
+ "water_temp_f": 61.5,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 1060,
-   "stage_ft": 5.9,
+   "cfs": 1070,
+   "stage_ft": 5.92,
    "trend": "rising",
-   "change_pct": 50,
+   "change_pct": 25,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 326,
-   "stage_ft": 6.33,
+   "cfs": 349,
+   "stage_ft": 6.51,
    "trend": "rising",
-   "change_pct": 161,
+   "change_pct": 173,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -41,8 +41,8 @@
    "short_name": "Today",
    "label": "Wed Dec 23",
    "air_high": 37,
-   "cond": "Mostly Clear",
-   "wind": "N 15\u201320 mph",
+   "cond": "Partly Cloudy",
+   "wind": "N 15 mph",
    "rain": 0,
    "seas_near": "4\u20136 ft (to 8)",
    "seas_off": "6\u20139 ft (to 11)",
@@ -105,14 +105,14 @@
    },
    "ratings": {
     "bay": {
-     "score": 60,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "N 15\u201320 mph, 3.1 ft tide swing"
+     "score": 76,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "N 15 mph, 3.1 ft tide swing"
     },
     "surf": {
-     "score": 5,
+     "score": 10,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
@@ -126,14 +126,14 @@
      "why": "seas 6\u20139 ft (to 11) offshore, advisory out"
     },
     "rivers": {
-     "score": 66,
+     "score": 70,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
      "why": "normal flow, rising"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2026-12-24",
@@ -249,7 +249,7 @@
    "label": "Fri Dec 25",
    "air_high": 62,
    "cond": "Sunny",
-   "wind": "S 5\u201315 mph",
+   "wind": "SE 5\u201315 mph",
    "rain": 0,
    "seas_near": "2\u20133 ft",
    "seas_off": "2\u20133 ft",
@@ -323,14 +323,14 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "S 5\u201315 mph, 2.9 ft tide swing"
+     "why": "SE 5\u201315 mph, 2.9 ft tide swing"
     },
     "surf": {
      "score": 54,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 2\u20133 ft, S wind"
+     "why": "seas 2\u20133 ft, SE wind"
     },
     "offshore": {
      "score": 66,
