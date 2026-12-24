@@ -10,8 +10,8 @@
   panel.innerHTML = `<div class="ask-h"><span class="ask-logo">${UD.LOGO}</span><div><b>Ask Updraft</b><small id="ask-where"></small></div><button class="ask-x" aria-label="Close">✕</button></div>
     <div class="ask-log" id="ask-log" aria-live="polite"></div>
     <div class="ask-sugg" id="ask-sugg"></div>
-    <form class="ask-f" id="ask-f"><input id="ask-q" type="text" autocomplete="off" maxlength="200" placeholder="Ask about the weather…" aria-label="Your question"><button aria-label="Send">➤</button></form>
-    <p class="ask-note">Answers come from the National Weather Service and other official data. For warnings, always follow the NWS and local officials.</p>`;
+    <form class="ask-f" id="ask-f"><input id="ask-q" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" maxlength="200" placeholder="Ask about the weather…" aria-label="Your question"><button type="button" class="ask-mic" id="ask-mic" aria-label="Ask out loud" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="ask-send" aria-label="Send">➤</button></form>
+    <p class="ask-note"><span class="long">Answers come from the National Weather Service and other official data. </span>For warnings, always follow the NWS and local officials.</p>`;
   document.body.append(panel);
   const log = $('#ask-log', panel), q = $('#ask-q', panel);
   let place = UD.loc, F = null, Fat = 0;
@@ -192,8 +192,42 @@
   setWhere();
   say(`Hi! Ask me anything about the weather${UD.chosen ? ' in <b>' + esc(UD.label(UD.loc)) + '</b>' : ''}, or anywhere in the US.`);
   sugg(UD.chosen ? ['Will it rain today?', 'How cold tonight?', 'Any storms coming?', 'What should I wear?'] : ['Weather in Chicago tomorrow?', 'Any hurricanes?', 'Rain in Miami this weekend?']);
+  /* ---------------- phones */
+  const phone = () => matchMedia('(max-width: 560px), (pointer: coarse)').matches;
+  // keep the panel exactly the size of what's visible above the keyboard (iPhone and Android resize differently)
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!panel.classList.contains('open') || !vv || !matchMedia('(max-width: 560px)').matches) { panel.style.height = panel.style.top = ''; return; }
+    panel.style.height = vv.height + 'px'; panel.style.top = vv.offsetTop + 'px';
+    log.scrollTop = log.scrollHeight;
+  };
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  // speak a question (Chrome on Android, Safari on iPhone)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('#ask-mic', panel);
+  if (SR) {
+    mic.hidden = false; let rec = null;
+    mic.onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1;
+      mic.classList.add('on'); q.placeholder = 'Listening…';
+      rec.onresult = e => { const r = e.results[e.results.length - 1]; q.value = r[0].transcript; if (r.isFinal) { rec.stop(); ask(q.value); } };
+      rec.onend = rec.onerror = () => { mic.classList.remove('on'); q.placeholder = 'Ask about the weather…'; rec = null; };
+      try { rec.start(); } catch (e) { rec = null; mic.classList.remove('on'); }
+    };
+  }
+  // the phone's back button / swipe closes the chat instead of leaving the page
+  let pushed = false;
+  addEventListener('popstate', () => { if (pushed && panel.classList.contains('open')) { pushed = false; UD.chat.close(true); } });
   UD.chat = {
-    open() { panel.classList.add('open'); document.body.classList.add('ask-on'); setTimeout(() => q.focus(), 60); },
-    close() { panel.classList.remove('open'); document.body.classList.remove('ask-on'); const b = $('.ask-btn'); if (b) b.focus(); },
+    open() {
+      panel.classList.add('open'); document.body.classList.add('ask-on');
+      if (phone()) { if (!pushed) { history.pushState({ask: 1}, ''); pushed = true; } fit(); }
+      else setTimeout(() => q.focus(), 60);   // on phones the keyboard waits until they tap the box, so the suggestions stay in view
+    },
+    close(fromBack) {
+      panel.classList.remove('open'); document.body.classList.remove('ask-on'); q.blur(); fit();
+      if (pushed && !fromBack) { pushed = false; history.back(); }
+      const b = $('.ask-btn'); if (b && !phone()) b.focus();
+    },
   };
 })();

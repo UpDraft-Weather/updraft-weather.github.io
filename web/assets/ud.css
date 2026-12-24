@@ -311,7 +311,28 @@ body.ask-on .ask-btn{display:none}
 .ask-f input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 12px}
 .ask-f button{width:44px;height:44px;border-radius:12px;border:0;background:var(--cyan);color:var(--ink);font-size:17px;cursor:pointer}
 .ask-note{margin:0;padding:0 14px 10px;font-size:11px;color:var(--dim)}
-@media (max-width:560px){.ask{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}.ask-btn span{display:none}.ask-btn{padding:0;width:52px;justify-content:center}}
+.ask-f .ask-mic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 44px}
+.ask-f .ask-mic.on{background:#FF4D6D;border-color:#FF4D6D;animation:askpulse 1.2s infinite}
+@keyframes askpulse{50%{box-shadow:0 0 0 6px rgba(255,77,109,.25)}}
+.ask-log{overscroll-behavior:contain}
+/* phones: the whole screen, sized to what's above the keyboard, clear of the notch and home bar */
+@media (max-width:560px){
+  .ask{top:0;right:0;bottom:auto;left:0;width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}
+  .ask-h{padding:calc(10px + env(safe-area-inset-top)) 12px 10px 14px}
+  .ask-logo svg{width:26px;height:26px}
+  .ask-x{width:44px;height:44px;font-size:17px}
+  .ask-log{padding:12px;gap:9px}
+  .ask .msg{font-size:15px;max-width:90%}
+  .ask-sugg{flex-wrap:nowrap;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:12px}
+  .ask-sugg::-webkit-scrollbar{display:none}
+  .ask-sugg button{flex:0 0 auto;font-size:13.5px;padding:9px 13px;white-space:nowrap}
+  .ask-f{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .ask-note{padding:0 12px 8px;font-size:10.5px}
+  .ask-note .long{display:none}
+  .ask-f:focus-within ~ .ask-note{display:none}
+  body.ask-on{overflow:hidden;overscroll-behavior:none}
+  .ask-btn span{display:none}.ask-btn{padding:0;width:52px;justify-content:center}
+}
 
 /* "rain at your spot" bar (home, radar, app) */
 .ncb{--nc:#34D399;display:grid;grid-template-columns:1fr minmax(120px,180px);grid-template-rows:auto auto;gap:2px 14px;align-items:center;font-size:13.5px;line-height:1.35}
