@@ -331,8 +331,6 @@
   #minimap { display: block; width: 100%; height: 400px; border: 0; background: #0D1A3F; border-radius: 14px; }  /* the real radar: smooth loop, future radar, rain-at-your-spot bar */
   .radarfull { display: block; margin-top: 10px; text-align: center; color: var(--cyan); font-weight: 800; font-size: 14px; text-decoration: none; padding: 8px; }
   .radarlink .open { z-index: 500; }
-  #minimap .leaflet-control-attribution { font-size: 9px; background: rgba(7,13,34,.6); color: rgba(255,255,255,.5); }
-  #minimap .leaflet-control-attribution a { color: rgba(255,255,255,.6); }
   .mdot { width: 14px; height: 14px; border-radius: 50%; background: var(--cyan); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(61,220,255,.25); }
   .tabbar { view-transition-name: tabbar; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(5, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(7,13,34,.92); backdrop-filter: blur(18px) saturate(150%);
@@ -367,6 +365,64 @@
 /* Ask Updraft (opens the assistant on the forecast screen) */
 .askb{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;width:54px;height:54px;border-radius:50%;border:0;background:#3DDCFF;color:#0A1430;
   display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.45);text-decoration:none}
+
+/* Ask Updraft and the rain-at-your-spot bar: the website's own styles (assets/ud.css), copied so the app's look stays its own */
+.ask,.ncb{--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.18);--dim:rgba(255,255,255,.55);--muted:rgba(255,255,255,.72);--cyan:#3DDCFF;--cyan2:#8FE3FF;--ink:#070D22}
+.ask{background:#0B1638;border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);color:#fff;font-family:inherit}
+.ask{position:fixed;right:18px;bottom:18px;z-index:1300;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100vh - 36px));display:none;flex-direction:column;
+  background:#0B1736;border:1px solid var(--line2);border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.ask.open{display:flex}
+.ask-h{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--line)}
+.ask-logo svg{width:30px;height:30px;display:block}.ask-h b{display:block;font-size:15.5px}.ask-h small{display:block;color:var(--dim);font-size:12px}
+.ask-x{margin-left:auto;width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.07);color:#fff;font-size:15px;cursor:pointer}
+.ask-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.45}
+.msg.bot{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.me{background:var(--cyan);color:var(--ink);font-weight:600;border-bottom-right-radius:5px;align-self:flex-end}
+.msg a{font-weight:650}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:askdot 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes askdot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ask-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.ask-sugg button{font:inherit;font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:99px;background:rgba(61,220,255,.1);border:1px solid rgba(61,220,255,.3);color:var(--cyan2);cursor:pointer}
+.ask-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.ask-f input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 12px}
+.ask-f button{width:44px;height:44px;border-radius:12px;border:0;background:var(--cyan);color:var(--ink);font-size:17px;cursor:pointer}
+.ask-note{margin:0;padding:0 14px 10px;font-size:11px;color:var(--dim)}
+.ask-f .ask-mic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 44px}
+.ask-f .ask-mic.on{background:#FF4D6D;border-color:#FF4D6D;animation:askpulse 1.2s infinite}
+@keyframes askpulse{50%{box-shadow:0 0 0 6px rgba(255,77,109,.25)}}
+.ask-log{overscroll-behavior:contain}
+.ncb{--nc:#34D399;display:grid;grid-template-columns:1fr minmax(120px,180px);grid-template-rows:auto auto;gap:2px 14px;align-items:center;font-size:13.5px;line-height:1.35}
+.ncb.soon{--nc:#FFC94D}.ncb.wet{--nc:#3DDCFF}.ncb.heavy{--nc:#FF7A90}
+.ncb-t{grid-row:1/3;display:flex;gap:9px;align-items:baseline;min-width:0}
+.ncb-t b{font-weight:700}
+.ncb-dot{width:8px;height:8px;border-radius:50%;background:var(--nc);flex:0 0 8px;transform:translateY(-1px)}
+.ncb.soon .ncb-dot,.ncb.heavy .ncb-dot{animation:ncp 1.8s infinite}
+@keyframes ncp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--nc) 60%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.ncb-bars{display:flex;align-items:flex-end;gap:3px;height:26px}
+.ncb-bars i{flex:1;border-radius:2px 2px 0 0;background:var(--nc);min-height:2px}
+.ncb-x{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.ncb-home{margin-top:14px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+/* phones: the whole screen, sized to what's above the keyboard, clear of the notch and home bar */
+@media (max-width:560px){
+  .ask{top:0;right:0;bottom:auto;left:0;width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}
+  .ask-h{padding:calc(10px + env(safe-area-inset-top)) 12px 10px 14px}
+  .ask-logo svg{width:26px;height:26px}
+  .ask-x{width:44px;height:44px;font-size:17px}
+  .ask-log{padding:12px;gap:9px}
+  .ask .msg{font-size:15px;max-width:90%}
+  .ask-sugg{flex-wrap:nowrap;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding:12px}
+  .ask-sugg::-webkit-scrollbar{display:none}
+  .ask-sugg button{flex:0 0 auto;font-size:13.5px;padding:9px 13px;white-space:nowrap}
+  .ask-f{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .ask-note{padding:0 12px 8px;font-size:10.5px}
+  .ask-note .long{display:none}
+  .ask-f:focus-within ~ .ask-note{display:none}
+  body.ask-on{overflow:hidden;overscroll-behavior:none}
+}
+.nccard:has(#appnc[hidden]){display:none}
+.nccard .ncb{grid-template-columns:1fr 120px}
 </style>
 </head>
 <body>
@@ -389,7 +445,7 @@
     <span class="go">Install</span>
   </button>
 
-  <a class="askb" href="forecast.html?ask=1" aria-label="Ask Updraft about the weather"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></a>
+  <a class="askb" id="askb" href="forecast.html?ask=1" aria-label="Ask Updraft about the weather"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg></a>
   <div class="err" id="err"></div>
   <div class="find" id="find" role="dialog" aria-label="Find a place"><div class="find-in"><div class="find-top"><input id="find-q" type="search" placeholder="Town, City, ST or ZIP code" autocomplete="off" aria-label="Town or ZIP code"><button id="find-x" aria-label="Close">✕</button></div><div class="find-res" id="find-res"></div></div></div>
 
@@ -409,6 +465,7 @@
 
   <div id="alerts"></div>
 
+  <section class="card nccard" aria-label="Rain at your location"><div class="label">Rain at your spot</div><div id="appnc" hidden></div></section>
   <section class="card notify" id="notify" hidden>
     <div class="label">Alerts on this phone <span id="notify-tag"></span></div>
     <div id="notify-body"></div>
@@ -418,6 +475,7 @@
 
   <section class="card"><div class="label">Next 24 hours</div><div class="hours" id="hours"></div></section>
 
+  <section class="card"><div class="label">Live radar <span id="radarname"></span></div><div class="radar"><iframe id="minimap" title="Live radar loop around your location" loading="lazy" allow="fullscreen"></iframe></div><a class="radarfull" href="radar.html">Open full radar ›</a></section>
   <section class="card"><div class="label">Rain <span id="rainnote"></span></div><div class="rain" id="rain"></div></section>
 
   <section class="card"><div class="label">7-day forecast</div><div id="days"></div></section>
@@ -425,7 +483,6 @@
   <a class="nmini spon" data-sponsor hidden style="margin-bottom:12px;text-decoration:none;color:inherit"></a>
   <section class="grid" id="tiles"></section>
 
-  <section class="card"><div class="label">Live radar <span id="radarname"></span></div><div class="radar"><iframe id="minimap" title="Live radar loop around your location" loading="lazy" allow="fullscreen"></iframe></div><a class="radarfull" href="radar.html">Open full radar ›</a></section>
   </main>
 
   <div id="v-fishing" hidden>
@@ -469,6 +526,7 @@
 <div class="pointer" id="pointer" aria-hidden="true"><span id="pointer-t">Tap here</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg></div>
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Turn on storm alerts"><div class="in" id="onb-in"></div></div>
 
+<script src="assets/ud.js" defer></script>
 <script>
 'use strict';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -608,6 +666,22 @@ function where() {
   if (current === '@gps' && gps) return gps;
   return places.find(p => p.name === current) || mine.find(p => p.name === current) || TOWN_PLACES.find(p => p.name === current) || null;
 }
+/* the website's shared script (assets/ud.js, loaded after this one): Ask Updraft opens right here, and the
+   rain-at-your-spot bar (radar now, next two hours, lightning within 10 miles) sits under the current conditions */
+function udReady(fn) { if (window.UD && UD.nowcastBar) fn(); else addEventListener('load', () => { if (window.UD && UD.nowcastBar) fn(); }, {once: true}); }
+function udPlace(loc) { UD.loc = {name: loc.name, lat: +loc.lat, lon: +loc.lon, region: loc.region || ''}; UD.chosen = true; if (UD.chat && UD.chat.setPlace) UD.chat.setPlace(UD.loc); }
+let ncKey = '';
+function showNowcast(loc) {
+  udReady(() => {
+    udPlace(loc);
+    const key = (+loc.lat).toFixed(3) + ',' + (+loc.lon).toFixed(3); if (key === ncKey) return; ncKey = key;
+    UD.nowcastBar($('appnc'), {name: loc.name, lat: +loc.lat, lon: +loc.lon}, {label: false});
+  });
+}
+$('askb').addEventListener('click', e => {
+  if (!(window.UD && UD.openChat)) return;   // not loaded (offline?): the link opens the website's page instead
+  e.preventDefault(); const l = where(); if (l) udPlace(l); UD.openChat();
+});
 /* search any town or ZIP code (Open-Meteo place search; ZIP codes via Zippopotam) */
 function openFind() {
   const f = $('find'); f.classList.add('show'); const q = $('find-q'); q.value = ''; $('find-res').innerHTML = ''; setTimeout(() => q.focus(), 50);
@@ -644,6 +718,7 @@ function showErr(msg) { const e = $('err'); e.textContent = msg; e.style.display
 async function load() {
   const loc = where();
   if (!loc) { showWelcome(); return; }        // no place chosen yet (first open)
+  showNowcast(loc);
   if (loading) return; loading = true; spin(true); showErr('');
   const cacheKey = 'data:' + (current === '@gps' ? '@gps' : loc.name);
   const cached = store.get(cacheKey, null);
@@ -1026,24 +1101,14 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showVie
 document.querySelectorAll('.tabbar a[data-v]').forEach(a => a.onclick = e => { e.preventDefault(); showView(a.dataset.v); scrollTo({top: 0, behavior: 'smooth'}); });
 addEventListener('hashchange', () => showView(location.hash === '#fishing' ? 'fishing' : 'weather'));
 
-/* ---------- live radar map (loads when it scrolls into view) ---------- */
-let mini = null, miniLoc = null, leafletP = null;
-function needLeaflet() {
-  if (window.L && document.querySelector('link[href*="leaflet.min.css"]')) return Promise.resolve();
-  if (leafletP) return leafletP;
-  leafletP = new Promise((res, rej) => {
-    let n = 0; const done = () => { if (++n === 2) res(); };  // map style and map code both ready
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; css.onload = done; css.onerror = done; document.head.append(css);
-    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = done; js.onerror = rej; document.head.append(js);
-  });
-  return leafletP;
-}
+/* ---------- live radar: the website's radar in its compact form (loads when it scrolls into view) ---------- */
+let miniLoc = null;
 function showRadar(loc) {
-  // the website's radar in its compact form (same smooth loop, future radar, storm paths and the rain-at-your-spot bar)
+  // same smooth loop, future radar and storm paths as the website
   miniLoc = loc;
   const box = $('minimap');
   const draw = () => { const l = miniLoc;   // always the place chosen last
-    const src = `radar.html?embed=1&nc=1&lat=${(+l.lat).toFixed(4)}&lon=${(+l.lon).toFixed(4)}&name=${encodeURIComponent(l.name || '')}&region=${encodeURIComponent(l.region || '')}&z=8`;
+    const src = `radar.html?embed=1&lat=${(+l.lat).toFixed(4)}&lon=${(+l.lon).toFixed(4)}&name=${encodeURIComponent(l.name || '')}&region=${encodeURIComponent(l.region || '')}&z=8`;
     if (box.getAttribute('src') !== src) box.src = src; $('radarname').textContent = l.name || ''; };
   if (box.getAttribute('src') || !('IntersectionObserver' in window)) { draw(); return; }
   if (!box.dataset.watch) {

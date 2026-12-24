@@ -224,6 +224,7 @@
       if (phone()) { if (!pushed) { history.pushState({ask: 1}, ''); pushed = true; } fit(); }
       else setTimeout(() => q.focus(), 60);   // on phones the keyboard waits until they tap the box, so the suggestions stay in view
     },
+    setPlace(l) { if (l && (!place || l.lat !== place.lat || l.lon !== place.lon)) { place = l; setWhere(); } },   // the app's place changed
     close(fromBack) {
       panel.classList.remove('open'); document.body.classList.remove('ask-on'); q.blur(); fit();
       if (pushed && !fromBack) { pushed = false; history.back(); }
