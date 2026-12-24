@@ -263,12 +263,16 @@ def main() -> int:
     cfg = json.loads((ROOT / "config.json").read_text())
     tz = ZoneInfo(cfg.get("timezone", "America/Chicago"))
     state = load_state()
-    valid = latest_valid()
-    if state.get("last_valid") == valid.isoformat() and not args.dry:
-        print(f"Rain nowcast: no new radar since {valid:%H:%M}Z")
+    try:      # a network blip skips this pass quietly; the next one (minutes away) tries again
+        valid = latest_valid()
+        if state.get("last_valid") == valid.isoformat() and not args.dry:
+            print(f"Rain nowcast: no new radar since {valid:%H:%M}Z")
+            return 0
+        now_img, origin = mosaic("nexrad-n0q-900913")
+        prev_img, _ = mosaic("nexrad-n0q-900913-m10m")
+    except Exception as e:
+        print(f"Rain nowcast: radar data unavailable this pass ({type(e).__name__}: {str(e)[:120]})")
         return 0
-    now_img, origin = mosaic("nexrad-n0q-900913")
-    prev_img, _ = mosaic("nexrad-n0q-900913-m10m")
     res = nowcast(prev_img, now_img, origin)
     nowt = datetime.now(timezone.utc)
     for c in res["wet"]:
