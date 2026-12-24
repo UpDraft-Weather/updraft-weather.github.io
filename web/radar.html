@@ -157,6 +157,16 @@ body>footer,.strip{display:none}
 .shbox{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));padding:14px 16px;z-index:900}
 .shbox .hd{display:flex;align-items:center;justify-content:space-between}.shbox .hd b{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan2)}
 .shbox .x{background:none;border:0;color:var(--dim);font-size:22px;line-height:1}
+/* radar site picker */
+.ago .site-b{font:inherit;color:var(--cyan2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.pick{max-height:min(560px,calc(100% - 40px));display:flex;flex-direction:column}
+.pick input{margin:10px 0 8px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 12px}
+.pick .pl{overflow:auto;margin:0 -6px;overscroll-behavior:contain}
+.pick .pl button{display:flex;width:100%;align-items:baseline;gap:10px;padding:9px 8px;border:0;border-radius:9px;background:none;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.pick .pl button:hover,.pick .pl button.on{background:rgba(61,220,255,.12)}
+.pick .pl b{min-width:44px;font-variant-numeric:tabular-nums}.pick .pl span{flex:1;color:var(--muted)}.pick .pl i{font-style:normal;color:var(--dim);font-size:12px}
+.rsite{background:rgba(10,14,27,.9);color:#fff;border:1px solid rgba(61,220,255,.7);border-radius:6px;font:700 10.5px Inter,sans-serif;padding:2px 5px;white-space:nowrap;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.rsite.on{background:#3DDCFF;color:#0A1430}
 .shbar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.shbar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
 .shbox video{display:block;width:100%;border-radius:10px;margin-top:10px;background:#000}
 .shact{display:flex;gap:8px;margin-top:12px}.shact .btn{flex:1;text-align:center;justify-content:center}
@@ -242,6 +252,12 @@ body:has(#panel:not(.closed)) .ask-btn{display:none}
     <video id="shvid" playsinline muted loop autoplay hidden></video>
     <div class="shact" id="shact" hidden><button class="btn" id="shgo">Share</button><a class="btn ghost" id="shdl" download>Download</a></div>
   </div>
+  <div class="ov glass shbox pick" id="pick" role="dialog" aria-label="Choose a radar" hidden>
+    <div class="hd"><b>Choose a radar</b><button class="x" id="pickx" aria-label="Close">×</button></div>
+    <input id="pickq" type="search" placeholder="Search by city, state or ID (e.g. KHGX)" aria-label="Search radars" autocomplete="off">
+    <div class="pl" id="pickl"></div>
+    <p class="dim" style="font-size:11.5px;margin:8px 2px 0">Or tap a radar on the map. Auto follows the radar closest to where you're looking.</p>
+  </div>
   <a class="ov glass emb-open" href="radar.html" target="_top">Full radar ↗</a>
   <section class="ov glass sheet" id="sheet" aria-label="Storms and radar timeline">
     <button class="sum" id="sum" aria-expanded="false" aria-controls="sbody"><span class="dot"></span><span class="tx" id="sumt"><b>Checking for storms…</b></span>
@@ -290,8 +306,9 @@ UD.boot('radar.html', async LOC => {
   const on = new Set(embedded ? ['radar', 'warn', 'storms'] : pref.on);
   let spcDay = pref.spcDay || 1;
   { const u = new URLSearchParams(location.search); if (u.get('spc')) { on.add('spc'); spcDay = Math.min(3, Math.max(1, +u.get('spc') || 1)); } }
+  let pin = embedded ? null : pref.pin || null;   // a radar the visitor chose (3-letter ID), or null = the closest one
   let legMini = pref.legMini !== undefined ? !!pref.legMini : true;   // phones: the key starts small; tap it to open
-  const save = () => embedded || UD.store.set('radar', {legMini, base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
+  const save = () => embedded || UD.store.set('radar', {legMini, base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, pin, v: 2});
 
   /* map */
   const q = new URLSearchParams(location.search);
@@ -533,7 +550,9 @@ UD.boot('radar.html', async LOC => {
     radarDown = null; l3src = false;
     if (mode === 'hd' || mode === 'vel') {
       await Promise.race([radarsReady, new Promise(r => setTimeout(r, 4000))]);
-      const c = map.getCenter(), cands = nearestList(c.lat, c.lng).filter(([d]) => d < 260).slice(0, 3);
+      const c = map.getCenter(); let cands = nearestList(c.lat, c.lng).filter(([d]) => d < 260).slice(0, 3);
+      const P = pin && RADARS.find(R => R[0] === pin);   // the visitor picked this radar: it comes first, wherever the map is
+      if (P) cands = [[0, P], ...cands.filter(([, R]) => R[0] !== pin)].slice(0, 3);
       primary = cands.length ? cands[0][1][0] : null;
       const what = mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity', fresh = t => Date.now() - t < 20 * 60e3;
       for (const [, R] of cands) {
@@ -662,27 +681,25 @@ UD.boot('radar.html', async LOC => {
     i = Math.max(0, Math.min(i, total() - 1)); idx = i;
     const L = frames.length - 1, fut = i > L, A = allF(), F = A[i];
     if (F && !map.hasLayer(F.layer)) F.layer.addTo(map);
-    // smooth: the new scan fades in on top, then the old one fades out underneath (no dip in brightness between
-    // scans); when the visitor drags the timeline the change is instant
-    const fade = !!timer && !scrubbing, prevI = lastShown; lastShown = i;
-    if (UD.L3 && UD.L3.R) UD.L3.R.fadeNext = fade;
+    // each scan is shown exactly as the radar saw it: a clean cut from one to the next, never two blended together
+    lastShown = i;
+    if (UD.L3 && UD.L3.R) UD.L3.R.fadeNext = false;
     A.forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(), onNow = k === i;
-      if (c) { c.style.transition = !fade ? 'none' : onNow ? 'opacity .32s ease-out' : 'opacity .22s ease-in .3s'; if (!fade || k !== prevI) c.style.transform = ''; }
+      if (c) { c.style.transition = 'none'; c.style.transform = ''; }
       f.layer.setOpacity(on.has('radar') && onNow ? opacity : 0); });
-    if (fade && prevI != null && prevI !== i) glide(prevI, i);
     const n = Math.max(1, total() - 1), pct = i / n * 100;
     $('#knob').style.left = pct + '%'; $('#knob').classList.toggle('f', fut); $('#fill').style.width = Math.min(pct, L / n * 100) + '%'; $('#tlr').value = i;
     const t = F.t;
     $('#tm').textContent = fut && F.lead >= 360 ? new Date(t).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ}) : UD.time(t, TZ);
     if (fut) $('#ago').innerHTML = `<span class="live fut">FORECAST</span>${lead(F.lead)} · HRRR model, not radar`;
     else { const ago = Math.round((Date.now() - t) / 60e3);
-      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · ${rid(site)}` : ''}${radarDown ? ` · <span style="color:#FFC94D">${radarDown} down</span>` : ''}`; }
+      $('#ago').innerHTML = `<span class="live ${i === L ? '' : 'off'}">${i === L ? 'LIVE' : 'PAST'}</span>${ago <= 1 ? 'just now' : ago + ' min ago'}${site ? ` · <button class="site-b" title="Choose a radar">${rid(site)}${pin ? '' : ' (auto)'} ▾</button>` : mode === 'hd' || mode === 'vel' ? '' : ` · <button class="site-b" title="Choose a radar">Pick a radar ▾</button>`}${radarDown ? ` · <span style="color:#FFC94D">${radarDown} down</span>` : ''}`; }
     stormsAt(t);
   }
   /* smooth motion: between two scans, estimate how far the rain moved on screen (one shift for the whole view, found by
      matching small copies of both frames), then slide the old frame forward and the new one in from behind while they
      cross-fade, so storms glide instead of jumping. Nothing is downloaded for this. */
-  let smooth = pref.smooth !== false;
+  const smooth = false;   // (blending between scans was retired: frames cut cleanly)
   const MV = new Map();
   const viewKey = () => { const c = map.getCenter(); return `${map.getZoom()}|${c.lat.toFixed(3)}|${c.lng.toFixed(3)}|${map.getSize().x}`; };
   function sampleAlpha(layer, w, h, sx) {   // the frame's tiles as they sit on screen, shrunk to w x h (alpha only)
@@ -738,6 +755,36 @@ UD.boot('radar.html', async LOC => {
   const SPEEDS = [1, 2, .5];
   $('#spd').textContent = speed + '×';
   $('#futb').onclick = () => setFut(!futOn);
+  /* choosing the radar: a list (nearest first, searchable) and the radars themselves on the map while it is open */
+  const siteG = Lf.layerGroup();
+  function setPin(id) {
+    pin = id; save(); closePick();
+    if (id) { const R = RADARS.find(x => x[0] === id), c = map.getCenter();
+      if (R && km(c.lat, c.lng, R[2], R[3]) > 150) map.setView([R[2], R[3]], Math.max(7, Math.min(map.getZoom(), 9))); }
+    if (mode !== 'hd' && mode !== 'vel') mode = 'hd';
+    drawLayers(); buildFrames();
+  }
+  function pickList() {
+    const q = $('#pickq').value.trim().toLowerCase(), c = map.getCenter();
+    const rows = nearestList(c.lat, c.lng).filter(([, R]) => !q || rid(R).toLowerCase().includes(q) || String(R[1]).toLowerCase().includes(q)).slice(0, q ? 60 : 25);
+    $('#pickl').innerHTML = (q ? '' : `<button data-id="" class="${pin ? '' : 'on'}"><b>Auto</b><span>Nearest radar to the map${!pin && site ? ' · now ' + rid(site) : ''}</span></button>`)
+      + rows.map(([d, R]) => `<button data-id="${R[0]}" class="${pin === R[0] ? 'on' : ''}"><b>${rid(R)}</b><span>${esc(R[1])}</span><i>${Math.round(d * .621)} mi</i></button>`).join('')
+      + (rows.length ? '' : '<p class="dim" style="font-size:13px;padding:8px">No radar matches that.</p>');
+    UD.$$('#pickl button').forEach(b => b.onclick = () => setPin(b.dataset.id || null));
+  }
+  function openPick() {
+    $('#pick').hidden = false; $('#pickq').value = ''; pickList();
+    siteG.clearLayers();
+    RADARS.forEach(R => Lf.marker([R[2], R[3]], {icon: Lf.divIcon({className: '', html: `<div class="rsite ${(pin || (site && site[0])) === R[0] ? 'on' : ''}">${rid(R)}</div>`, iconSize: null}), keyboard: false, zIndexOffset: 900})
+      .on('click', () => setPin(R[0])).addTo(siteG));
+    siteG.addTo(map);
+    if (innerWidth > 560) setTimeout(() => $('#pickq').focus(), 50);
+  }
+  function closePick() { $('#pick').hidden = true; map.removeLayer(siteG); }
+  $('#pickq').oninput = pickList;
+  $('#pickx').onclick = closePick;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pick').hidden) closePick(); });
+  $('#ago').addEventListener('click', e => { if (e.target.closest('.site-b')) openPick(); });
   $('#legend').onclick = () => { if (innerWidth > 560) return; legMini = !legMini; save(); legend(); };
   $('#spd').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('#spd').textContent = speed + '×'; save(); };
   addEventListener('keydown', e => {
@@ -750,7 +797,7 @@ UD.boot('radar.html', async LOC => {
   // (every minute for the full-resolution feed: one small request to NOAA's archive on Amazon, not to the NWS servers)
   let chk = 0;
   setInterval(async () => { if (document.hidden || (!l3src && ++chk % 2)) return; const l = frames[frames.length - 1]; const list = await frameList(); if (l && list.length && list[list.length - 1].name !== l.name) buildFrames(); }, 60e3);
-  map.on('moveend', () => { if (mode !== 'hd' && mode !== 'vel') return; const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
+  map.on('moveend', () => { if (pin || (mode !== 'hd' && mode !== 'vel')) return; const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
     const want = d < 260 ? R[0] : null;   // the closest radar now (or none)
     if (want !== primary) { clearTimeout(map._r); map._r = setTimeout(buildFrames, 700); } });
 
@@ -865,7 +912,7 @@ UD.boot('radar.html', async LOC => {
   function drawLayers() {
     $('#layers').innerHTML = LAYERS.map(([k, ic, n, s]) => `<button class="lay ${on.has(k) ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${on.has(k)}"><span class="ic">${ic}</span><span class="t"><b>${n}</b><small>${typeof s === 'function' ? s() : s}</small></span><span class="sw"></span></button>`
       + (k === 'radar' && on.has('radar') ? `<div class="chips">${MODES.map(([m, t]) => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${t}</button>`).join('')}</div>`
-        + `<div class="chips"><button data-o="fut" class="${futOn ? 'on' : ''}" aria-pressed="${futOn}">Future radar</button><button data-o="smooth" class="${smooth ? 'on' : ''}" aria-pressed="${smooth}">Smooth motion</button></div>` : '')
+        + `<div class="chips"><button data-o="fut" class="${futOn ? 'on' : ''}" aria-pressed="${futOn}">Future radar</button><button data-o="site" class="${pin ? 'on' : ''}">Radar: ${pin ? rid(RADARS.find(R => R[0] === pin) || [pin]) : 'Auto' + (site ? ' · ' + rid(site) : '')} ▾</button></div>` : '')
       + (k === 'rain' && on.has('rain') ? `<div class="chips">${RAIN.map(([t, v]) => `<button data-r="${v}" class="${v === rainLayer ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')
       + (k === 'spc' && on.has('spc') ? `<div class="chips">${['Today', 'Tomorrow', 'Day 3'].map((t, i) => `<button data-d="${i + 1}" class="${i + 1 === spcDay ? 'on' : ''}">${t}</button>`).join('')}</div>` : '')).join('');
     UD.$$('#layers .lay').forEach(b => b.onclick = () => { const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k);
@@ -873,8 +920,7 @@ UD.boot('radar.html', async LOC => {
     UD.$$('#layers [data-m]').forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; mode = b.dataset.m; save(); drawLayers(); buildFrames(); });
     UD.$$('#layers [data-o]').forEach(b => b.onclick = () => {
       if (b.dataset.o === 'fut') { setFut(!futOn); return; }
-      else { smooth = !smooth; allF().forEach(f => { const c = f.layer.getContainer && f.layer.getContainer(); if (c) c.style.transform = ''; }); }
-      save(); drawLayers(); });
+      if (b.dataset.o === 'site') openPick(); });
     UD.$$('#layers [data-d]').forEach(b => b.onclick = () => { spcDay = +b.dataset.d; spcT = 0; spcNote = 'Loading…'; save(); loadSPC(); drawLayers(); });
     UD.$$('#layers [data-r]').forEach(b => b.onclick = () => { rainLayer = b.dataset.r; rainTL.setUrl(UD.IEM(rainLayer)); save(); apply(); });
     $('#bases').innerHTML = Object.entries(BASES).map(([k, b]) => `<button class="${k === base ? 'on' : ''}" data-b="${k}" aria-pressed="${k === base}"><span style="background-image:url('${b.thumb}')"></span><em>${b.name}</em></button>`).join('');
