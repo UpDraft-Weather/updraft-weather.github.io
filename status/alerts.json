@@ -1,9 +1,10 @@
 {
   "post_times": [
-    "2026-12-23T11:01:33-06:00"
+    "2026-12-24T12:50:56-06:00"
   ],
   "posted": {
     "KHGX.FZ.A.0004": {
+      "cleared": "replaced",
       "event": "Freeze Watch",
       "post_id": "116617671414178_1113487331744364",
       "posted_at": "2026-12-23T11:01:33-06:00",
@@ -15,6 +16,21 @@
         "Pearland"
       ],
       "until_iso": "2026-12-25T08:00:00-06:00"
+    },
+    "KHGX.FZ.W.0007": {
+      "event": "Freeze Warning",
+      "post_id": "116617671414178_1114607911632306",
+      "posted_at": "2026-12-24T12:50:56-06:00",
+      "push_id": "f483f460-24fd-4605-9d40-65f911949dcb",
+      "towns": [
+        "Angleton",
+        "Lake Jackson",
+        "Freeport",
+        "West Columbia",
+        "Alvin",
+        "Pearland"
+      ],
+      "until_iso": "2026-12-25T09:00:00-06:00"
     },
     "KHGX.SV.A.0737": {
       "cleared": "2026-12-23T04:58:17-06:00",
