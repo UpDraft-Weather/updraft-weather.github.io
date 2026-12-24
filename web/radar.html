@@ -244,6 +244,7 @@ body:has(#panel:not(.closed)) .ask-btn{display:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="assets/ud.js"></script>
+<script src="assets/l3.js"></script>
 <script>
 if (/[?&]embed=1\b/.test(location.search)) document.documentElement.classList.add('embed');
 if (/[?&]nc=1\b/.test(location.search)) document.documentElement.classList.add('nc');
@@ -277,6 +278,7 @@ UD.boot('radar.html', async LOC => {
   map.createPane('labels'); map.getPane('labels').style.zIndex = 460; map.getPane('labels').style.pointerEvents = 'none';
   map.createPane('alerts'); map.getPane('alerts').style.zIndex = 440;
   map.createPane('spc'); map.getPane('spc').style.zIndex = 410;
+  map.createPane('light'); map.getPane('light').style.zIndex = 255; map.getPane('light').style.pointerEvents = 'none';   // just above the radar
   map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (Esri fallback/satellite) · Radar &amp; alerts: NOAA/NWS');
   const addScript = src => new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = rej; document.head.append(e); });
   let glReady = null;
@@ -386,6 +388,19 @@ UD.boot('radar.html', async LOC => {
   const SNOW = mkLUT(hexStops([[15, 'b5dcff'], [20, '8cc6ff'], [25, '5ea8ff'], [30, '3a86f0'], [35, '2563d6'], [40, '1f45b0'], [45, '3b2f9e'], [55, 'e9e6ff']]));
   const MIX = mkLUT(hexStops([[15, 'ffc6ee'], [22, 'f79ddc'], [30, 'ea6fcd'], [38, 'd246bb'], [46, 'a92aa0'], [55, '761d80'], [65, 'ffffff']]));
   const typeLUT = (r, g, b, a) => a < 100 ? LUT : (r > 175 && g > 175 && b > 175 && Math.abs(r - b) < 25) ? SNOW : (r < 160 && g > 200 && b > 200) ? MIX : LUT;
+  // full-resolution scans (assets/l3.js): each of the file's 256 codes gets its color; velocity in m/s, + = away
+  const VSTOPS = hexStops([[-40, 'e8ffe8'], [-30, '7dff7d'], [-20, '00e04a'], [-10, '00a03a'], [-3, '1d5e2a'], [-1, '5d6b60'], [1, '6b5d5d'], [3, '6a1d1d'], [10, 'b40e0e'], [20, 'ff2a2a'], [30, 'ff8a8a'], [40, 'ffe8e8']].map(([v, h]) => [v + 40, h]));
+  const VLUT = (() => { const o = new Uint8ClampedArray(81 * 4), st = VSTOPS;
+    for (let i = 0; i <= 80; i++) { let k = 0; while (k < st.length - 2 && st[k + 1][0] <= i) k++;
+      const [v0, r0, g0, b0] = st[k], [v1, r1, g1, b1] = st[k + 1], t = Math.max(0, Math.min(1, (i - v0) / (v1 - v0)));
+      o.set([r0 + (r1 - r0) * t, g0 + (g1 - g0) * t, b0 + (b1 - b0) * t, 225], i * 4); } return o; })();
+  const l3Pal = g => { const out = new Uint8Array(1024);
+    for (let c = 2; c < 256; c++) { const v = (g.thr[0] + (c - 2) * g.thr[1]) / 10;
+      if (g.code === 154) { const i = Math.max(0, Math.min(80, Math.round(v + 40))) * 4; out.set(VLUT.subarray(i, i + 4), c * 4); }
+      else if (v >= MIN - .5) { const i = Math.min(900, Math.round(v * 10)) * 4; out.set(LUT.subarray(i, i + 4), c * 4); } }
+    if (g.code === 154) out.set([150, 60, 220, 190], 4);   // range folded: the radar can't tell (purple)
+    return out; };
+  let l3src = false;   // the loop is the full-resolution feed
   const S = 512, PD = 16, N = 256 + 2 * PD;
   /* Radar images: each one is downloaded once and shared by the neighbouring tiles that also need it (the smoothing
      reads a tile's 8 neighbours), at most 8 downloads at a time, and tiles for a zoom level the map has already left
@@ -491,13 +506,24 @@ UD.boot('radar.html', async LOC => {
   const spaced = (times, n, gap) => { const out = []; for (let i = times.length - 1; i >= 0 && out.length < n; i--) {
     const t = new Date(times[i]); if (isNaN(t)) continue; if (!out.length || (out[0].t - t) >= gap * 60e3 - 20e3) out.unshift({t, time: times[i]}); } return out; };
   async function frameList() {
-    radarDown = null;
+    radarDown = null; l3src = false;
     if (mode === 'hd' || mode === 'vel') {
       await Promise.race([radarsReady, new Promise(r => setTimeout(r, 4000))]);
       const c = map.getCenter(), cands = nearestList(c.lat, c.lng).filter(([d]) => d < 260).slice(0, 3);
       primary = cands.length ? cands[0][1][0] : null;
       const what = mode === 'vel' ? 'storm-relative velocity' : 'super-res reflectivity', fresh = t => Date.now() - t < 20 * 60e3;
       for (const [, R] of cands) {
+        // 1) the radar's own full-resolution scans, from NOAA's public archive (every scan, sharp at any zoom)
+        if (UD.L3 && UD.L3.ok()) {
+          const sc = await UD.safe(UD.L3.list(R[0], mode === 'vel' ? 'N0G' : 'N0B', 70)) || [], sel = [];
+          for (let i = sc.length - 1; i >= 0 && sel.length < 14; i--) if (!sel.length || sel[0].t - sc[i].t >= 110e3) sel.unshift(sc[i]);
+          if (sel.length >= 3 && fresh(sel[sel.length - 1].t)) {
+            site = R; l3src = true;
+            srcNote = `${radarDown ? radarDown + ' is down for now · ' : ''}${rid(R)} ${R[1]} · ${mode === 'vel' ? 'velocity' : 'reflectivity'} at full resolution, every scan`;
+            return sel.map(x => ({t: x.t, name: x.key, l3: x.key}));
+          }
+        }
+        // 2) NOAA's map server (the same radar, drawn as map images)
         const ws = R[4] + R[0].toLowerCase(), layer = `${ws}_sr_${mode === 'vel' ? 'bvel' : 'bref'}`;
         const ts = spaced(await noaaTimes(ws, layer), 12, 3);
         const note = () => `${radarDown ? radarDown + ' is down for now · ' : ''}${rid(R)} ${R[1]} · ${what}`;
@@ -539,7 +565,7 @@ UD.boot('radar.html', async LOC => {
     loaded = 0;
     frames = list.map((x, i) => {
       const o = {opacity: 0, maxNativeZoom: x.native, maxZoom: 13, zIndex: 300 + i, className: 'radar-frame', keepBuffer: innerWidth < 700 ? 1 : 3, updateWhenZooming: false};
-      const layer = x.wms
+      const layer = x.l3 ? UD.L3.frame(x.l3, x.t, l3Pal) : x.wms
         ? new (x.clean ? CleanWMS : Lf.TileLayer.WMS)(x.wms.url, {...o, layers: x.wms.layers, time: x.wms.time, format: 'image/png', transparent: true, version: '1.3.0', crossOrigin: 'anonymous', ptype: !!x.ptype})
         : new (x.clean ? CleanTL : Lf.TileLayer)(UD.IEM(x.name), o);
       const f = {t: x.t, name: x.name, layer, ready: false};
@@ -610,6 +636,7 @@ UD.boot('radar.html', async LOC => {
     // smooth: the new scan fades in on top, then the old one fades out underneath (no dip in brightness between
     // scans); when the visitor drags the timeline the change is instant
     const fade = !!timer && !scrubbing, prevI = lastShown; lastShown = i;
+    if (UD.L3 && UD.L3.R) UD.L3.R.fadeNext = fade;
     A.forEach((f, k) => { const c = f.layer.getContainer && f.layer.getContainer(), onNow = k === i;
       if (c) { c.style.transition = !fade ? 'none' : onNow ? 'opacity .32s ease-out' : 'opacity .22s ease-in .3s'; if (!fade || k !== prevI) c.style.transform = ''; }
       f.layer.setOpacity(on.has('radar') && onNow ? opacity : 0); });
@@ -630,6 +657,7 @@ UD.boot('radar.html', async LOC => {
   const MV = new Map();
   const viewKey = () => { const c = map.getCenter(); return `${map.getZoom()}|${c.lat.toFixed(3)}|${c.lng.toFixed(3)}|${map.getSize().x}`; };
   function sampleAlpha(layer, w, h, sx) {   // the frame's tiles as they sit on screen, shrunk to w x h (alpha only)
+    if (layer.sample) return layer.sample(w, h, sx);   // a full-resolution scan reads its own numbers
     const cv_ = document.createElement('canvas'); cv_.width = w; cv_.height = h;
     const g = cv_.getContext('2d', {willReadFrequently: true}), mr = map.getContainer().getBoundingClientRect(); let n = 0;
     for (const k in layer._tiles) { const t = layer._tiles[k]; if (!t.loaded || !t.el || !t.el.width) continue;
@@ -658,8 +686,9 @@ UD.boot('radar.html', async LOC => {
     if (!smooth || b !== a + 1 || b >= frames.length || !frames[a].ready || !frames[b].ready) return;
     const [vx, vy] = motion(a, b);
     if ((!vx && !vy) || Math.hypot(vx, vy) > Math.min(map.getSize().x, 900) * .12) return;   // no motion, or too big to be real
-    const ca = frames[a].layer.getContainer(), cb = frames[b].layer.getContainer(); if (!ca || !cb) return;
     const dur = Math.min(.45, .9 * 480 / speed / 1000).toFixed(2);
+    if (frames[b].layer.isL3) { if (mode !== 'vel' && UD.L3.R) UD.L3.R.glide(vx, vy, +dur); return; }
+    const ca = frames[a].layer.getContainer(), cb = frames[b].layer.getContainer(); if (!ca || !cb) return;
     cb.style.transform = `translate(${-vx}px,${-vy}px)`; void cb.offsetWidth;
     cb.style.transition = `opacity .32s ease-out, transform ${dur}s linear`; cb.style.transform = 'translate(0px,0px)';
     ca.style.transition = `opacity .22s ease-in .3s, transform ${dur}s linear`; ca.style.transform = `translate(${vx}px,${vy}px)`;
@@ -687,7 +716,9 @@ UD.boot('radar.html', async LOC => {
     else if (e.key === 'ArrowRight') { stop(); show((idx + 1) % total()); }
   });
   // new scans: check every 2 minutes; when the map moves closer to a different radar, switch to it
-  setInterval(async () => { if (document.hidden) return; const l = frames[frames.length - 1]; const list = await frameList(); if (l && list.length && list[list.length - 1].name !== l.name) buildFrames(); }, 2 * 60e3);
+  // (every minute for the full-resolution feed: one small request to NOAA's archive on Amazon, not to the NWS servers)
+  let chk = 0;
+  setInterval(async () => { if (document.hidden || (!l3src && ++chk % 2)) return; const l = frames[frames.length - 1]; const list = await frameList(); if (l && list.length && list[list.length - 1].name !== l.name) buildFrames(); }, 60e3);
   map.on('moveend', () => { if (mode !== 'hd' && mode !== 'vel') return; const c = map.getCenter(), [d, R] = nearest(c.lat, c.lng);
     const want = d < 260 ? R[0] : null;   // the closest radar now (or none)
     if (want !== primary) { clearTimeout(map._r); map._r = setTimeout(buildFrames, 700); } });
@@ -705,7 +736,7 @@ UD.boot('radar.html', async LOC => {
   [rainTL, satTL].forEach(l => l.on('tileerror', e => { const t = e.tile, n = +(t.dataset.r || 0); if (n >= 2) return;
     t.dataset.r = n + 1; setTimeout(() => { t.src = t.src.split('?')[0] + '?r=' + (n + 1); }, 1500 * (n + 1)); }));
   // lightning: NOAA nowCOAST strike density, last 15 minutes, refreshed every 5 minutes
-  const lightTL = Lf.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/lightning_detection/ows', {layers: 'ldn_lightning_strike_density', format: 'image/png', transparent: true, version: '1.3.0', opacity: .65, zIndex: 450, t: Math.floor(Date.now() / 3e5)});
+  const lightTL = Lf.tileLayer.wms('https://nowcoast.noaa.gov/geoserver/lightning_detection/ows', {layers: 'ldn_lightning_strike_density', format: 'image/png', transparent: true, version: '1.3.0', opacity: .65, pane: 'light', t: Math.floor(Date.now() / 3e5)});
   setInterval(() => { if (on.has('light') && !document.hidden) lightTL.setParams({t: Math.floor(Date.now() / 3e5)}); }, 5 * 60e3);
   /* hail & rotation tracks, last 24 hours: the paths of storms the radars flagged for hail or rotation (recorded every
      few minutes by Updraft's storm watch), plus official storm reports (hail, wind, tornadoes) from spotters and NWS offices */
@@ -1088,6 +1119,7 @@ UD.boot('radar.html', async LOC => {
   }
   const drawTiles = (g, ts, k) => ts.forEach(t => g.drawImage(t.im, t.px * k, t.py * k, t.s * k + 1, t.s * k + 1));
   function drawLayerTiles(g, layer, k) {
+    if (layer.isL3) { if (layer.R) layer.R.drawTo(g, layer, k); return; }
     const mr = map.getContainer().getBoundingClientRect();
     for (const key in layer._tiles) { const t = layer._tiles[key]; if (!t.loaded || !t.el) continue; const r = t.el.getBoundingClientRect();
       try { g.drawImage(t.el, (r.left - mr.left) * k, (r.top - mr.top) * k, r.width * k, r.height * k); } catch (e) {} }
