@@ -80,6 +80,17 @@ function parse(buf) {
   }
   // fill any gap row from its neighbour, so no thin wedge of missing data
   for (let k = 0; k < ROWS; k++) if (!filled[k]) { const s = filled[(k + ROWS - 1) % ROWS] ? (k + ROWS - 1) % ROWS : (k + 1) % ROWS; out.copyWithin(k * nb, s * nb, s * nb + nb); }
+  // reflectivity: drop lone specks (bugs, birds, ground clutter): a cell of 15 dBZ or more with fewer than 3 such
+  // neighbours, the same clean-up the regular radar images get
+  if (code === 153) {
+    const T = Math.round((150 - thr[0]) / thr[1]) + 2, kill = [];
+    for (let k = 0; k < ROWS; k++) { const a = ((k + ROWS - 1) % ROWS) * nb, c = k * nb, d = ((k + 1) % ROWS) * nb;
+      for (let i = 1; i < nb - 1; i++) { if (out[c + i] < T) continue;
+        const n = (out[a + i - 1] >= T) + (out[a + i] >= T) + (out[a + i + 1] >= T) + (out[c + i - 1] >= T) + (out[c + i + 1] >= T)
+          + (out[d + i - 1] >= T) + (out[d + i] >= T) + (out[d + i + 1] >= T);
+        if (n < 3) kill.push(c + i); } }
+    for (const i of kill) out[i] = 0;
+  }
   return {code, lat, lon, heightFt, vcp, mode, t, elev, thr, first: first * scale, binKm: scale, nb, rows: ROWS, data: out, gen: Date.UTC(1970, 0, 1) + (scanDate - 1) * 864e5 + scanTime * 1e3};
 }
 

@@ -388,15 +388,16 @@ UD.boot('radar.html', async LOC => {
   const SNOW = mkLUT(hexStops([[15, 'b5dcff'], [20, '8cc6ff'], [25, '5ea8ff'], [30, '3a86f0'], [35, '2563d6'], [40, '1f45b0'], [45, '3b2f9e'], [55, 'e9e6ff']]));
   const MIX = mkLUT(hexStops([[15, 'ffc6ee'], [22, 'f79ddc'], [30, 'ea6fcd'], [38, 'd246bb'], [46, 'a92aa0'], [55, '761d80'], [65, 'ffffff']]));
   const typeLUT = (r, g, b, a) => a < 100 ? LUT : (r > 175 && g > 175 && b > 175 && Math.abs(r - b) < 25) ? SNOW : (r < 160 && g > 200 && b > 200) ? MIX : LUT;
-  // full-resolution scans (assets/l3.js): each of the file's 256 codes gets its color; velocity in m/s, + = away
-  const VSTOPS = hexStops([[-40, 'e8ffe8'], [-30, '7dff7d'], [-20, '00e04a'], [-10, '00a03a'], [-3, '1d5e2a'], [-1, '5d6b60'], [1, '6b5d5d'], [3, '6a1d1d'], [10, 'b40e0e'], [20, 'ff2a2a'], [30, 'ff8a8a'], [40, 'ffe8e8']].map(([v, h]) => [v + 40, h]));
-  const VLUT = (() => { const o = new Uint8ClampedArray(81 * 4), st = VSTOPS;
-    for (let i = 0; i <= 80; i++) { let k = 0; while (k < st.length - 2 && st[k + 1][0] <= i) k++;
+  // full-resolution scans (assets/l3.js): each of the file's 256 codes gets its color; velocity in mph (the legend's
+  // scale, the file is in m/s), + = away from the radar
+  const VSTOPS = hexStops([[-75, 'e8ffe8'], [-60, '7dff7d'], [-40, '00e04a'], [-20, '00a03a'], [-6, '1d5e2a'], [-2, '5d6b60'], [2, '6b5d5d'], [6, '6a1d1d'], [20, 'b40e0e'], [40, 'ff2a2a'], [60, 'ff8a8a'], [75, 'ffe8e8']].map(([v, h]) => [v + 75, h]));
+  const VLUT = (() => { const o = new Uint8ClampedArray(151 * 4), st = VSTOPS;
+    for (let i = 0; i <= 150; i++) { let k = 0; while (k < st.length - 2 && st[k + 1][0] <= i) k++;
       const [v0, r0, g0, b0] = st[k], [v1, r1, g1, b1] = st[k + 1], t = Math.max(0, Math.min(1, (i - v0) / (v1 - v0)));
       o.set([r0 + (r1 - r0) * t, g0 + (g1 - g0) * t, b0 + (b1 - b0) * t, 225], i * 4); } return o; })();
   const l3Pal = g => { const out = new Uint8Array(1024);
     for (let c = 2; c < 256; c++) { const v = (g.thr[0] + (c - 2) * g.thr[1]) / 10;
-      if (g.code === 154) { const i = Math.max(0, Math.min(80, Math.round(v + 40))) * 4; out.set(VLUT.subarray(i, i + 4), c * 4); }
+      if (g.code === 154) { const i = Math.max(0, Math.min(150, Math.round(v * 2.237 + 75))) * 4; out.set(VLUT.subarray(i, i + 4), c * 4); }
       else if (v >= MIN - .5) { const i = Math.min(900, Math.round(v * 10)) * 4; out.set(LUT.subarray(i, i + 4), c * 4); } }
     if (g.code === 154) out.set([150, 60, 220, 190], 4);   // range folded: the radar can't tell (purple)
     return out; };
