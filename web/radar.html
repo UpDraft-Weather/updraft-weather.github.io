@@ -181,8 +181,29 @@ html.embed:not(.nc) .ncrow{display:none!important}
 .sd-eta{margin-top:10px;font-size:14px}.sd-eta b{color:var(--c)}
 .lsr{width:14px;height:14px;border-radius:4px;border:2px solid #0A0E1B;box-shadow:0 1px 3px rgba(0,0,0,.6);display:grid;place-items:center;font:800 8px Inter,sans-serif;color:#0A0E1B}
 body:has(#panel:not(.closed)) .ask-btn{display:none}
+/* future radar on / off, right on the timeline */
+.btns .futb{width:auto;height:30px;padding:0 10px 0 8px;border-radius:99px;gap:5px;display:flex;align-items:center;font:700 12px Inter,system-ui,sans-serif;color:var(--dim);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer}
+.btns .futb svg{width:14px;height:14px}
+.btns .futb[aria-pressed="true"]{color:#0A1430;background:#FFB65C;border-color:#FFB65C}
+.btns .futb[hidden]{display:none}
+.legend{cursor:default}
+/* phones: less on the map */
+@media (max-width:560px){
+  .btns .futb{height:32px;padding:0 9px 0 7px}
+  .track .tick{opacity:.6}.track .tick.f{display:none}
+  .tdot{display:none}
+  .ncrow:has(.ncb:not(.soon):not(.wet):not(.heavy)){display:none}
+  .legend{width:156px;padding:7px 9px;cursor:pointer}
+  .legend .ttl{font-size:10px;margin-bottom:5px}.legend .ttl span{display:none}
+  .legend .scale{height:8px}.legend .ticks{font-size:9.5px;margin-top:3px}
+  .legend.mini{width:auto;padding:6px 9px;display:flex;align-items:center;gap:7px}
+  .legend.mini > *{display:none}
+  .legend.mini > .scale:nth-child(2){display:block;width:64px;height:6px}
+  .legend.mini::after{content:'Key';font-size:11px;font-weight:700;color:var(--muted)}
+  body.sheet-open .ask-btn{display:none}
+}
 .ask-btn{top:126px;bottom:auto;right:auto;left:16px;height:42px;font-size:14px}
-@media (max-width:560px){.ask-btn{top:auto;bottom:auto;left:auto;right:12px;top:118px;width:44px;height:44px}}
+@media (max-width:560px){.ask-btn{bottom:auto;right:auto;left:8px;top:62px;width:44px;height:44px}}   /* under Layers, clear of the key */
 </style>
 </head>
 <body>
@@ -234,6 +255,7 @@ body:has(#panel:not(.closed)) .ask-btn{display:none}
         <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
         <button class="step" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         <button class="spd" id="spd" aria-label="Animation speed">1×</button>
+        <button class="futb" id="futb" aria-pressed="true" title="Show or hide future radar (forecast)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Future</span></button>
       </div>
       <div class="track" id="track"><div class="rail"></div><div class="futz" id="futz" hidden></div><div class="fill" id="fill"></div><div id="ticks"></div><div class="knob" id="knob"></div>
         <input type="range" id="tlr" min="0" max="10" value="10" aria-label="Radar time"></div>
@@ -268,7 +290,8 @@ UD.boot('radar.html', async LOC => {
   const on = new Set(embedded ? ['radar', 'warn', 'storms'] : pref.on);
   let spcDay = pref.spcDay || 1;
   { const u = new URLSearchParams(location.search); if (u.get('spc')) { on.add('spc'); spcDay = Math.min(3, Math.max(1, +u.get('spc') || 1)); } }
-  const save = () => embedded || UD.store.set('radar', {base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
+  let legMini = pref.legMini !== undefined ? !!pref.legMini : true;   // phones: the key starts small; tap it to open
+  const save = () => embedded || UD.store.set('radar', {legMini, base, on: [...on], op: Math.round(opacity * 100), rain: rainLayer, speed, mode, spcDay, fut: futOn, smooth, v: 2});
 
   /* map */
   const q = new URLSearchParams(location.search);
@@ -591,6 +614,11 @@ UD.boot('radar.html', async LOC => {
      from one model run (so the loop is consistent), at +15 minutes to +12 hours after the latest scan. */
   const LEADS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 540, 720];
   let futOn = pref.fut !== false, hrrrRun = null;
+  // future radar on / off (the timeline button and the Layers chip): off leaves only the real radar scans
+  function futBtn() { const b = $('#futb'); if (!b) return;
+    try { b.hidden = mode === 'vel' || mode === 'type' || !on.has('radar');
+      b.setAttribute('aria-pressed', futOn); b.setAttribute('aria-label', futOn ? 'Future radar on: tap to hide the forecast frames' : 'Future radar off: tap to show the forecast'); } catch (e) {} }   // (before start-up has finished)
+  function setFut(v) { futOn = v; save(); futBtn(); if (!futOn && idx > frames.length - 1) show(frames.length - 1); buildFuture(gen); drawLayers(); }
   async function buildFuture(my) {
     FUT.forEach(f => map.hasLayer(f.layer) && map.removeLayer(f.layer)); FUT = [];
     if (futOn && mode !== 'vel' && mode !== 'type' && frames.length) {   // (the model frames carry no rain / snow coloring)
@@ -709,6 +737,8 @@ UD.boot('radar.html', async LOC => {
   $('#tlr').oninput = e => { stop(); scrubbing = true; show(+e.target.value); scrubbing = false; };
   const SPEEDS = [1, 2, .5];
   $('#spd').textContent = speed + '×';
+  $('#futb').onclick = () => setFut(!futOn);
+  $('#legend').onclick = () => { if (innerWidth > 560) return; legMini = !legMini; save(); legend(); };
   $('#spd').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('#spd').textContent = speed + '×'; save(); };
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'range') return;
@@ -842,7 +872,7 @@ UD.boot('radar.html', async LOC => {
       if (k === 'rain' && on.has('rain')) on.delete('sat'); if (k === 'sat' && on.has('sat')) on.delete('rain'); save(); apply(); });
     UD.$$('#layers [data-m]').forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; mode = b.dataset.m; save(); drawLayers(); buildFrames(); });
     UD.$$('#layers [data-o]').forEach(b => b.onclick = () => {
-      if (b.dataset.o === 'fut') { futOn = !futOn; buildFuture(gen); }
+      if (b.dataset.o === 'fut') { setFut(!futOn); return; }
       else { smooth = !smooth; allF().forEach(f => { const c = f.layer.getContainer && f.layer.getContainer(); if (c) c.style.transform = ''; }); }
       save(); drawLayers(); });
     UD.$$('#layers [data-d]').forEach(b => b.onclick = () => { spcDay = +b.dataset.d; spcT = 0; spcNote = 'Loading…'; save(); loadSPC(); drawLayers(); });
@@ -852,6 +882,7 @@ UD.boot('radar.html', async LOC => {
     legend();
   }
   function legend() {
+    futBtn();
     let h = '';
     if (on.has('radar') && mode === 'vel' && site) h += `<div class="ttl">Storm motion <span>mph</span></div><div class="scale" style="background:linear-gradient(90deg,#00ff6a 0%,#00a050 25%,#2c3a2c 48%,#3a2c2c 52%,#b00000 75%,#ff4040 100%)"></div>
       <div class="ticks"><span>-60</span><span>-30</span><span>0</span><span>30</span><span>60</span></div><div class="words"><span>Toward radar</span><span>Away from radar</span></div>`;
@@ -867,6 +898,7 @@ UD.boot('radar.html', async LOC => {
     if (on.has('tracks')) h += `<div class="ttl" style="margin-top:${h ? 12 : 0}px">Hail &amp; rotation <span>24 h</span></div><div class="wleg sleg">${[['#FFD84D', 'Hail'], ['#FF9F1C', '1"+'], ['#FF3B5C', '2"+'], ['#D946EF', 'Rotation']].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i style="background:#3DDCFF"></i>Wind report</span><span><i style="background:#FF3B5C;border-radius:50%"></i>T = tornado report</span></div>`;
     if (on.has('warn') && warnEvents.length) h += `<div class="wleg">${warnEvents.map(e => `<span><i style="background:${WCOL(e)}"></i>${esc(e)}</span>`).join('')}</div>`;
     $('#legend').innerHTML = h; $('#legend').hidden = !h;
+    $('#legend').classList.toggle('mini', legMini && innerWidth <= 560);
   }
   /* ---------------- storm tracker: every storm on radar
      Each NWS radar tracks the storm cells it sees (position, heading, speed, hail, rotation, tornado signatures, tops);
