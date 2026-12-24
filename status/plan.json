@@ -1,10 +1,6 @@
 {
   "date": "2026-12-24",
-<<<<<<< Updated upstream
-  "made": "2026-12-24T08:13-06:00",
-=======
-  "made": "2026-12-24T09:02-06:00",
->>>>>>> Stashed changes
+  "made": "2026-12-24T09:59-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -18,10 +14,6 @@
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "9:00 AM",
-      "why": "testing a different time to learn (untested)"
-    },
     "fishweekend": {
       "at": "5:30 PM",
       "why": "testing a different time to learn (untested)"
