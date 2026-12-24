@@ -192,7 +192,7 @@ body:has(#panel:not(.closed)) .ask-btn{display:none}
   .btns .futb{height:32px;padding:0 9px 0 7px}
   .track .tick{opacity:.6}.track .tick.f{display:none}
   .tdot{display:none}
-  .ncrow:has(.ncb:not(.soon):not(.wet):not(.heavy)){display:none}
+  .ncrow.dry{display:none}   /* nothing coming: the rain bar steps aside */
   .legend{width:156px;padding:7px 9px;cursor:pointer}
   .legend .ttl{font-size:10px;margin-bottom:5px}.legend .ttl span{display:none}
   .legend .scale{height:8px}.legend .ticks{font-size:9.5px;margin-top:3px}
@@ -203,7 +203,7 @@ body:has(#panel:not(.closed)) .ask-btn{display:none}
   body.sheet-open .ask-btn{display:none}
 }
 .ask-btn{top:126px;bottom:auto;right:auto;left:16px;height:42px;font-size:14px}
-@media (max-width:560px){.ask-btn{bottom:auto;right:auto;left:8px;top:62px;width:44px;height:44px}}   /* under Layers, clear of the key */
+@media (max-width:560px){.ask-btn{bottom:auto;right:auto;left:8px;top:186px;width:44px;height:44px}}   /* under Layers, clear of the key */
 </style>
 </head>
 <body>
