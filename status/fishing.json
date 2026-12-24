@@ -1,9 +1,17 @@
 {
+<<<<<<< Updated upstream
  "generated": "2026-12-24T08:13:37.342051-06:00",
  "date": "2026-12-24",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
  "water_temp_f": 59.4,
+=======
+ "generated": "2026-12-24T09:02:10.820443-06:00",
+ "date": "2026-12-24",
+ "spot": "Freeport",
+ "tide_station": "Freeport Harbor",
+ "water_temp_f": 59.0,
+>>>>>>> Stashed changes
  "rivers": [
   {
    "name": "Brazos River",
@@ -20,10 +28,17 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
+<<<<<<< Updated upstream
    "cfs": 337,
    "stage_ft": 6.42,
    "trend": "rising",
    "change_pct": 34,
+=======
+   "cfs": 331,
+   "stage_ft": 6.37,
+   "trend": "rising",
+   "change_pct": 25,
+>>>>>>> Stashed changes
    "high_cfs": 2500,
    "low_cfs": 25
   }

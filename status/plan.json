@@ -1,6 +1,10 @@
 {
   "date": "2026-12-24",
+<<<<<<< Updated upstream
   "made": "2026-12-24T08:13-06:00",
+=======
+  "made": "2026-12-24T09:02-06:00",
+>>>>>>> Stashed changes
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
