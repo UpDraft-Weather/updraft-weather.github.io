@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "made": "2026-12-24T05:56-06:00",
+  "made": "2026-12-24T07:14-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -8,9 +8,9 @@
     "raining_now": false,
     "tomorrow_rain_chance": 0,
     "tomorrow_high": 59,
-    "today_high": 53,
+    "today_high": 52,
     "tomorrow_low": 36,
-    "tomorrow_gust": 18,
+    "tomorrow_gust": 19,
     "tomorrow_notable": ""
   },
   "posts": {
