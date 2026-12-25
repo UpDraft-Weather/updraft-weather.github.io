@@ -1,6 +1,6 @@
 {
   "date": "2026-12-25",
-  "made": "2026-12-25T03:58-06:00",
+  "made": "2026-12-25T04:56-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -14,10 +14,6 @@
     "tomorrow_notable": "high 59° → 69°"
   },
   "posts": {
-    "fishing": {
-      "at": "4:45 AM",
-      "why": "best bite is early (8:20a–9:20a): out first"
-    },
     "reel": {
       "at": "9:00 AM",
       "why": "testing a different time to learn (untested)"
