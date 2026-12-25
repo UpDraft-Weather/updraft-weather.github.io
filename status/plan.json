@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "made": "2026-12-24T21:00-06:00",
+  "made": "2026-12-24T22:05-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -9,14 +9,9 @@
     "tomorrow_rain_chance": 0,
     "tomorrow_high": 60,
     "today_high": 53,
-    "tomorrow_low": 35,
+    "tomorrow_low": 34,
     "tomorrow_gust": 20,
     "tomorrow_notable": ""
   },
-  "posts": {
-    "evening": {
-      "at": "9:00 PM",
-      "why": "testing a different time to learn (untested)"
-    }
-  }
+  "posts": {}
 }
