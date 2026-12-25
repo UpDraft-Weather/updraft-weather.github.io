@@ -1,23 +1,26 @@
 {
   "date": "2026-12-25",
-  "made": "2026-12-25T08:56-06:00",
-  "weather": {},
+  "made": "2026-12-25T09:54-06:00",
+  "weather": {
+    "morning_rain_chance": 0,
+    "rain_today_in": 0,
+    "rain_ended": null,
+    "raining_now": false,
+    "tomorrow_rain_chance": 3,
+    "tomorrow_high": 70,
+    "today_high": 60,
+    "tomorrow_low": 50,
+    "tomorrow_gust": 20,
+    "tomorrow_notable": "high 60° → 70°"
+  },
   "posts": {
-    "reel": {
-      "at": "9:00 AM",
-      "why": "testing a different time to learn (untested)"
-    },
     "marine": {
       "at": "3:00 PM",
       "why": "usual time (untested)"
     },
-    "rainrecap": {
-      "at": "5:30 PM",
-      "why": "testing a different time to learn (untested)"
-    },
     "evening": {
-      "at": "7:00 PM",
-      "why": "followers respond better then (1 past posts, -50%)"
+      "at": "6:00 PM",
+      "why": "tomorrow is notable (high 60° → 70°): early heads-up"
     }
   }
 }
