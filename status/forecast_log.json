@@ -98,7 +98,14 @@
    "fc_low": 30,
    "fc_rain": 0,
    "fc_cond": "Sunny"
+  },
+  {
+   "date": "2026-12-25",
+   "fc_high": 60,
+   "fc_low": 48,
+   "fc_rain": 0,
+   "fc_cond": "Widespread Frost"
   }
  ],
- "updated": "2026-12-24T17:14:15+00:00"
+ "updated": "2026-12-25T12:01:31+00:00"
 }
