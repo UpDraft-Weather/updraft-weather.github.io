@@ -1,16 +1,16 @@
 {
- "generated": "2026-12-24T16:55:35.112912-06:00",
+ "generated": "2026-12-24T18:30:00.000143-06:00",
  "date": "2026-12-24",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 59.2,
+ "water_temp_f": 59.4,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 862,
-   "stage_ft": 5.48,
+   "cfs": 853,
+   "stage_ft": 5.46,
    "trend": "steady",
    "change_pct": -17,
    "high_cfs": 12000,
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 271,
-   "stage_ft": 5.88,
-   "trend": "steady",
-   "change_pct": -11,
+   "cfs": 251,
+   "stage_ft": 5.71,
+   "trend": "falling",
+   "change_pct": -21,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -35,9 +35,9 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Thu Dec 24",
-   "air_high": 51,
-   "cond": "Sunny",
-   "wind": "NW 5\u201310 mph",
+   "air_high": 37,
+   "cond": "Clear",
+   "wind": "NW 0\u20135 mph",
    "rain": 0,
    "seas_near": "2\u20134 ft",
    "seas_off": "4\u20136 ft (to 8)",
@@ -111,7 +111,7 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "NW 5\u201310 mph, 3.1 ft tide swing"
+     "why": "NW 0\u20135 mph, 3.1 ft tide swing"
     },
     "surf": {
      "score": 66,
