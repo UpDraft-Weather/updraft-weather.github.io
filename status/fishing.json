@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-25T11:49:05.475724-06:00",
+ "generated": "2026-12-25T14:51:11.040190-06:00",
  "date": "2026-12-25",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 58.3,
+ "water_temp_f": 58.6,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 755,
-   "stage_ft": 5.23,
+   "cfs": 727,
+   "stage_ft": 5.16,
    "trend": "steady",
-   "change_pct": -17,
+   "change_pct": -18,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,8 +20,8 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 149,
-   "stage_ft": 4.72,
+   "cfs": 138,
+   "stage_ft": 4.6,
    "trend": "falling",
    "change_pct": -52,
    "high_cfs": 2500,
@@ -39,7 +39,7 @@
    "cond": "Sunny",
    "wind": "SE 10 mph",
    "rain": 0,
-   "seas_near": "1 ft or less",
+   "seas_near": "~2 ft",
    "seas_off": "~2 ft",
    "advisory": false,
    "moon": {
@@ -118,7 +118,7 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "seas 1 ft or less, SE wind"
+     "why": "seas ~2 ft, SE wind"
     },
     "offshore": {
      "score": 83,
@@ -253,8 +253,8 @@
    "cond": "Sunny",
    "wind": "N 10\u201315 mph",
    "rain": 0,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "3\u20135 ft",
+   "seas_near": "3\u20135 ft",
+   "seas_off": "5\u20137 ft (to 9)",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -328,18 +328,18 @@
      "why": "N 10\u201315 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 50,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 2\u20134 ft, N wind"
+     "score": 38,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "seas 3\u20135 ft, N wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 3\u20135 ft offshore"
+     "why": "seas 5\u20137 ft (to 9) offshore"
     },
     "rivers": {
      "score": 74,
@@ -361,7 +361,7 @@
    "wind": "N 5 mph",
    "rain": 1,
    "seas_near": "~2 ft",
-   "seas_off": "~3 ft",
+   "seas_off": "2\u20133 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -458,7 +458,7 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "seas ~3 ft offshore"
+     "why": "seas 2\u20133 ft offshore"
     },
     "rivers": {
      "score": 74,
@@ -480,7 +480,7 @@
    "wind": "NE 5\u201310 mph",
    "rain": 0,
    "seas_near": "2\u20133 ft",
-   "seas_off": "3\u20134 ft",
+   "seas_off": "2\u20134 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -577,7 +577,7 @@
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 3\u20134 ft offshore"
+     "why": "seas 2\u20134 ft offshore"
     },
     "rivers": {
      "score": 74,
@@ -594,10 +594,10 @@
    "name": "Wednesday",
    "short_name": "Wed",
    "label": "Wed Dec 30",
-   "air_high": 62,
+   "air_high": 64,
    "cond": "Mostly Sunny",
    "wind": "E 10 mph",
-   "rain": 15,
+   "rain": 7,
    "seas_near": "\u2014",
    "seas_off": "\u2014",
    "advisory": false,
