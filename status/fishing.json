@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-24T22:05:05.869309-06:00",
- "date": "2026-12-24",
+ "generated": "2026-12-25T00:03:24.678784-06:00",
+ "date": "2026-12-25",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 59.4,
+ "water_temp_f": 59.0,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 849,
-   "stage_ft": 5.45,
-   "trend": "falling",
-   "change_pct": -21,
+   "cfs": 862,
+   "stage_ft": 5.48,
+   "trend": "steady",
+   "change_pct": -19,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 228,
-   "stage_ft": 5.5,
+   "cfs": 214,
+   "stage_ft": 5.37,
    "trend": "falling",
-   "change_pct": -33,
+   "change_pct": -40,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -31,120 +31,13 @@
  "advisories": [],
  "days": [
   {
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "name": "Today",
    "short_name": "Today",
-   "label": "Thu Dec 24",
-   "air_high": 37,
-   "cond": "Clear",
-   "wind": "N 0\u20135 mph",
-   "rain": 0,
-   "seas_near": "~2 ft",
-   "seas_off": "2\u20134 ft",
-   "advisory": false,
-   "moon": {
-    "name": "Full moon",
-    "emoji": "\ud83c\udf15",
-    "illum": 99,
-    "age": 15.5,
-    "days_from_peak": 0.7
-   },
-   "sunrise": "7:11a",
-   "sunset": "5:29p",
-   "tides": [
-    {
-     "kind": "Low",
-     "t": "2026-12-24T08:33:00-06:00",
-     "time": "8:33a",
-     "ft": -1.3
-    },
-    {
-     "kind": "High",
-     "t": "2026-12-24T17:45:00-06:00",
-     "time": "5:45p",
-     "ft": 1.8
-    }
-   ],
-   "tide_range": 3.1,
-   "solunar": {
-    "major": [
-     {
-      "kind": "overhead",
-      "center": "2026-12-24T00:34:00-06:00",
-      "start": "2026-12-23T23:34:00-06:00",
-      "end": "2026-12-24T01:34:00-06:00",
-      "label": "11:34p\u20131:34a"
-     },
-     {
-      "kind": "underfoot",
-      "center": "2026-12-24T13:06:00-06:00",
-      "start": "2026-12-24T12:06:00-06:00",
-      "end": "2026-12-24T14:06:00-06:00",
-      "label": "12:06p\u20132:06p"
-     }
-    ],
-    "minor": [
-     {
-      "kind": "moonset",
-      "center": "2026-12-24T07:57:00-06:00",
-      "start": "2026-12-24T07:27:00-06:00",
-      "end": "2026-12-24T08:27:00-06:00",
-      "label": "7:27a\u20138:27a"
-     },
-     {
-      "kind": "moonrise",
-      "center": "2026-12-24T18:18:00-06:00",
-      "start": "2026-12-24T17:48:00-06:00",
-      "end": "2026-12-24T18:48:00-06:00",
-      "label": "5:48p\u20136:48p"
-     }
-    ]
-   },
-   "best": {
-    "label": "7:27a\u20138:27a",
-    "why": "minor solunar period",
-    "center": "2026-12-24T07:57:00-06:00"
-   },
-   "ratings": {
-    "bay": {
-     "score": 92,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "N 0\u20135 mph, 3.1 ft tide swing"
-    },
-    "surf": {
-     "score": 90,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "seas ~2 ft, N wind"
-    },
-    "offshore": {
-     "score": 51,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 2\u20134 ft offshore"
-    },
-    "rivers": {
-     "score": 86,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "normal flow, falling"
-    }
-   },
-   "top": "bay"
-  },
-  {
-   "date": "2026-12-25",
-   "name": "Friday",
-   "short_name": "Fri",
    "label": "Fri Dec 25",
    "air_high": 61,
    "cond": "Sunny",
-   "wind": "SE 5\u201310 mph",
+   "wind": "SE 0\u201310 mph",
    "rain": 0,
    "seas_near": "1 ft or less",
    "seas_off": "~2 ft",
@@ -218,7 +111,7 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "SE 5\u201310 mph, 2.9 ft tide swing"
+     "why": "SE 0\u201310 mph, 2.9 ft tide swing"
     },
     "surf": {
      "score": 80,
@@ -235,11 +128,11 @@
      "why": "seas ~2 ft offshore"
     },
     "rivers": {
-     "score": 82,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "normal flow, falling"
+     "score": 78,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow"
     }
    },
    "top": "bay"
@@ -250,7 +143,7 @@
    "short_name": "Sat",
    "label": "Sat Dec 26",
    "air_high": 67,
-   "cond": "Mostly Sunny",
+   "cond": "Partly Sunny",
    "wind": "S 5\u201315 mph",
    "rain": 10,
    "seas_near": "3\u20135 ft",
@@ -342,11 +235,11 @@
      "why": "seas 4\u20135 ft offshore"
     },
     "rivers": {
-     "score": 82,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "normal flow, falling"
+     "score": 78,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow"
     }
    },
    "top": "rivers"
@@ -449,11 +342,11 @@
      "why": "seas 3\u20134 ft offshore"
     },
     "rivers": {
-     "score": 78,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "normal flow, falling"
+     "why": "normal flow"
     }
    },
    "top": "rivers"
@@ -568,11 +461,11 @@
      "why": "seas ~3 ft offshore"
     },
     "rivers": {
-     "score": 78,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "normal flow, falling"
+     "why": "normal flow"
     }
    },
    "top": "bay"
@@ -687,14 +580,126 @@
      "why": "seas ~3 ft offshore"
     },
     "rivers": {
-     "score": 78,
+     "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "normal flow, falling"
+     "why": "normal flow"
     }
    },
    "top": "bay"
+  },
+  {
+   "date": "2026-12-30",
+   "name": "Wednesday",
+   "short_name": "Wed",
+   "label": "Wed Dec 30",
+   "air_high": 62,
+   "cond": "Mostly Sunny",
+   "wind": "E 5\u201315 mph",
+   "rain": 14,
+   "seas_near": "\u2014",
+   "seas_off": "\u2014",
+   "advisory": false,
+   "moon": {
+    "name": "Last quarter",
+    "emoji": "\ud83c\udf17",
+    "illum": 50,
+    "age": 21.5,
+    "days_from_peak": 6.7
+   },
+   "sunrise": "7:14a",
+   "sunset": "5:32p",
+   "tides": [
+    {
+     "kind": "Low",
+     "t": "2026-12-30T03:21:00-06:00",
+     "time": "3:21a",
+     "ft": 0.2
+    },
+    {
+     "kind": "High",
+     "t": "2026-12-30T09:12:00-06:00",
+     "time": "9:12a",
+     "ft": 0.7
+    },
+    {
+     "kind": "Low",
+     "t": "2026-12-30T14:39:00-06:00",
+     "time": "2:39p",
+     "ft": 0.4
+    },
+    {
+     "kind": "High",
+     "t": "2026-12-30T20:33:00-06:00",
+     "time": "8:33p",
+     "ft": 0.8
+    }
+   ],
+   "tide_range": 0.6,
+   "solunar": {
+    "major": [
+     {
+      "kind": "overhead",
+      "center": "2026-12-30T05:56:00-06:00",
+      "start": "2026-12-30T04:56:00-06:00",
+      "end": "2026-12-30T06:56:00-06:00",
+      "label": "4:56a\u20136:56a"
+     },
+     {
+      "kind": "underfoot",
+      "center": "2026-12-30T18:19:00-06:00",
+      "start": "2026-12-30T17:19:00-06:00",
+      "end": "2026-12-30T19:19:00-06:00",
+      "label": "5:19p\u20137:19p"
+     }
+    ],
+    "minor": [
+     {
+      "kind": "moonset",
+      "center": "2026-12-30T11:54:00-06:00",
+      "start": "2026-12-30T11:24:00-06:00",
+      "end": "2026-12-30T12:24:00-06:00",
+      "label": "11:24a\u201312:24p"
+     }
+    ]
+   },
+   "best": {
+    "label": "11:24a\u201312:24p",
+    "why": "minor solunar period",
+    "center": "2026-12-30T11:54:00-06:00"
+   },
+   "ratings": {
+    "bay": {
+     "score": 63,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "E 5\u201315 mph, 0.6 ft tide swing"
+    },
+    "surf": {
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
+    },
+    "offshore": {
+     "score": 0,
+     "fish": 0,
+     "label": "No forecast",
+     "color": "#94A3B8",
+     "why": "marine forecast not out yet"
+    },
+    "rivers": {
+     "score": 74,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "normal flow"
+    }
+   },
+   "top": "rivers"
   }
  ],
  "waters": [

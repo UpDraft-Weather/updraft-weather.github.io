@@ -1,17 +1,34 @@
 {
-  "date": "2026-12-24",
-  "made": "2026-12-24T23:08-06:00",
+  "date": "2026-12-25",
+  "made": "2026-12-25T00:03-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 0,
-    "tomorrow_high": 60,
-    "today_high": 53,
-    "tomorrow_low": 34,
-    "tomorrow_gust": 20,
-    "tomorrow_notable": ""
+    "tomorrow_rain_chance": 4,
+    "tomorrow_high": 70,
+    "today_high": 59,
+    "tomorrow_low": 50,
+    "tomorrow_gust": 22,
+    "tomorrow_notable": "high 59° → 70°"
   },
-  "posts": {}
+  "posts": {
+    "fishing": {
+      "at": "4:45 AM",
+      "why": "best bite is early (8:20a–9:20a): out first"
+    },
+    "reel": {
+      "at": "9:00 AM",
+      "why": "testing a different time to learn (untested)"
+    },
+    "marine": {
+      "at": "3:00 PM",
+      "why": "usual time (untested)"
+    },
+    "evening": {
+      "at": "6:00 PM",
+      "why": "tomorrow is notable (high 59° → 70°): early heads-up"
+    }
+  }
 }
