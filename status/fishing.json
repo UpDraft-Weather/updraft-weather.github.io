@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T05:00:00.000117-06:00",
+ "generated": "2026-12-26T08:47:36.942828-06:00",
  "date": "2026-12-26",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,10 +9,10 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 711,
-   "stage_ft": 5.12,
+   "cfs": 672,
+   "stage_ft": 5.02,
    "trend": "steady",
-   "change_pct": -13,
+   "change_pct": -14,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 98,
-   "stage_ft": 4.13,
+   "cfs": 92,
+   "stage_ft": 4.06,
    "trend": "falling",
-   "change_pct": -45,
+   "change_pct": -43,
    "high_cfs": 2500,
    "low_cfs": 25
   }
