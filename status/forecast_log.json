@@ -97,7 +97,15 @@
    "fc_high": 53,
    "fc_low": 30,
    "fc_rain": 0,
-   "fc_cond": "Sunny"
+   "fc_cond": "Sunny",
+   "obs_high": 52,
+   "obs_low": 27,
+   "obs_rain": 0.0,
+   "high_err": 1,
+   "low_err": 3,
+   "rain_hit": true,
+   "score": 92,
+   "grade": "A"
   },
   {
    "date": "2026-12-25",
@@ -105,7 +113,14 @@
    "fc_low": 48,
    "fc_rain": 0,
    "fc_cond": "Widespread Frost"
+  },
+  {
+   "date": "2026-12-26",
+   "fc_high": 72,
+   "fc_low": 48,
+   "fc_rain": 3,
+   "fc_cond": "Partly Sunny"
   }
  ],
- "updated": "2026-12-25T12:01:31+00:00"
+ "updated": "2026-12-26T12:01:26+00:00"
 }
