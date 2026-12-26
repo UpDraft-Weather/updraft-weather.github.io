@@ -1,6 +1,6 @@
 {
   "date": "2026-12-26",
-  "made": "2026-12-26T11:44-06:00",
+  "made": "2026-12-26T12:56-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -8,15 +8,15 @@
     "raining_now": false,
     "tomorrow_rain_chance": 0,
     "tomorrow_high": 62,
-    "today_high": 70,
+    "today_high": 72,
     "tomorrow_low": 42,
     "tomorrow_gust": 32,
-    "tomorrow_notable": ""
+    "tomorrow_notable": "high 72° → 62°"
   },
   "posts": {
     "evening": {
-      "at": "6:30 PM",
-      "why": "followers respond better then (1 past posts, -50%)"
+      "at": "6:00 PM",
+      "why": "tomorrow is notable (high 72° → 62°): early heads-up"
     }
   }
 }
