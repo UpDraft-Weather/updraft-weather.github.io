@@ -1,6 +1,6 @@
 {
   "date": "2026-12-27",
-  "made": "2026-12-27T07:03-06:00",
+  "made": "2026-12-27T07:55-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -14,10 +14,6 @@
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "7:30 AM",
-      "why": "usual time (1 past posts, -50%)"
-    },
     "weekly": {
       "at": "5:30 PM",
       "why": "usual time (untested)"
