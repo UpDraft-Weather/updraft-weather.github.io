@@ -1,16 +1,16 @@
 {
- "generated": "2026-12-26T20:10:52.305260-06:00",
+ "generated": "2026-12-26T23:55:08.459290-06:00",
  "date": "2026-12-26",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 60.1,
+ "water_temp_f": 60.3,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 597,
-   "stage_ft": 4.86,
+   "cfs": 606,
+   "stage_ft": 4.88,
    "trend": "steady",
    "change_pct": -17,
    "high_cfs": 12000,
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 73,
-   "stage_ft": 3.8,
+   "cfs": 70,
+   "stage_ft": 3.76,
    "trend": "falling",
-   "change_pct": -38,
+   "change_pct": -36,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -41,8 +41,8 @@
    "short_name": "Today",
    "label": "Sat Dec 26",
    "air_high": 47,
-   "cond": "Mostly Clear",
-   "wind": "W 10\u201315 mph",
+   "cond": "Clear",
+   "wind": "NW 15 mph",
    "rain": 0,
    "seas_near": "2\u20134 ft",
    "seas_off": "3\u20135 ft",
@@ -116,14 +116,14 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "W 10\u201315 mph, 2.6 ft tide swing"
+     "why": "NW 15 mph, 2.6 ft tide swing"
     },
     "surf": {
-     "score": 48,
+     "score": 54,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 2\u20134 ft, W wind"
+     "why": "seas 2\u20134 ft, NW wind"
     },
     "offshore": {
      "score": 17,
@@ -256,7 +256,7 @@
    "label": "Mon Dec 28",
    "air_high": 61,
    "cond": "Sunny",
-   "wind": "N 5 mph",
+   "wind": "NE 5 mph",
    "rain": 0,
    "seas_near": "~2 ft",
    "seas_off": "2\u20133 ft",
@@ -342,14 +342,14 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "N 5 mph, 1.5 ft tide swing"
+     "why": "NE 5 mph, 1.5 ft tide swing"
     },
     "surf": {
      "score": 82,
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "seas ~2 ft, N wind"
+     "why": "seas ~2 ft, NE wind"
     },
     "offshore": {
      "score": 73,
@@ -373,8 +373,8 @@
    "name": "Tuesday",
    "short_name": "Tue",
    "label": "Tue Dec 29",
-   "air_high": 60,
-   "cond": "Sunny",
+   "air_high": 61,
+   "cond": "Mostly Sunny",
    "wind": "NE 5\u201310 mph",
    "rain": 0,
    "seas_near": "~2 ft",
@@ -494,8 +494,8 @@
    "label": "Wed Dec 30",
    "air_high": 65,
    "cond": "Mostly Sunny",
-   "wind": "E 5\u201310 mph",
-   "rain": 5,
+   "wind": "SE 10 mph",
+   "rain": 2,
    "seas_near": "2\u20134 ft",
    "seas_off": "3\u20134 ft",
    "advisory": false,
@@ -573,14 +573,14 @@
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "E 5\u201310 mph, 0.6 ft tide swing"
+     "why": "SE 10 mph, 0.6 ft tide swing"
     },
     "surf": {
      "score": 52,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 2\u20134 ft, E wind"
+     "why": "seas 2\u20134 ft, SE wind"
     },
     "offshore": {
      "score": 56,
