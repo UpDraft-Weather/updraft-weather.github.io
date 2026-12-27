@@ -505,7 +505,9 @@
     function dword(j) { return j === 0 ? 'today' : j === 1 ? 'tomorrow' : UD.dayName(dayStart(f, j) + 12 * 3600e3, tz, {weekday: 'long'}); }
   }
   // the AI's words, made safe: plain text with **bold**, "- " lists and links to the site's pages
-  const aiHTML = (s, L) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')
+  // tidy the model's lists: a dash left dangling at the end of a line, a line that's only a dash, "- Sunday: … - Monday: …" run together
+  const aiTidy = s => String(s).replace(/[ \t]+[-\u2013\u2014][ \t]*$/gm, '').replace(/^[ \t]*[-*\u2022][ \t]*$/gm, '').replace(/[ \t]+-[ \t]+(?=[A-Z][\w ]{1,20}:)/g, '\n- ').replace(/\n{3,}/g, '\n\n').trim();
+  const aiHTML = (s, L) => esc(aiTidy(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-*•]\s+/gm, '• ').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')
     .replace(/\b(Radar|Alerts|Rainfall|Hurricanes|Fishing) page\b/g, (m0, k) => link({Radar: 'radar.html?' + UD.locQuery(L), Alerts: 'severe.html', Rainfall: 'rain.html', Hurricanes: 'hurricane.html', Fishing: 'fishing.html?' + UD.locQuery(L)}[k], m0));
   const convo = [];   // the conversation so far, for follow-ups
   let aiDown = 0;     // after a failure, use instant answers for a few minutes
