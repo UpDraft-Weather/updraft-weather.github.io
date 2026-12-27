@@ -1,17 +1,17 @@
 {
   "date": "2026-12-26",
-  "made": "2026-12-26T20:59-06:00",
+  "made": "2026-12-26T22:00-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 0,
-    "tomorrow_high": 62,
+    "tomorrow_high": 63,
     "today_high": 72,
-    "tomorrow_low": 43,
-    "tomorrow_gust": 34,
-    "tomorrow_notable": "high 72° → 62°"
+    "tomorrow_low": 44,
+    "tomorrow_gust": 33,
+    "tomorrow_notable": ""
   },
   "posts": {}
 }
