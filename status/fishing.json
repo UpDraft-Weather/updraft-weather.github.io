@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T16:46:01.182553-06:00",
+ "generated": "2026-12-26T20:10:52.305260-06:00",
  "date": "2026-12-26",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,8 +9,8 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 587,
-   "stage_ft": 4.84,
+   "cfs": 597,
+   "stage_ft": 4.86,
    "trend": "steady",
    "change_pct": -17,
    "high_cfs": 12000,
@@ -20,8 +20,8 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 80,
-   "stage_ft": 3.9,
+   "cfs": 73,
+   "stage_ft": 3.8,
    "trend": "falling",
    "change_pct": -38,
    "high_cfs": 2500,
@@ -40,12 +40,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Sat Dec 26",
-   "air_high": 67,
-   "cond": "Partly Sunny",
-   "wind": "S 10 mph",
-   "rain": 5,
-   "seas_near": "3\u20135 ft",
-   "seas_off": "4\u20135 ft",
+   "air_high": 47,
+   "cond": "Mostly Clear",
+   "wind": "W 10\u201315 mph",
+   "rain": 0,
+   "seas_near": "2\u20134 ft",
+   "seas_off": "3\u20135 ft",
    "advisory": true,
    "moon": {
     "name": "Waning gibbous",
@@ -112,25 +112,25 @@
    },
    "ratings": {
     "bay": {
-     "score": 88,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
-     "why": "S 10 mph, 2.6 ft tide swing"
+     "score": 72,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "W 10\u201315 mph, 2.6 ft tide swing"
     },
     "surf": {
-     "score": 44,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 3\u20135 ft, S wind"
+     "score": 48,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas 2\u20134 ft, W wind"
     },
     "offshore": {
      "score": 17,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20135 ft offshore, advisory out"
+     "why": "seas 3\u20135 ft offshore, advisory out"
     },
     "rivers": {
      "score": 78,
@@ -140,7 +140,7 @@
      "why": "normal flow"
     }
    },
-   "top": "bay"
+   "top": "rivers"
   },
   {
    "date": "2026-12-27",
