@@ -128,7 +128,14 @@
    "fc_low": 48,
    "fc_rain": 3,
    "fc_cond": "Partly Sunny"
+  },
+  {
+   "date": "2026-12-27",
+   "fc_high": 63,
+   "fc_low": 40,
+   "fc_rain": 0,
+   "fc_cond": "Sunny"
   }
  ],
- "updated": "2026-12-27T03:44:13+00:00"
+ "updated": "2026-12-27T12:01:36+00:00"
 }
