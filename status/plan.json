@@ -1,6 +1,6 @@
 {
   "date": "2026-12-27",
-  "made": "2026-12-27T16:49-06:00",
+  "made": "2026-12-27T17:44-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -8,16 +8,12 @@
     "raining_now": false,
     "tomorrow_rain_chance": 0,
     "tomorrow_high": 64,
-    "today_high": 64,
-    "tomorrow_low": 39,
+    "today_high": 65,
+    "tomorrow_low": 40,
     "tomorrow_gust": 13,
     "tomorrow_notable": ""
   },
   "posts": {
-    "weekly": {
-      "at": "5:30 PM",
-      "why": "usual time (untested)"
-    },
     "evening": {
       "at": "6:30 PM",
       "why": "followers respond better then (1 past posts, -50%)"
