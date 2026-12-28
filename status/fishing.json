@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-27T16:48:48.340148-06:00",
+ "generated": "2026-12-27T21:00:31.808430-06:00",
  "date": "2026-12-27",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 59.7,
+ "water_temp_f": 59.5,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 534,
-   "stage_ft": 4.72,
+   "cfs": 543,
+   "stage_ft": 4.74,
    "trend": "steady",
-   "change_pct": -9,
+   "change_pct": -8,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +20,10 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 54,
-   "stage_ft": 3.52,
+   "cfs": 47,
+   "stage_ft": 3.4,
    "trend": "falling",
-   "change_pct": -33,
+   "change_pct": -35,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -35,12 +35,12 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Sun Dec 27",
-   "air_high": 61,
-   "cond": "Sunny",
-   "wind": "N 10 mph",
+   "air_high": 44,
+   "cond": "Clear",
+   "wind": "NE 5 mph",
    "rain": 0,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "4\u20136 ft (to 8)",
+   "seas_near": "~2 ft",
+   "seas_off": "2\u20134 ft",
    "advisory": false,
    "moon": {
     "name": "Waning gibbous",
@@ -111,21 +111,21 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "N 10 mph, 2.1 ft tide swing"
+     "why": "NE 5 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 58,
+     "score": 82,
+     "fish": 5,
+     "label": "Excellent",
+     "color": "#34D399",
+     "why": "seas ~2 ft, NE wind"
+    },
+    "offshore": {
+     "score": 47,
      "fish": 3,
      "label": "Fair",
      "color": "#FBBF24",
-     "why": "seas 2\u20134 ft, N wind"
-    },
-    "offshore": {
-     "score": 5,
-     "fish": 1,
-     "label": "Stay in",
-     "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8) offshore"
+     "why": "seas 2\u20134 ft offshore"
     },
     "rivers": {
      "score": 74,
