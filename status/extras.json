@@ -1,7 +1,7 @@
 {
   "done": {
     "evening": "2026-12-27",
-    "fishing": "2026-12-27",
+    "fishing": "2026-12-28",
     "fishweekend": "2026-12-24",
     "marine": "2026-12-25",
     "rainrecap": "2026-12-23",
@@ -16,7 +16,8 @@
     ],
     "2026-12-28": [
       "offshore",
-      "bay"
+      "bay",
+      "surf"
     ]
   },
   "tropical": {}
