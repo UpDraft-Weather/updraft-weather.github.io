@@ -1,23 +1,19 @@
 {
   "date": "2026-12-28",
-  "made": "2026-12-28T07:20-06:00",
+  "made": "2026-12-28T09:02-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 0,
-    "tomorrow_high": 61,
+    "tomorrow_high": 60,
     "today_high": 63,
-    "tomorrow_low": 37,
-    "tomorrow_gust": 17,
+    "tomorrow_low": 38,
+    "tomorrow_gust": 19,
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "7:30 AM",
-      "why": "usual time (1 past posts, -50%)"
-    },
     "evening": {
       "at": "8:30 PM",
       "why": "followers respond better then (1 past posts, -50%)"
