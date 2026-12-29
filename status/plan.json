@@ -1,6 +1,6 @@
 {
   "date": "2026-12-29",
-  "made": "2026-12-29T05:02-06:00",
+  "made": "2026-12-29T05:56-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
@@ -8,16 +8,12 @@
     "raining_now": false,
     "tomorrow_rain_chance": 1,
     "tomorrow_high": 66,
-    "today_high": 60,
+    "today_high": 61,
     "tomorrow_low": 42,
-    "tomorrow_gust": 19,
+    "tomorrow_gust": 20,
     "tomorrow_notable": ""
   },
   "posts": {
-    "fishing": {
-      "at": "5:00 AM",
-      "why": "followers respond better then (3 past posts, -50%); moved 5:30 AM → 5:00 AM to keep posts an hour apart"
-    },
     "reel": {
       "at": "7:00 AM",
       "why": "followers respond better then (1 past posts, -50%)"
