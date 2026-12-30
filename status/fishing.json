@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30T03:59:01.868267-06:00",
+ "generated": "2026-12-30T05:00:00.000136-06:00",
  "date": "2026-12-30",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,8 +9,8 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 489,
-   "stage_ft": 4.61,
+   "cfs": 485,
+   "stage_ft": 4.6,
    "trend": "steady",
    "change_pct": -8,
    "high_cfs": 12000,
@@ -23,7 +23,7 @@
    "cfs": 25,
    "stage_ft": 3.02,
    "trend": "steady",
-   "change_pct": -17,
+   "change_pct": -14,
    "high_cfs": 2500,
    "low_cfs": 25
   }
