@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-30T05:00:00.000136-06:00",
+ "generated": "2026-12-30T08:11:19.278153-06:00",
  "date": "2026-12-30",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 60.3,
+ "water_temp_f": 60.4,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 485,
-   "stage_ft": 4.6,
+   "cfs": 473,
+   "stage_ft": 4.57,
    "trend": "steady",
-   "change_pct": -8,
+   "change_pct": -6,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -21,7 +21,7 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 25,
-   "stage_ft": 3.02,
+   "stage_ft": 3.01,
    "trend": "steady",
    "change_pct": -14,
    "high_cfs": 2500,
@@ -484,8 +484,8 @@
    "cond": "Showers And Thunderstorms Likely",
    "wind": "S 10\u201315 mph",
    "rain": 67,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
+   "seas_near": "5\u20137 ft (to 9)",
+   "seas_off": "5\u20138 ft (to 10)",
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -559,18 +559,18 @@
      "why": "S 10\u201315 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 5,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 5\u20137 ft (to 9), S wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 5,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
+     "why": "seas 5\u20138 ft (to 10) offshore"
     },
     "rivers": {
      "score": 58,
