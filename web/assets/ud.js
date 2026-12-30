@@ -621,6 +621,13 @@ UD.forecast = async (l) => {
 };
 /* Open-Meteo gives local wall-clock strings; turn one into a real instant. */
 UD.omTime = (s, off) => new Date(new Date(s + 'Z').getTime() - off * 1000);
+// a wall-clock time at a place ('2026-12-30 14:39' or '2026-12-30T14:39' in tz) -> the real moment, right across DST changes
+UD.zoned = (s, tz) => {
+  const g = Date.parse(String(s).replace(' ', 'T').slice(0, 16) + ':00Z');
+  const off = t => { const p = {}; new Intl.DateTimeFormat('en-US', {timeZone: tz || undefined, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'})
+    .formatToParts(new Date(t)).forEach(x => p[x.type] = x.value); return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t; };
+  let t = g - off(g); t = g - off(t); return new Date(t);
+};
 
 /* ---------------------------------------------------------------- alerts */
 UD.ALERT_COLORS = [

@@ -39,7 +39,7 @@
     <div>
       <div class="k">Best bite today</div>
       <div class="v">{{ day.best.label if day.best else "—" }}</div>
-      <div class="s">{{ day.best.why if day.best else "" }}{% if day.best %} · moving tide{% endif %}</div>
+      <div class="s">{{ day.best.why if day.best else "" }}{% if day.best and day.best.moving_tide %} · moving tide{% endif %}</div>
     </div>
     <div class="right">
       <div class="k">{{ day.moon.name }}</div>

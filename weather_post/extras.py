@@ -705,7 +705,14 @@ def _river_line(data: dict) -> dict:
     r = next((x for x in data.get("rivers", []) if x.get("cfs") is not None), None)
     if not r:
         return {"name": "Brazos River", "flow": "—"}
-    return {"name": r["name"], "flow": f"{r['cfs']:,} cfs · {r['trend']}"}
+    short = {"lowest on record for the date": "record low", "much below normal": "very low", "below normal": "low",
+             "normal": "normal", "above normal": "high", "much above normal": "very high",
+             "highest on record for the date": "record high"}.get(r.get("status") or "")
+    trend = r["trend"] if r["trend"] != "steady" else ""
+    word = " & ".join(x for x in (short, trend) if x) or r["trend"]
+    return {"name": r["name"], "flow": f"{r['cfs']:,} cfs · {word}",
+            "detail": f"{r['cfs']:,} cfs, {r['status']}" + (f" (normal is about {r['normal_cfs']:,})" if r.get("normal_cfs") else "") + (f", {trend}" if trend else "")
+            if r.get("status") else f"{r['cfs']:,} cfs · {r['trend']}"}
 
 
 def _adv_lines(data: dict, tz) -> list[str]:
@@ -743,7 +750,7 @@ def fishing_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple
     minors = ", ".join(w["label"] for w in day["solunar"]["minor"])
     lines += ["", f"🌊 Tides ({data['tide_station']}): {tides or 'n/a'}", f"🌙 Major: {majors or '—'} · Minor: {minors or '—'}",
               f"🌬️ Wind {day['wind']} · Seas {day['seas_near']} nearshore, {day['seas_off']} offshore",
-              f"🌡️ Water {wt} · {_river_line(data)['name']} {_river_line(data)['flow']}",
+              f"🌡️ Water {wt} · {_river_line(data)['name']} {_river_line(data).get('detail', _river_line(data)['flow'])}",
               "", "Updraft's read of NWS, NOAA and USGS data. Check conditions and TPWD regulations before you go.",
               "", app_line(cfg) + " (Fishing tab: 5-day outlook)", tags_line(cfg) + " #TexasFishing #FreeportTX #Surfside"]
     top = sorted(fishing.WATERS, key=lambda w: -r[w[0]]["score"])[:2]

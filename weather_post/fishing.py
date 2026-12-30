@@ -23,6 +23,7 @@ from .main import ROOT
 OUT = ROOT / "status" / "fishing.json"
 COOPS = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
 USGS = "https://waterservices.usgs.gov/nwis/iv/"
+USGS_STATS = "https://waterservices.usgs.gov/nwis/stat/"
 
 DEFAULTS = {
     "spot": {"name": "Freeport", "lat": 28.9541, "lon": -95.3597},
@@ -195,13 +196,72 @@ def tides(station: str, start: date, days: int, tz) -> list[dict]:
     return out
 
 
-def water_temp(station: str) -> float | None:
+def water_temp(station: str, tz=None) -> float | None:
+    """The station's latest water temperature, or None when the sensor hasn't reported in the last 6 hours."""
     d = _get(COOPS, {"station": station, "product": "water_temperature", "date": "latest", "units": "english",
-                     "time_zone": "lst_ldt", "format": "json", "application": "updraft"})
-    return round(float(d["data"][0]["v"]), 1)
+                     "time_zone": "gmt", "format": "json", "application": "updraft"})
+    row = d["data"][0]
+    at = datetime.strptime(row["t"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - at > timedelta(hours=6):
+        print(f"  water temperature at {station} is stale ({row['t']} UTC); leaving it out")
+        return None
+    return round(float(row["v"]), 1)
 
 
-def rivers(conf: dict) -> list[dict]:
+PCT_COLS = [("min_va", 0), ("p05_va", 5), ("p10_va", 10), ("p20_va", 20), ("p25_va", 25), ("p50_va", 50), ("p75_va", 75),
+            ("p80_va", 80), ("p90_va", 90), ("p95_va", 95), ("max_va", 100)]
+
+
+def flow_stats(sites: list[str], day: date) -> dict[str, list[tuple[float, int]]]:
+    """USGS daily flow percentiles for this calendar date, per site: [(cfs, percentile)], from the record minimum
+    to the record maximum (the same statistics USGS WaterWatch uses to call a river below or above normal)."""
+    txt = _get_text(USGS_STATS, {"format": "rdb", "sites": ",".join(sites), "statReportType": "daily", "statTypeCd": "all",
+                                 "parameterCd": "00060"})
+    return parse_stats(txt, day)
+
+
+def parse_stats(txt: str, day: date) -> dict[str, list[tuple[float, int]]]:
+    rows = [ln.split("\t") for ln in txt.splitlines() if ln and not ln.startswith("#")]
+    if len(rows) < 3:
+        return {}
+    head, out = rows[0], {}
+    for r in rows[2:]:
+        row = dict(zip(head, r))
+        if row.get("parameter_cd") != "00060" or row.get("month_nu") != str(day.month) or row.get("day_nu") != str(day.day):
+            continue
+        pts = []
+        for col, p in PCT_COLS:
+            try:
+                pts.append((float(row[col]), p))
+            except (KeyError, ValueError):
+                pass
+        if len(pts) >= 4:
+            out[row["site_no"]] = sorted(pts)
+    return out
+
+
+def percentile(cfs: float, pts: list[tuple[float, int]]) -> float:
+    """Where today's flow sits among past years on this date (0 = record low, 100 = record high)."""
+    if cfs <= pts[0][0]:
+        return 0.0
+    if cfs >= pts[-1][0]:
+        return 100.0
+    for (v0, p0), (v1, p1) in zip(pts, pts[1:]):
+        if v0 <= cfs <= v1:
+            return p0 + (p1 - p0) * ((cfs - v0) / (v1 - v0) if v1 > v0 else 0)
+    return 50.0
+
+
+def flow_status(pct: float, cfs: float, pts: list[tuple[float, int]]) -> str:
+    if cfs <= pts[0][0] and pts[0][1] == 0:
+        return "lowest on record for the date"
+    if cfs >= pts[-1][0] and pts[-1][1] == 100:
+        return "highest on record for the date"
+    return ("much below normal" if pct < 10 else "below normal" if pct < 25 else "normal" if pct <= 75
+            else "above normal" if pct <= 90 else "much above normal")
+
+
+def rivers(conf: dict, day: date | None = None) -> list[dict]:
     sites = ",".join(r["site"] for r in conf["rivers"])
     d = _get(USGS, {"format": "json", "sites": sites, "parameterCd": "00060,00065", "period": "P2D", "siteStatus": "active"})
     by = {}
@@ -229,7 +289,28 @@ def rivers(conf: dict) -> list[dict]:
         if stage:
             item["stage_ft"] = round(stage[-1][1], 2)
         out.append(item)
+    stats = _safe(flow_stats, [r["site"] for r in conf["rivers"]], day or date.today(), default={}) or {}
+    for item in out:
+        pts = stats.get(item["site"])
+        if pts and item["cfs"] is not None:
+            pct = percentile(item["cfs"], pts)
+            item.update(pctile=round(pct), status=flow_status(pct, item["cfs"], pts),
+                        normal_cfs=round(next(v for v, p in pts if p == 50)) if any(p == 50 for _, p in pts) else None)
     return out
+
+
+def _get_text(url: str, params: dict) -> str:
+    import requests
+    last = None
+    for _ in range(3):
+        try:
+            r = requests.get(url, params=params, timeout=30, headers={"User-Agent": "Updraft weather (github.io)"})
+            if r.status_code == 200:
+                return r.text
+            last = f"HTTP {r.status_code}"
+        except Exception as e:
+            last = str(e)
+    raise RuntimeError(f"{url}: {last}")
 
 
 def zone_days(zone: str, ua: str, now: datetime) -> dict[date, dict]:
@@ -322,15 +403,18 @@ def score_day(d: dict, water_f: float | None, river_info: list[dict], is_today: 
     s, rwhy = 66, []
     for r in river_info[:1]:
         if r.get("cfs") is not None:
-            cfs, high, low = r["cfs"], r.get("high_cfs", 12000), r.get("low_cfs", 250)
-            if cfs >= high:
+            cfs, high, low, pct = r["cfs"], r.get("high_cfs", 12000), r.get("low_cfs", 250), r.get("pctile")
+            if cfs >= high or (pct is not None and pct > 90):
                 s -= 35
                 rwhy.append("high & muddy")
-            elif cfs >= high / 3:
+            elif (pct is not None and pct > 75) or (pct is None and cfs >= high / 3):
                 s -= 12
                 rwhy.append("up & stained")
-            elif cfs <= low:
-                s -= 6
+            elif (pct is not None and pct < 10) or (pct is None and cfs <= low):
+                s -= 8
+                rwhy.append("very low & clear" if pct is not None else "low & clear")
+            elif pct is not None and pct < 25:
+                s -= 3
                 rwhy.append("low & clear")
             else:
                 s += 8
@@ -376,7 +460,10 @@ def best_window(sol: dict, day_tides: list[dict], sunrise: datetime, sunset: dat
         return None
     _, kind, w = max(cands, key=lambda x: x[0])
     why = {"major": "major solunar period", "minor": "minor solunar period", "dawn": "first light", "dusk": "last light"}[kind]
-    return {"label": w["label"], "why": why, "center": w["center"]}
+    c = datetime.fromisoformat(w["center"])
+    gap = min((abs((c - x).total_seconds()) / 3600 for x in changes), default=None)
+    moving = gap is not None and 0.75 <= gap <= 4   # well clear of slack water at a high or low
+    return {"label": w["label"], "why": why, "center": w["center"], "moving_tide": moving}
 
 
 # ================================================================ build
@@ -400,7 +487,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
     else:
         tide_list = _safe(tides, conf["tide_station"], start, days + 1, tz, default=[]) or []
         wt = _safe(water_temp, conf["tide_station"])
-        river_info = _safe(rivers, conf, default=[]) or []
+        river_info = _safe(rivers, conf, start, default=[]) or []
         land = _safe(nws.forecast_periods, coast, ua, default=[]) or []
         near, off = {}, {}
         for z in conf["nearshore_zones"]:

@@ -162,18 +162,30 @@ def active_alerts(towns: list[dict], ua: str) -> list[dict]:
 
 # ------------------------------------------------------------ sun
 def sun_times(d: date, lat: float, lon: float, tz) -> tuple[datetime, datetime]:
-    """Sunrise and sunset (NOAA solar calculator approximation, accurate to ~1 minute)."""
-    n = d.timetuple().tm_yday
-    gamma = 2 * math.pi / 365 * (n - 1)
-    eqtime = 229.18 * (0.000075 + 0.001868 * math.cos(gamma) - 0.032077 * math.sin(gamma)
-                       - 0.014615 * math.cos(2 * gamma) - 0.040849 * math.sin(2 * gamma))
-    decl = (0.006918 - 0.399912 * math.cos(gamma) + 0.070257 * math.sin(gamma)
-            - 0.006758 * math.cos(2 * gamma) + 0.000907 * math.sin(2 * gamma)
-            - 0.002697 * math.cos(3 * gamma) + 0.00148 * math.sin(3 * gamma))
-    la = math.radians(lat)
-    ha = math.degrees(math.acos(math.cos(math.radians(90.833)) / (math.cos(la) * math.cos(decl))
-                                - math.tan(la) * math.tan(decl)))
-    midnight = datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
-    rise = midnight + timedelta(minutes=720 - 4 * (lon + ha) - eqtime)
-    sett = midnight + timedelta(minutes=720 - 4 * (lon - ha) - eqtime)
-    return rise.astimezone(tz), sett.astimezone(tz)
+    """Sunrise and sunset from the NOAA solar calculator equations (Meeus), worked out at the moment of each event and
+    rounded to the nearest minute. Matches the US Naval Observatory to the minute."""
+    day0 = datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+
+    def event(sign: int) -> datetime:
+        mins = 720.0
+        for _ in range(3):
+            T = (2440587.5 + (day0 - datetime(1970, 1, 1, tzinfo=timezone.utc)).days + mins / 1440 - 2451545) / 36525
+            L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360
+            M = math.radians(357.52911 + T * (35999.05029 - 0.0001537 * T))
+            e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T)
+            C = math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + math.sin(2 * M) * (0.019993 - 0.000101 * T) + math.sin(3 * M) * 0.000289
+            om = math.radians(125.04 - 1934.136 * T)
+            lam = math.radians(L0 + C - 0.00569 - 0.00478 * math.sin(om))
+            eps = math.radians(23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * math.cos(om))
+            dec = math.asin(math.sin(eps) * math.sin(lam))
+            y, l0 = math.tan(eps / 2) ** 2, math.radians(L0)
+            eqt = 4 * math.degrees(y * math.sin(2 * l0) - 2 * e * math.sin(M) + 4 * e * y * math.sin(M) * math.cos(2 * l0)
+                                   - 0.5 * y * y * math.sin(4 * l0) - 1.25 * e * e * math.sin(2 * M))
+            la = math.radians(lat)
+            cos_h = math.cos(math.radians(90.833)) / (math.cos(la) * math.cos(dec)) - math.tan(la) * math.tan(dec)
+            ha = math.degrees(math.acos(max(-1.0, min(1.0, cos_h))))
+            mins = 720 - 4 * (lon + sign * ha) - eqt
+        t = day0 + timedelta(minutes=mins, seconds=30)
+        return t.replace(second=0, microsecond=0).astimezone(tz)
+
+    return event(1), event(-1)
