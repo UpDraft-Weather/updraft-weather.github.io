@@ -1,17 +1,30 @@
 {
-  "date": "2026-12-29",
-  "made": "2026-12-29T23:10-06:00",
+  "date": "2026-12-30",
+  "made": "2026-12-30T00:02-06:00",
   "weather": {
-    "morning_rain_chance": 0,
+    "morning_rain_chance": 1,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 1,
-    "tomorrow_high": 62,
-    "today_high": 61,
-    "tomorrow_low": 38,
-    "tomorrow_gust": 17,
+    "tomorrow_high": 70,
+    "today_high": 63,
+    "tomorrow_low": 50,
+    "tomorrow_gust": 25,
     "tomorrow_notable": ""
   },
-  "posts": {}
+  "posts": {
+    "fishing": {
+      "at": "5:00 AM",
+      "why": "followers respond better then (3 past posts, -50%); moved 5:30 AM → 5:00 AM to keep posts an hour apart"
+    },
+    "reel": {
+      "at": "8:00 AM",
+      "why": "followers respond better then (1 past posts, -50%)"
+    },
+    "evening": {
+      "at": "7:30 PM",
+      "why": "usual time (2 past posts, -50%)"
+    }
+  }
 }
