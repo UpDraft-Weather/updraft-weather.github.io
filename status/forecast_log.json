@@ -157,7 +157,15 @@
    "fc_high": 62,
    "fc_low": 37,
    "fc_rain": 0,
-   "fc_cond": "Sunny"
+   "fc_cond": "Sunny",
+   "obs_high": 64,
+   "obs_low": 36,
+   "obs_rain": 0.0,
+   "high_err": -2,
+   "low_err": 1,
+   "rain_hit": true,
+   "score": 94,
+   "grade": "A"
   },
   {
    "date": "2026-12-29",
@@ -165,7 +173,14 @@
    "fc_low": 40,
    "fc_rain": 0,
    "fc_cond": "Mostly Sunny"
+  },
+  {
+   "date": "2026-12-30",
+   "fc_high": 66,
+   "fc_low": 51,
+   "fc_rain": 1,
+   "fc_cond": "Mostly Sunny"
   }
  ],
- "updated": "2026-12-29T12:01:51+00:00"
+ "updated": "2026-12-30T12:01:46+00:00"
 }
