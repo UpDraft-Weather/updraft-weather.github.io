@@ -274,17 +274,17 @@ def marine_wind(text: str) -> tuple[str, int, int]:
 
 
 def marine_seas(text: str) -> tuple[str, int]:
-    s = _sentence_with(text, "seas")
+    s = _sentence_with(text, "seas") or _sentence_with(text, "waves")
     if not s:
         return "—", 0
-    if re.search(r"1 foot or less|less than 1 foot", s, re.I):
+    if re.search(r"1 (foot|ft) or less|less than 1 (foot|ft)", s, re.I):
         return "1 ft or less", 1
-    short = re.sub(r"^Seas\s*", "", s, flags=re.I)
-    short = re.sub(r"(\d+) to (\d+) feet", r"\1–\2 ft", short)
-    short = re.sub(r"around (\d+) feet", r"~\1 ft", short)
+    short = re.sub(r"^(Combined )?(Seas|Waves)\s*", "", s, flags=re.I)
+    short = re.sub(r"(\d+) to (\d+) (feet|ft)\b", r"\1–\2 ft", short)
+    short = re.sub(r"around (\d+) (feet|ft)\b", r"~\1 ft", short)
     short = re.sub(r"(\d+) feet", r"\1 ft", short).replace("occasionally", "at times")
-    nums = _nums(s)
-    return short, (max(nums) if nums else 0)
+    heights = [int(x) for x in re.findall(r"(\d+)(?= (?:feet|foot|ft)\b)", s)]   # wave heights only, never the period
+    return short, (max(heights) if heights else max(_nums(s) or [0]))
 
 
 def _pick_days(periods: list[dict]) -> list[tuple[dict, dict | None]]:

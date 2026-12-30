@@ -76,16 +76,20 @@ UD.fishAnywhere = async L => {
     return p + (band ? ` · ${band[1]}–${band[2]} nm` : dist ? ` · out ${dist} nm` : ''); };
   // the NWS zone forecast's seas for each date: {max, txt}
   function seasByDay(periods) {
+    // offices write 'Thursday' or 'Thu', 'Seas 5 to 8 feet' or 'Seas 5 to 8 ft' ('Waves …' on the Great Lakes)
     const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], out = {}, night = {};
     let cur = today;
     for (const p of periods) {
-      const n = p.name.replace(/ Night$/, ''), isNight = / Night$|^Tonight$|^Overnight$|^This Evening$|^Rest Of Tonight$/i.test(p.name), k = names.indexOf(n);
+      const n = p.name.replace(/ Night$/i, '').trim(), isNight = / Night$|^Tonight$|^Overnight$|^This Evening$|^Rest Of Tonight$/i.test(p.name);
+      const k = names.findIndex(x => x.toLowerCase() === n.toLowerCase() || (n.length >= 3 && x.slice(0, 3).toLowerCase() === n.slice(0, 3).toLowerCase() && n.length <= 4));
       if (k >= 0) { for (let i = 0; i < 8; i++) { const ymd = UD.ymd(startOf(today) + (i * 24 + 12) * 36e5, tz); if (ymd >= cur && UD.dayName(ymd + 'T12:00', tz, {weekday: 'long'}) === names[k]) { cur = ymd; break; } } }
-      const sent = (p.detailedForecast.match(/(?:^|\.\s+)(Seas [^.]*)/) || [])[1];
-      if (!sent) continue;
-      const nums = (sent.match(/\d+/g) || []).map(Number), max = /1 foot or less|less than 1 foot/i.test(sent) ? 1 : Math.max(0, ...nums);
-      const rng = sent.match(/(\d+) to (\d+) feet/), one = sent.match(/around (\d+) feet?/i), occ = sent.match(/occasionally to (\d+) feet/i);
-      const txt = /1 foot or less|less than 1 foot/i.test(sent) ? '1 ft or less' : (rng ? `${rng[1]}–${rng[2]} ft` : one ? `~${one[1]} ft` : `${max} ft`) + (occ ? ` (to ${occ[1]})` : '');
+      const sent = (p.detailedForecast.match(/(?:^|\.\s+)((?:Combined )?(?:Seas|Waves) [^.]*)/i) || [])[1];
+      if (!sent || !/\d|foot or less/i.test(sent)) continue;
+      const U = '(?:feet|foot|ft)\\b', small = /(1 foot|1 ft) or less|less than 1 (foot|ft)/i.test(sent);
+      const rng = sent.match(new RegExp(`(\\d+) to (\\d+) ${U}`, 'i')), one = sent.match(new RegExp(`(?:around |^(?:Combined )?(?:Seas|Waves) )(\\d+) ${U}`, 'i')), occ = sent.match(new RegExp(`(?:occasionally|at times) to (\\d+) ${U}`, 'i'));
+      if (!small && !rng && !one) continue;
+      const max = small ? 1 : Math.max(+(rng ? rng[2] : one[1]), occ ? +occ[1] : 0);   // feet only, never the wave period
+      const txt = small ? '1 ft or less' : (rng ? `${rng[1]}–${rng[2]} ft` : `~${one[1]} ft`) + (occ ? ` (to ${occ[1]})` : '');
       (isNight ? night : out)[cur] = (isNight ? night : out)[cur] || {max, txt};
     }
     Object.keys(night).forEach(k => { if (!out[k]) out[k] = night[k]; });
