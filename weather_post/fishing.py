@@ -508,7 +508,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         r.setdefault("high_cfs", rc.get("high_cfs", 12000))
         r.setdefault("low_cfs", rc.get("low_cfs", 250))
 
-    from .extras import marine_seas, marine_wind
+    from .extras import marine_seas, marine_wind, biggest_wave
     out_days = []
     for i in range(days):
         d = start + timedelta(days=i)
@@ -540,7 +540,8 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
             "date": d.isoformat(), "name": "Today" if i == 0 else d.strftime("%A"), "short_name": "Today" if i == 0 else d.strftime("%a"),
             "label": d.strftime("%a %b %-d"), "air_high": dp.get("temperature"), "cond": dp.get("shortForecast", ""),
             "wind": f"{info['wind_dir']} {lo}–{hi} mph" if lo != hi else f"{info['wind_dir']} {hi} mph", "rain": rain,
-            "seas_near": sn_txt, "seas_off": so_txt, "advisory": adv_today, "moon": moon,
+            "seas_near": sn_txt, "seas_off": so_txt, "seas_near_big": biggest_wave(sn_txt), "seas_off_big": biggest_wave(so_txt),
+            "advisory": adv_today, "moon": moon,
             "sunrise": _hm(rise), "sunset": _hm(sett), "tides": day_tides, "tide_range": info["tide_range"],
             "solunar": sol, "best": best_window(sol, day_tides, rise, sett), "ratings": ratings,
             "top": max(ratings.items(), key=lambda kv: kv[1]["score"])[0],

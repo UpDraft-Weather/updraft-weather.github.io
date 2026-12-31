@@ -157,7 +157,7 @@ UD.fishAnywhere = async L => {
     $('#bite').innerHTML = `<div class="moon" aria-hidden="true">${me}</div><div style="flex:1 1 300px"><span class="kicker">${live ? 'Bite window open now' : d.date === today ? 'Next bite window' : 'Best bite ' + esc(UD.dayName(d.date + 'T12:00', tz, {weekday: 'long'}))}</span>
       <div class="v">${w ? `${hm(w.start)}–${hm(w.end)}` : '—'}</div><div class="muted" style="margin-top:4px">${w ? esc(w.kind.toLowerCase()) + ' · ' : ''}${esc(mn)}${d.sol.moon ? `, ${Math.round(d.sol.moon.fraction * 100)}% lit` : ''}</div></div>
       <div class="stats" style="grid-template-columns:repeat(3,minmax(90px,1fr));flex:1 1 320px"><div class="stat"><div class="k">Outlook</div><div class="v" style="color:${d.rating[2]}">${d.rating[0]}</div><small>${esc(d.why.slice(0, 2).join(', ') || 'typical conditions')}</small></div>
-      <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.windTxt)}</div></div><div class="stat"><div class="k">${d.wave != null ? 'Seas' : 'High'}</div><div class="v">${d.wave != null ? esc(waveTxt(d)) : UD.deg(d.hi)}</div>${d.waveTxt ? '<small>NWS marine forecast</small>' : d.wave != null ? '<small>wave model</small>' : ''}</div></div>`;
+      <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.windTxt)}</div></div><div class="stat"><div class="k">${d.wave != null ? 'Seas' : 'High'}</div><div class="v">${d.wave != null ? esc(waveTxt(d)) : UD.deg(d.hi)}</div>${d.wave != null ? `<small>${UD.bigWave(waveTxt(d)) ? `biggest waves ~${UD.bigWave(waveTxt(d))} ft · ` : ''}${d.waveTxt ? 'NWS marine forecast' : 'wave model'}</small>` : ''}</div></div>`;
     $('#sol').innerHTML = [...d.sol.major.map(x => ['Major', x]), ...d.sol.minor.map(x => ['Minor', x])].sort((a, b) => a[1].start - b[1].start)
       .map(([k, x]) => `<span>${k} <b>${hm(x.start)}–${hm(x.end)}</b></span>`).join('') + `<span>Sunrise <b>${tm(d.rise)}</b></span><span>Sunset <b>${tm(d.set)}</b></span>`;
     report();
@@ -194,7 +194,7 @@ UD.fishAnywhere = async L => {
       out.push(`Tides: ${line}. ${close ? `The ${close.H ? 'incoming tide into the high' : 'outgoing tide into the low'} at ${hm(close.t)} lines up with the bite window: a strong combination.` : 'Fish the moving water in the couple of hours before and after each change; slack tide is usually slow.'}`);
     }
     const water = [];
-    if (coastal && W8 != null) water.push(`seas ${d.waveTxt ? esc(d.waveTxt) : 'around ' + W8.toFixed(1) + ' ft'}${W8 > 4 ? ', so small boats should think twice about going out' : W8 < 2 ? ', calm enough for small boats and kayaks' : ''}`);
+    if (coastal && W8 != null) water.push(`seas ${d.waveTxt ? esc(d.waveTxt) : 'around ' + W8.toFixed(1) + ' ft'}${UD.bigWave(waveTxt(d)) ? ` (biggest waves around ${UD.bigWave(waveTxt(d))} ft)` : ''}${W8 > 4 ? ', so small boats should think twice about going out' : W8 < 2 ? ', calm enough for small boats and kayaks' : ''}`);
     if (sstF != null && d.date === today) water.push(`water near ${Math.round(sstF)}°${sstF < 60 ? ': fish slower and a little deeper' : sstF > 86 ? ': go early or late, when it is cooler' : ''}`);
     water.forEach(x => out.push(x[0].toUpperCase() + x.slice(1) + '.'));
     if (!coastal && d.hi != null && d.hi < 32) out.push('Below freezing all day: if the lakes are iced over, only go out on ice you know is safe (at least 4 inches of clear ice to walk on).');
@@ -207,7 +207,7 @@ UD.fishAnywhere = async L => {
   const paintWeek = () => $('#week').innerHTML = `<table class="t"><thead><tr><th>Day</th><th>Outlook</th><th>Best bite</th><th>Wind</th><th>${hasWaves ? 'Seas' : 'High'}</th><th>Rain</th></tr></thead><tbody>${days.map(d => `<tr>
     <td><b>${d.date === today ? 'Today' : esc(UD.dayName(d.date + 'T12:00', tz, {weekday: 'short'}))}</b> ${d.sol.moon ? moonName(d.sol.moon.phase)[1] : ''}</td>
     <td style="color:${d.rating[2]};font-weight:700">${d.rating[0]} <span aria-hidden="true">${'🐟'.repeat(d.rating[1])}</span></td>
-    <td>${d.best ? `${hm(d.best.start)}–${hm(d.best.end)}` : '—'}</td><td>${esc(d.windTxt)}</td><td>${d.wave != null ? esc(waveTxt(d)) : UD.deg(d.hi)}</td><td>${d.rain != null ? d.rain + '%' : '—'}</td></tr>`).join('')}</tbody></table>${days.some(d => d.waveTxt) ? '<p class="dim" style="font-size:13px;margin:8px 0 0">Seas from the NWS marine forecast; later days from a wave model.</p>' : ''}`;
+    <td>${d.best ? `${hm(d.best.start)}–${hm(d.best.end)}` : '—'}</td><td>${esc(d.windTxt)}</td><td>${d.wave != null ? esc(waveTxt(d)) + (UD.bigWave(waveTxt(d)) ? `<div class="dim" style="font-size:12.5px">biggest ~${UD.bigWave(waveTxt(d))} ft</div>` : '') : UD.deg(d.hi)}</td><td>${d.rain != null ? d.rain + '%' : '—'}</td></tr>`).join('')}</tbody></table>${hasWaves ? `<p class="dim" style="font-size:13px;margin:8px 0 0">${days.some(d => d.waveTxt) ? 'Seas from the NWS marine forecast; later days from a wave model. ' : ''}${esc(UD.WAVE_NOTE)}</p>` : ''}`;
   paintWeek();
   const cur = H.filter(h => h.t <= Date.now()).pop() || H[0];
   const p3 = H.find(h => h.t >= Date.now() - 3 * 36e5);

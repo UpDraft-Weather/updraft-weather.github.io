@@ -145,19 +145,20 @@ UD.boot('fishing.html', async () => {
     $('#bite').innerHTML = `<div class="moon" aria-hidden="true">${d.moon.emoji}</div><div style="flex:1 1 300px"><span class="kicker">${kick}</span>
       <div class="v">${esc(win)}</div><div class="muted" style="margin-top:4px">${esc(why)} · ${esc(d.moon.name)}, ${d.moon.illum}% lit</div></div>
       <div class="stats" style="grid-template-columns:repeat(3,minmax(90px,1fr));flex:1 1 320px"><div class="stat"><div class="k">Air</div><div class="v">${UD.deg(d.air_high)}</div><small>${esc(d.cond)}</small></div>
-      <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.wind)}</div></div><div class="stat"><div class="k">Seas</div><div class="v">${esc(d.seas_near || '—')}</div></div></div>`;
+      <div class="stat"><div class="k">Wind</div><div class="v">${esc(d.wind)}</div></div><div class="stat"><div class="k">Seas</div><div class="v">${esc(d.seas_near || '—')}</div>${UD.bigWave(d.seas_near) ? `<small>biggest waves ~${UD.bigWave(d.seas_near)} ft</small>` : ''}</div></div>`;
     $('#rates').innerHTML = f.waters.map(w => { const r = d.ratings[w.key]; return `<div class="rate" style="--c:${r.color}"><span class="kicker">${esc(w.name)}</span><div class="l">${esc(r.label)}</div>
       <div class="f" aria-label="${r.fish} of 5">${[...Array(5)].map((_, i) => UD.fishSvg(i < r.fish ? r.color : 'rgba(255,255,255,.14)')).join('')}</div><div class="muted" style="font-size:14px">${esc(r.why)}</div></div>`; }).join('');
-    const st = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const st = (k, v, note) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${note ? `<small>${note}</small>` : ''}</div>`;
     $('#cond').innerHTML = st('Water temp', wtemp != null ? Math.round(wtemp) + '°F' : '—') + st('Tide swing', d.tide_range != null ? d.tide_range.toFixed(1) + ' ft' : '—')
-      + st('Offshore seas', esc(d.seas_off || '—')) + st('Rain chance', (d.rain ?? 0) + '%') + st('Sunrise', esc(d.sunrise)) + st('Sunset', esc(d.sunset))
+      + st('Offshore seas', esc(d.seas_off || '—'), UD.bigWave(d.seas_off) ? `biggest waves ~${UD.bigWave(d.seas_off)} ft` : '') + st('Rain chance', (d.rain ?? 0) + '%') + st('Sunrise', esc(d.sunrise)) + st('Sunset', esc(d.sunset))
       + (d.advisory ? `<div class="stat" style="grid-column:1/-1;background:rgba(255,138,61,.15)"><div class="k" style="color:#FFB37D">Advisory</div><div class="v">Small craft advisory in effect</div></div>` : '');
     $('#sol').innerHTML = d.solunar.major.map(s => `<span>🌕 Major <b>${esc(s.label)}</b></span>`).join('') + d.solunar.minor.map(s => `<span>🌙 Minor <b>${esc(s.label)}</b></span>`).join('');
   }
   paint();
   const cell = x => `<td style="color:${x.color}"><b>${esc(x.label)}</b></td>`;
   $('#week').innerHTML = `<table class="t"><thead><tr><th>Day</th>${f.waters.map(w => `<th>${esc(w.name)}</th>`).join('')}<th>Best bite</th><th>Wind</th><th>Seas</th></tr></thead><tbody>` +
-    days.map(x => `<tr><td><b>${x.date === today ? 'Today' : esc(x.short_name)}</b> ${x.moon.emoji}</td>${f.waters.map(w => cell(x.ratings[w.key])).join('')}<td>${esc(x.best ? x.best.label : '—')}</td><td>${esc(x.wind)}</td><td>${esc(x.seas_near)}</td></tr>`).join('') + '</tbody></table>';
+    days.map(x => `<tr><td><b>${x.date === today ? 'Today' : esc(x.short_name)}</b> ${x.moon.emoji}</td>${f.waters.map(w => cell(x.ratings[w.key])).join('')}<td>${esc(x.best ? x.best.label : '—')}</td><td>${esc(x.wind)}</td><td>${esc(x.seas_near)}${UD.bigWave(x.seas_near) ? `<div class="dim" style="font-size:12.5px">biggest ~${UD.bigWave(x.seas_near)} ft</div>` : ''}</td></tr>`).join('') + '</tbody></table>'
+    + `<p class="dim" style="font-size:13px;margin:8px 0 0">${esc(UD.WAVE_NOTE)}</p>`;
   $('#riv').innerHTML = (f.rivers || []).map(r => { const pos = r.pctile != null ? Math.max(2, Math.min(98, r.pctile)) : r.cfs != null && r.low_cfs && r.high_cfs ? Math.max(2, Math.min(98, 25 + Math.log(r.cfs / r.low_cfs) / Math.log(r.high_cfs / r.low_cfs) * 50)) : null;
     return `<div class="r"><b>${esc(r.name)}</b> <span class="dim">${esc(r.place)}</span><div style="margin-top:4px">${r.cfs != null ? `<b>${r.cfs.toLocaleString()}</b> cfs` : '—'}${r.stage_ft != null ? ` · ${r.stage_ft} ft` : ''} · <span class="muted">${esc(r.trend)}${r.change_pct ? ` (${r.change_pct > 0 ? '+' : ''}${r.change_pct}% in 24 h)` : ''}</span></div>
     ${r.status ? `<div style="margin-top:4px;font-size:14px;color:${r.pctile < 10 || r.pctile > 90 ? '#FFC94D' : 'var(--muted)'}">${esc(r.status[0].toUpperCase() + r.status.slice(1))}${r.normal_cfs ? ` · normal for the date is about ${r.normal_cfs.toLocaleString()} cfs` : ''}</div>` : ''}

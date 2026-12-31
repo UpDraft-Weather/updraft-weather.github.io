@@ -273,6 +273,19 @@ def marine_wind(text: str) -> tuple[str, int, int]:
     return short, (max(nums) if nums else 0), g
 
 
+def biggest_wave(seas: str | None) -> int | None:
+    """The biggest single waves to expect over a few hours, from a seas forecast ('2–4 ft', '~2 ft', '5–7 ft (to 9)').
+    Forecast seas are the significant wave height: the average of the highest third of the waves. Over a few hours the
+    largest single wave is usually about 1.9 times that (Rayleigh wave statistics), so we use the top of the main range x 1.9."""
+    if not seas or seas == "—":
+        return None
+    if re.search(r"1 (ft|foot) or less|less than 1 (ft|foot)", seas, re.I):
+        return 2
+    s = re.sub(r"(at times|occasionally) to \d+ (ft|feet)|\(to \d+\)", "", seas)
+    hs = [int(b) for _, b in re.findall(r"(\d+)\s*[–-]\s*(\d+)", s)] + [int(x) for x in re.findall(r"(\d+)(?=\s*(?:ft|feet|foot)\b)", s)]
+    return max(2, round(1.9 * max(hs))) if hs else None
+
+
 def marine_seas(text: str) -> tuple[str, int]:
     s = _sentence_with(text, "seas") or _sentence_with(text, "waves")
     if not s:
@@ -346,7 +359,7 @@ def marine_data(cfg: dict, conf: dict, ua: str, now: datetime, sample: bool = Fa
         if sample:
             tides = [{"kind": "Low", "time": "5:12a", "ft": "0.2 ft"}, {"kind": "High", "time": "1:40p", "ft": "1.1 ft"},
                      {"kind": "Low", "time": "6:05p", "ft": "0.7 ft"}, {"kind": "High", "time": "10:20p", "ft": "0.9 ft"}]
-        days.append({"name": name, "date": dd.strftime("%b %-d"), "wind": wind, "seas": seas, "night": night,
+        days.append({"name": name, "date": dd.strftime("%b %-d"), "wind": wind, "seas": seas, "big": biggest_wave(seas), "night": night,
                      "land": land_txt, "tides": tides})
         worst_wind, worst_seas = max(worst_wind, w), max(worst_seas, s)
         scores.append((max(w, g * 0.7) + s * 3, name))
@@ -406,13 +419,14 @@ def marine_post(cfg: dict, conf: dict, d: dict, now: datetime) -> tuple[Path, st
     lines += [f"⚠️ {a}" for a in d["advisories"]]
     for x in d["days"]:
         tides = ", ".join(f"{t['kind'].lower()} {t['time']}" for t in x["tides"])
-        lines += ["", f"{x['name'].upper()} ({x['date']})", f"🌬️ Wind: {x['wind']}", f"🌊 Seas: {x['seas']}",
+        lines += ["", f"{x['name'].upper()} ({x['date']})", f"🌬️ Wind: {x['wind']}", f"🌊 Seas: {x['seas']}" + (f" (biggest waves ~{x['big']} ft)" if x.get("big") else ""),
                   f"🌙 Night: {x['night']}", f"🏖️ Land: {x['land']}"]
         if tides:
             lines.append(f"⏱️ Tides ({conf['tide_name']}): {tides}")
     if d["water"]:
         lines += ["", f"🌡️ Water temp at {conf['tide_name']}: {d['water']}"]
-    lines += ["", "Our quick read of the NWS coastal waters forecast for small boats. Always check conditions before you go.",
+    lines += ["", "Seas are the NWS forecast of typical wave heights; the biggest waves over a few hours run about twice that.",
+              "Our quick read of the NWS coastal waters forecast for small boats. Always check conditions before you go.",
               "", app_line(cfg), tags_line(cfg) + " #TexasFishing"]
     first = d["days"][0]
     push = (f"🎣 Weekend on the water: {d['verdict']['word']}",
@@ -735,6 +749,8 @@ def fishing_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple
                    glow="rgba(52,211,153,.22)", source="Data: NWS · NOAA tides · USGS rivers",
                    day=day, waters=fishing.WATERS, water_temp=wt, river=_river_line(data),
                    advisories=_adv_lines(data, now.tzinfo), tide_name=data["tide_station"])
+    day.setdefault("seas_near_big", biggest_wave(day.get("seas_near")))
+    day.setdefault("seas_off_big", biggest_wave(day.get("seas_off")))
     png = render("fishing.html", ctx, "fishing")
     r = day["ratings"]
     lines = [f"🎣 FISHING REPORT | {now.strftime('%a %b %-d')}", ""]
@@ -749,7 +765,8 @@ def fishing_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, tuple
     majors = ", ".join(w["label"] for w in day["solunar"]["major"])
     minors = ", ".join(w["label"] for w in day["solunar"]["minor"])
     lines += ["", f"🌊 Tides ({data['tide_station']}): {tides or 'n/a'}", f"🌙 Major: {majors or '—'} · Minor: {minors or '—'}",
-              f"🌬️ Wind {day['wind']} · Seas {day['seas_near']} nearshore, {day['seas_off']} offshore",
+              f"🌬️ Wind {day['wind']} · Seas {day['seas_near']} nearshore, {day['seas_off']} offshore"
+              + (f" (biggest waves ~{day['seas_near_big']} ft nearshore)" if day.get("seas_near_big") else ""),
               f"🌡️ Water {wt} · {_river_line(data)['name']} {_river_line(data).get('detail', _river_line(data)['flow'])}",
               "", "Updraft's read of NWS, NOAA and USGS data. Check conditions and TPWD regulations before you go.",
               "", app_line(cfg) + " (Fishing tab: 5-day outlook)", tags_line(cfg) + " #TexasFishing #FreeportTX #Surfside"]
@@ -774,13 +791,15 @@ def fishweekend_post(cfg: dict, data: dict, now: datetime) -> tuple[Path, str, t
                    background="linear-gradient(165deg, #0B4A4A 0%, #0A2A43 52%, #061325 100%)",
                    glow="rgba(52,211,153,.22)", source="Data: NWS · NOAA tides · USGS rivers",
                    days=days[:2], waters=fishing.WATERS, pick=pick)
+    for d in days[:2]:
+        d.setdefault("seas_near_big", biggest_wave(d.get("seas_near")))
     png = render("fishweekend.html", ctx, "fishweekend")
     lines = ["🎣 WEEKEND FISHING OUTLOOK", "", f"⭐ Our pick: {pick['title']}, {r['why']}", ""]
     for d in days[:2]:
         lines.append(f"{d['name'].upper()} ({d['label'].split(' ', 1)[1]}) {d['moon']['emoji']}")
         for key, name in fishing.WATERS:
             lines.append(f"{('🐟' * d['ratings'][key]['fish']) or '➖'} {name}: {d['ratings'][key]['label']}")
-        lines.append(f"🌬️ {d['wind']} · 🌊 seas {d['seas_near']}" + (f" · ⏰ best bite {d['best']['label']}" if d.get("best") else ""))
+        lines.append(f"🌬️ {d['wind']} · 🌊 seas {d['seas_near']}" + (f" (biggest ~{d['seas_near_big']} ft)" if d.get("seas_near_big") else "") + (f" · ⏰ best bite {d['best']['label']}" if d.get("best") else ""))
         lines.append("")
     lines += ["The outlook updates daily in the app. Check conditions and TPWD regulations before you go.", "",
               app_line(cfg) + " (Fishing tab)", tags_line(cfg) + " #TexasFishing #WeekendFishing"]

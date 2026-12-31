@@ -621,6 +621,16 @@ UD.forecast = async (l) => {
 };
 /* Open-Meteo gives local wall-clock strings; turn one into a real instant. */
 UD.omTime = (s, off) => new Date(new Date(s + 'Z').getTime() - off * 1000);
+// the biggest single waves to expect over a few hours from a seas forecast ('2–4 ft', '~2 ft', '5–7 ft (to 9)', '3.7 ft').
+// Forecast seas are the significant wave height (average of the highest third); the largest wave in a few hours is ~1.9x that.
+UD.bigWave = seas => {
+  if (!seas || seas === '—') return null;
+  if (/1 (ft|foot) or less|less than 1 (ft|foot)/i.test(seas)) return 2;
+  const s = String(seas).replace(/(at times|occasionally) to \d+ (ft|feet)|\(to \d+\)/gi, '');
+  const hs = [...[...s.matchAll(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)/g)].map(m => +m[2]), ...[...s.matchAll(/(\d+(?:\.\d+)?)(?=\s*(?:ft|feet|foot)\b)/g)].map(m => +m[1])];
+  return hs.length ? Math.max(2, Math.round(1.9 * Math.max(...hs))) : null;
+};
+UD.WAVE_NOTE = 'Seas are the forecast "significant wave height": the average of the bigger third of the waves. The biggest single waves over a few hours run about twice that.';
 // a wall-clock time at a place ('2026-12-30 14:39' or '2026-12-30T14:39' in tz) -> the real moment, right across DST changes
 UD.zoned = (s, tz) => {
   const g = Date.parse(String(s).replace(' ', 'T').slice(0, 16) + ':00Z');

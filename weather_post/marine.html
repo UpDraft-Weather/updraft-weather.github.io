@@ -35,7 +35,7 @@
       <h3>{{ d.name }} <span>{{ d.date }}</span></h3>
       <dl class="kv">
         <dt>Wind</dt><dd><b>{{ d.wind }}</b></dd>
-        <dt>Seas</dt><dd><b>{{ d.seas }}</b></dd>
+        <dt>Seas</dt><dd><b>{{ d.seas }}</b>{% if d.big %} · biggest waves ~{{ d.big }} ft{% endif %}</dd>
         <dt>Night</dt><dd>{{ d.night }}</dd>
         <dt>Land</dt><dd>{{ d.land }}</dd>
         <dt>Tides</dt><dd><div class="tides">{% for t in d.tides %}<span class="tide">{{ t.kind }} <b>{{ t.time }}</b> {{ t.ft }}</span>{% else %}—{% endfor %}</div></dd>

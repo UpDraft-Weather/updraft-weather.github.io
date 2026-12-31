@@ -31,6 +31,7 @@
   .stat .k { font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #3DDCFF; }
   .stat .v { font-size: 25px; font-weight: 800; margin-top: 2px; white-space: nowrap; }
   .stat .v small { font-size: 17px; font-weight: 600; opacity: .7; }
+  .stat .big { font-size: 15px; font-weight: 600; opacity: .75; margin-top: 2px; white-space: nowrap; }
   .adv { font-size: 21px; font-weight: 800; padding: 10px 16px; border-radius: 14px; background: #FFB02022; border: 2px solid #FFB020; color: #FFD27A; }
 {% endblock %}
 {% block content %}
@@ -76,7 +77,7 @@
   <section class="panel stats">
     <div class="stat"><div class="k">Water temp</div><div class="v">{{ water_temp }}</div></div>
     <div class="stat"><div class="k">Wind</div><div class="v" style="font-size:22px">{{ day.wind }}</div></div>
-    <div class="stat"><div class="k">Seas</div><div class="v" style="font-size:22px">{{ day.seas_near }} <small>near</small></div></div>
+    <div class="stat"><div class="k">Seas</div><div class="v" style="font-size:22px">{{ day.seas_near }} <small>near</small></div>{% if day.seas_near_big %}<div class="big">biggest waves ~{{ day.seas_near_big }} ft</div>{% endif %}</div>
     <div class="stat"><div class="k">{{ river.name.split(' ')[0] }}</div><div class="v" style="font-size:22px">{{ river.flow }}</div></div>
   </section>
 {% endblock %}

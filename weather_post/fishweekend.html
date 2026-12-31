@@ -44,7 +44,7 @@
       </div>
       {% endfor %}
       <div class="kv">
-        <div><b>Wind</b>{{ d.wind }} · <b>Seas</b>{{ d.seas_near }}</div>
+        <div><b>Wind</b>{{ d.wind }} · <b>Seas</b>{{ d.seas_near }}{% if d.seas_near_big %} (biggest ~{{ d.seas_near_big }} ft){% endif %}</div>
         <div><b>Best bite</b>{{ d.best.label if d.best else "—" }}</div>
         <div><b>Tides</b>{% for t in d.tides %}{{ t.kind[0] }} {{ t.time }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
       </div>
