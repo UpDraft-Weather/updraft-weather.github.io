@@ -637,7 +637,7 @@ UD.boot('radar.html', async LOC => {
         const scans = (j && j.scans || []).map(x => new Date(x.ts)).filter(t => !isNaN(t)).slice(-12);
         if (scans.length >= 3 && fresh(scans[scans.length - 1])) {
           site = R; srcNote = note();
-          return scans.map(t => ({t, name: `ridge::${R[0]}-${prod}-${stamp(t)}`, native: 11, clean: prod === 'N0B'}));
+          return scans.map(t => ({t, name: `ridge::${R[0]}-${prod}-${stamp(t)}`, native: 11, clean: false}));   // (Iowa State's tile cache sends no CORS header, so these can't be smoothed on a canvas)
         }
         radarDown = radarDown || rid(R);   // no scan in 20 minutes: maintenance or an outage; try the next closest radar
       }
@@ -650,7 +650,9 @@ UD.boot('radar.html', async LOC => {
     let latest = null;
     try { const m = await UD.json('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json', {ttl: 0}); latest = new Date(m.meta.valid); } catch (e) {}
     if (!latest || isNaN(latest)) { latest = new Date(Date.now() - 7 * 60e3); latest.setMinutes(Math.floor(latest.getMinutes() / 5) * 5, 0, 0); }
-    return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map(m => ({t: new Date(latest - m * 60e3), name: UD.radarLayer(m), native: 10, clean: true}));
+    // Iowa State's time-machine map service (it allows cross-site use, so the frames can be smoothed like NOAA's)
+    return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map(m => { const t = new Date(latest - m * 60e3), time = t.toISOString().slice(0, 19) + 'Z';
+      return {t, name: UD.radarLayer(m), wms: {url: 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi', layers: 'nexrad-n0q-wmst', time}, native: 10, clean: true}; });
   }
   function progress() {
     const p = frames.length ? loaded / frames.length : 0;
@@ -689,7 +691,7 @@ UD.boot('radar.html', async LOC => {
   /* future radar: the HRRR model's forecast of what the radar will show, from Iowa State's tiles. Every frame comes
      from one model run (so the loop is consistent), at +15 minutes to +12 hours after the latest scan. */
   const LEADS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 540, 720];
-  let futOn = pref.fut !== false, hrrrRun = null;
+  let futOn = pref.fut === true, hrrrRun = null;   // off unless the visitor turned it on
   // future radar on / off (the timeline button and the Layers chip): off leaves only the real radar scans
   function futBtn() { const b = $('#futb'); if (!b) return;
     try { b.hidden = mode === 'vel' || mode === 'type' || !on.has('radar');
@@ -705,7 +707,8 @@ UD.boot('radar.html', async LOC => {
         hrrrRun = init; const st = stamp(new Date(init)), t0 = liveT(), seen = new Set();
         FUT = LEADS.map(lead => { const fm = Math.round((t0 + lead * 60e3 - init) / (15 * 60e3)) * 15;
           if (fm < 15 || fm > 1080 || seen.has(fm)) return null; seen.add(fm); return {t: new Date(init + fm * 60e3), lead, fm}; }).filter(Boolean)
-          .map((x, k) => { const layer = new CleanTL(UD.IEM(`hrrr::REFD-F${String(x.fm).padStart(4, '0')}-${st}`), {opacity: 0, maxNativeZoom: 8, maxZoom: 13, zIndex: 400 + k,
+          .map((x, k) => { const layer = new CleanWMS('https://mesonet.agron.iastate.edu/cgi-bin/wms/hrrr/refd.cgi', {layers: `refd_${String(x.fm).padStart(4, '0')}`, format: 'image/png', transparent: true, version: '1.3.0', crossOrigin: 'anonymous', run: st,
+              opacity: 0, maxNativeZoom: 8, maxZoom: 13, zIndex: 400 + k,
               className: 'radar-frame fut', keepBuffer: 1, updateWhenZooming: false});
             const f = {...x, layer, ready: false}; layer.on('load', () => { f.ready = true; }); layer.on('loading', () => { f.ready = false; }); return f; });
       }
