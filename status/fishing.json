@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30T14:54:58.566426-06:00",
+ "generated": "2026-12-30T19:14:56.466815-06:00",
  "date": "2026-12-30",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,10 +9,13 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 461,
-   "stage_ft": 4.54,
+   "cfs": 469,
+   "stage_ft": 4.56,
    "trend": "steady",
-   "change_pct": -3,
+   "change_pct": -1,
+   "pctile": 1,
+   "status": "much below normal",
+   "normal_cfs": 2770,
    "high_cfs": 12000,
    "low_cfs": 250
   },
@@ -20,10 +23,13 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 24,
-   "stage_ft": 2.99,
+   "cfs": 22,
+   "stage_ft": 2.95,
    "trend": "steady",
-   "change_pct": -16,
+   "change_pct": -18,
+   "pctile": 26,
+   "status": "normal",
+   "normal_cfs": 64,
    "high_cfs": 2500,
    "low_cfs": 25
   }
@@ -35,9 +41,9 @@
    "name": "Today",
    "short_name": "Today",
    "label": "Wed Dec 30",
-   "air_high": 63,
-   "cond": "Mostly Sunny",
-   "wind": "E 10\u201315 mph",
+   "air_high": 57,
+   "cond": "Partly Cloudy",
+   "wind": "E 10 mph",
    "rain": 0,
    "seas_near": "~2 ft",
    "seas_off": "~2 ft",
@@ -50,7 +56,7 @@
     "days_from_peak": 6.7
    },
    "sunrise": "7:14a",
-   "sunset": "5:32p",
+   "sunset": "5:34p",
    "tides": [
     {
      "kind": "Low",
@@ -106,20 +112,21 @@
     ]
    },
    "best": {
-    "label": "11:24a\u201312:24p",
-    "why": "minor solunar period",
-    "center": "2026-12-30T11:54:00-06:00"
+    "label": "5:19p\u20137:19p",
+    "why": "major solunar period",
+    "center": "2026-12-30T18:19:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
-     "score": 63,
+     "score": 79,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "E 10\u201315 mph, 0.6 ft tide swing"
+     "why": "E 10 mph, 0.6 ft tide swing"
     },
     "surf": {
-     "score": 62,
+     "score": 76,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
@@ -133,11 +140,11 @@
      "why": "seas ~2 ft offshore"
     },
     "rivers": {
-     "score": 74,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "very low & clear"
     }
    },
    "top": "offshore"
@@ -161,8 +168,8 @@
     "age": 22.5,
     "days_from_peak": 7.1
    },
-   "sunrise": "7:14a",
-   "sunset": "5:33p",
+   "sunrise": "7:15a",
+   "sunset": "5:34p",
    "tides": [
     {
      "kind": "Low",
@@ -227,7 +234,8 @@
    "best": {
     "label": "5:42a\u20137:42a",
     "why": "major solunar period",
-    "center": "2026-12-31T06:42:00-06:00"
+    "center": "2026-12-31T06:42:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
@@ -252,11 +260,11 @@
      "why": "seas 2\u20133 ft offshore"
     },
     "rivers": {
-     "score": 74,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "very low & clear"
     }
    },
    "top": "bay"
@@ -280,8 +288,8 @@
     "age": 23.5,
     "days_from_peak": 6.1
    },
-   "sunrise": "7:14a",
-   "sunset": "5:34p",
+   "sunrise": "7:15a",
+   "sunset": "5:35p",
    "tides": [
     {
      "kind": "Low",
@@ -334,7 +342,8 @@
    "best": {
     "label": "6:28a\u20138:28a",
     "why": "major solunar period",
-    "center": "2027-01-01T07:28:00-06:00"
+    "center": "2027-01-01T07:28:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
@@ -359,11 +368,11 @@
      "why": "seas 3\u20134 ft offshore"
     },
     "rivers": {
-     "score": 74,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "very low & clear"
     }
    },
    "top": "bay"
@@ -387,8 +396,8 @@
     "age": 24.5,
     "days_from_peak": 5.1
    },
-   "sunrise": "7:14a",
-   "sunset": "5:34p",
+   "sunrise": "7:15a",
+   "sunset": "5:36p",
    "tides": [
     {
      "kind": "Low",
@@ -441,7 +450,8 @@
    "best": {
     "label": "7:15a\u20139:15a",
     "why": "major solunar period",
-    "center": "2027-01-02T08:15:00-06:00"
+    "center": "2027-01-02T08:15:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
@@ -466,14 +476,14 @@
      "why": "seas 4\u20136 ft (to 8) offshore"
     },
     "rivers": {
-     "score": 74,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "normal flow"
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "very low & clear"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2027-01-03",
@@ -495,7 +505,7 @@
     "days_from_peak": 4.1
    },
    "sunrise": "7:15a",
-   "sunset": "5:35p",
+   "sunset": "5:37p",
    "tides": [
     {
      "kind": "Low",
@@ -548,7 +558,8 @@
    "best": {
     "label": "8:04a\u201310:04a",
     "why": "major solunar period",
-    "center": "2027-01-03T09:04:00-06:00"
+    "center": "2027-01-03T09:04:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
@@ -573,14 +584,14 @@
      "why": "seas 5\u20138 ft (to 10) offshore"
     },
     "rivers": {
-     "score": 58,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "normal flow"
+     "score": 42,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "very low & clear"
     }
    },
-   "top": "rivers"
+   "top": "bay"
   },
   {
    "date": "2027-01-04",
@@ -601,8 +612,8 @@
     "age": 26.5,
     "days_from_peak": 3.1
    },
-   "sunrise": "7:15a",
-   "sunset": "5:36p",
+   "sunrise": "7:16a",
+   "sunset": "5:37p",
    "tides": [
     {
      "kind": "Low",
@@ -655,7 +666,8 @@
    "best": {
     "label": "8:54a\u201310:54a",
     "why": "major solunar period",
-    "center": "2027-01-04T09:54:00-06:00"
+    "center": "2027-01-04T09:54:00-06:00",
+    "moving_tide": true
    },
    "ratings": {
     "bay": {
@@ -680,11 +692,11 @@
      "why": "marine forecast not out yet"
     },
     "rivers": {
-     "score": 78,
+     "score": 62,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "normal flow"
+     "why": "very low & clear"
     }
    },
    "top": "bay"
