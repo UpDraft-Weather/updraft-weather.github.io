@@ -187,7 +187,15 @@
    "fc_high": 66,
    "fc_low": 51,
    "fc_rain": 1,
-   "fc_cond": "Mostly Sunny"
+   "fc_cond": "Mostly Sunny",
+   "obs_high": 64,
+   "obs_low": 53,
+   "obs_rain": 0.0,
+   "high_err": 2,
+   "low_err": -2,
+   "rain_hit": true,
+   "score": 90,
+   "grade": "A"
   },
   {
    "date": "2026-12-31",
@@ -197,5 +205,5 @@
    "fc_cond": "Patchy Fog"
   }
  ],
- "updated": "2026-12-31T12:01:53+00:00"
+ "updated": "2026-12-31T23:16:14+00:00"
 }
