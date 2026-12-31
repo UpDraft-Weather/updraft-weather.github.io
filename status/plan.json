@@ -1,14 +1,14 @@
 {
   "date": "2026-12-31",
-  "made": "2026-12-31T05:54-06:00",
+  "made": "2026-12-31T07:10-06:00",
   "weather": {
     "morning_rain_chance": 3,
-    "rain_today_in": 0,
+    "rain_today_in": 0.23,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 5,
     "tomorrow_high": 75,
-    "today_high": 71,
+    "today_high": 72,
     "tomorrow_low": 58,
     "tomorrow_gust": 20,
     "tomorrow_notable": ""
@@ -18,9 +18,13 @@
       "at": "8:30 AM",
       "why": "followers respond better then (1 past posts, -50%)"
     },
+    "rainrecap": {
+      "at": "4:30 PM",
+      "why": "testing a different time to learn (untested)"
+    },
     "fishweekend": {
-      "at": "5:00 PM",
-      "why": "followers respond better then (1 past posts, -50%)"
+      "at": "5:30 PM",
+      "why": "followers respond better then (1 past posts, -50%); moved 5:00 PM → 5:30 PM to keep posts an hour apart"
     },
     "evening": {
       "at": "7:30 PM",
