@@ -1,18 +1,18 @@
 {
- "generated": "2026-12-31T15:50:01.545772-06:00",
+ "generated": "2026-12-31T17:30:00.000161-06:00",
  "date": "2026-12-31",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 60.1,
+ "water_temp_f": null,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 430,
-   "stage_ft": 4.46,
+   "cfs": 438,
+   "stage_ft": 4.48,
    "trend": "steady",
-   "change_pct": -7,
+   "change_pct": -6,
    "pctile": 0,
    "status": "much below normal",
    "normal_cfs": 2800,
@@ -24,9 +24,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 18,
-   "stage_ft": 2.87,
+   "stage_ft": 2.85,
    "trend": "falling",
-   "change_pct": -22,
+   "change_pct": -21,
    "pctile": 22,
    "status": "below normal",
    "normal_cfs": 65,
@@ -44,11 +44,43 @@
    "air_high": 68,
    "cond": "Partly Sunny",
    "wind": "SE 10 mph",
-   "rain": 4,
+   "rain": 3,
    "seas_near": "~2 ft",
    "seas_off": "2\u20133 ft",
    "seas_near_big": 4,
    "seas_off_big": 6,
+   "sea_near": {
+    "date": "2026-12-31",
+    "members": {
+     "ECMWF": 2.0,
+     "NOAA WaveWatch": 2.5,
+     "DWD (German)": 2.2,
+     "M\u00e9t\u00e9o-France": 2.3,
+     "NWS grid": 2.0,
+     "NWS forecast": 2.0
+    },
+    "consensus": 2.0,
+    "models_lo": 2.0,
+    "models_hi": 2.5,
+    "agree": "high",
+    "n": 6
+   },
+   "sea_off": {
+    "date": "2026-12-31",
+    "members": {
+     "ECMWF": 2.3,
+     "NOAA WaveWatch": 2.8,
+     "DWD (German)": 2.5,
+     "M\u00e9t\u00e9o-France": 2.4,
+     "NWS grid": 2.0,
+     "NWS forecast": 3.0
+    },
+    "consensus": 2.5,
+    "models_lo": 2.3,
+    "models_hi": 2.8,
+    "agree": "high",
+    "n": 6
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -142,11 +174,11 @@
      "why": "seas ~2 ft, SE wind"
     },
     "offshore": {
-     "score": 73,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
-     "why": "seas 2\u20133 ft offshore"
+     "score": 82,
+     "fish": 5,
+     "label": "Excellent",
+     "color": "#34D399",
+     "why": "seas ~2.5 ft offshore"
     },
     "rivers": {
      "score": 58,
@@ -171,6 +203,38 @@
    "seas_off": "3\u20134 ft",
    "seas_near_big": 8,
    "seas_off_big": 8,
+   "sea_near": {
+    "date": "2027-01-01",
+    "members": {
+     "ECMWF": 3.8,
+     "NOAA WaveWatch": 4.3,
+     "DWD (German)": 3.7,
+     "M\u00e9t\u00e9o-France": 4.1,
+     "NWS grid": 3.0,
+     "NWS forecast": 4.0
+    },
+    "consensus": 4.0,
+    "models_lo": 3.7,
+    "models_hi": 4.3,
+    "agree": "high",
+    "n": 6
+   },
+   "sea_off": {
+    "date": "2027-01-01",
+    "members": {
+     "ECMWF": 4.5,
+     "NOAA WaveWatch": 4.7,
+     "DWD (German)": 4.2,
+     "M\u00e9t\u00e9o-France": 4.9,
+     "NWS grid": 4.0,
+     "NWS forecast": 4.0
+    },
+    "consensus": 4.5,
+    "models_lo": 4.2,
+    "models_hi": 4.9,
+    "agree": "high",
+    "n": 6
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -249,14 +313,14 @@
      "fish": 2,
      "label": "Poor",
      "color": "#FB923C",
-     "why": "seas 2\u20134 ft, S wind"
+     "why": "seas ~4 ft, S wind"
     },
     "offshore": {
-     "score": 47,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas 3\u20134 ft offshore"
+     "score": 38,
+     "fish": 2,
+     "label": "Poor",
+     "color": "#FB923C",
+     "why": "seas ~4.5 ft offshore"
     },
     "rivers": {
      "score": 58,
@@ -281,6 +345,38 @@
    "seas_off": "4\u20136 ft (to 8)",
    "seas_near_big": 10,
    "seas_off_big": 11,
+   "sea_near": {
+    "date": "2027-01-02",
+    "members": {
+     "ECMWF": 3.6,
+     "NOAA WaveWatch": 4.4,
+     "DWD (German)": 4.1,
+     "M\u00e9t\u00e9o-France": 4.0,
+     "NWS grid": 4.0,
+     "NWS forecast": 5.0
+    },
+    "consensus": 4.0,
+    "models_lo": 3.6,
+    "models_hi": 4.4,
+    "agree": "high",
+    "n": 6
+   },
+   "sea_off": {
+    "date": "2027-01-02",
+    "members": {
+     "ECMWF": 4.4,
+     "NOAA WaveWatch": 4.9,
+     "DWD (German)": 4.8,
+     "M\u00e9t\u00e9o-France": 4.6,
+     "NWS grid": 5.0,
+     "NWS forecast": 6.0
+    },
+    "consensus": 5.0,
+    "models_lo": 4.4,
+    "models_hi": 4.9,
+    "agree": "medium",
+    "n": 6
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -355,18 +451,18 @@
      "why": "SE 10\u201315 mph, 1.9 ft tide swing"
     },
     "surf": {
-     "score": 26,
+     "score": 38,
      "fish": 2,
      "label": "Poor",
      "color": "#FB923C",
-     "why": "seas 3\u20135 ft, SE wind"
+     "why": "seas ~4 ft, SE wind"
     },
     "offshore": {
-     "score": 5,
+     "score": 15,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8) offshore"
+     "why": "seas ~5 ft offshore"
     },
     "rivers": {
      "score": 58,
@@ -391,6 +487,38 @@
    "seas_off": "5\u20138 ft (to 10)",
    "seas_near_big": 11,
    "seas_off_big": 15,
+   "sea_near": {
+    "date": "2027-01-03",
+    "members": {
+     "ECMWF": 4.8,
+     "NOAA WaveWatch": 5.2,
+     "DWD (German)": 5.1,
+     "M\u00e9t\u00e9o-France": 5.1,
+     "NWS grid": 5.0,
+     "NWS forecast": 6.0
+    },
+    "consensus": 5.0,
+    "models_lo": 4.8,
+    "models_hi": 5.2,
+    "agree": "high",
+    "n": 6
+   },
+   "sea_off": {
+    "date": "2027-01-03",
+    "members": {
+     "ECMWF": 5.9,
+     "NOAA WaveWatch": 6.1,
+     "DWD (German)": 5.6,
+     "M\u00e9t\u00e9o-France": 6.7,
+     "NWS grid": 6.0,
+     "NWS forecast": 8.0
+    },
+    "consensus": 6.0,
+    "models_lo": 5.6,
+    "models_hi": 6.7,
+    "agree": "medium",
+    "n": 6
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -465,18 +593,18 @@
      "why": "S 15 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 5,
+     "score": 6,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 4\u20136 ft (to 8), S wind"
+     "why": "seas ~5 ft, S wind"
     },
     "offshore": {
      "score": 5,
      "fish": 1,
      "label": "Stay in",
      "color": "#F87171",
-     "why": "seas 5\u20138 ft (to 10) offshore"
+     "why": "seas ~7 ft offshore"
     },
     "rivers": {
      "score": 42,
@@ -501,6 +629,38 @@
    "seas_off": "4\u20135 ft",
    "seas_near_big": 8,
    "seas_off_big": 10,
+   "sea_near": {
+    "date": "2027-01-04",
+    "members": {
+     "ECMWF": 3.4,
+     "NOAA WaveWatch": 4.3,
+     "DWD (German)": 3.5,
+     "M\u00e9t\u00e9o-France": 3.3,
+     "NWS grid": 3.0,
+     "NWS forecast": 4.0
+    },
+    "consensus": 3.5,
+    "models_lo": 3.3,
+    "models_hi": 4.3,
+    "agree": "high",
+    "n": 6
+   },
+   "sea_off": {
+    "date": "2027-01-04",
+    "members": {
+     "ECMWF": 4.2,
+     "NOAA WaveWatch": 5.2,
+     "DWD (German)": 4.1,
+     "M\u00e9t\u00e9o-France": 4.3,
+     "NWS grid": 5.0,
+     "NWS forecast": 5.0
+    },
+    "consensus": 4.5,
+    "models_lo": 4.1,
+    "models_hi": 5.2,
+    "agree": "high",
+    "n": 6
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -575,18 +735,18 @@
      "why": "N 5 mph, 2.2 ft tide swing"
     },
     "surf": {
-     "score": 62,
+     "score": 68,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "seas 3\u20134 ft, N wind"
+     "why": "seas ~3.5 ft, N wind"
     },
     "offshore": {
-     "score": 41,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
-     "why": "seas 4\u20135 ft offshore"
+     "score": 50,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
+     "why": "seas ~4.5 ft offshore"
     },
     "rivers": {
      "score": 62,
@@ -607,10 +767,40 @@
    "cond": "Mostly Sunny",
    "wind": "E 5 mph",
    "rain": 7,
-   "seas_near": "\u2014",
-   "seas_off": "\u2014",
-   "seas_near_big": null,
-   "seas_off_big": null,
+   "seas_near": "~2.5 ft (models)",
+   "seas_off": "~3 ft (models)",
+   "seas_near_big": 10,
+   "seas_off_big": 6,
+   "sea_near": {
+    "date": "2027-01-05",
+    "members": {
+     "ECMWF": 2.2,
+     "NOAA WaveWatch": 3.3,
+     "DWD (German)": 2.6,
+     "M\u00e9t\u00e9o-France": 2.0,
+     "NWS grid": 3.0
+    },
+    "consensus": 2.5,
+    "models_lo": 2.0,
+    "models_hi": 3.3,
+    "agree": "high",
+    "n": 5
+   },
+   "sea_off": {
+    "date": "2027-01-05",
+    "members": {
+     "ECMWF": 2.8,
+     "NOAA WaveWatch": 3.9,
+     "DWD (German)": 3.1,
+     "M\u00e9t\u00e9o-France": 2.5,
+     "NWS grid": 4.0
+    },
+    "consensus": 3.0,
+    "models_lo": 2.5,
+    "models_hi": 3.9,
+    "agree": "high",
+    "n": 5
+   },
    "advisory": false,
    "moon": {
     "name": "Waning crescent",
@@ -685,18 +875,18 @@
      "why": "E 5 mph, 2.2 ft tide swing"
     },
     "surf": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 74,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas ~2.5 ft, E wind"
     },
     "offshore": {
-     "score": 0,
-     "fish": 0,
-     "label": "No forecast",
-     "color": "#94A3B8",
-     "why": "marine forecast not out yet"
+     "score": 75,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas ~3 ft offshore"
     },
     "rivers": {
      "score": 62,
@@ -727,5 +917,73 @@
    "name": "Rivers"
   }
  ],
+ "sea": {
+  "generated": "2026-12-31T23:31:16+00:00",
+  "calibration": {
+   "buoys": [
+    {
+     "id": "42035",
+     "name": "Galveston buoy, 22 NM E of Galveston",
+     "hours": 48,
+     "now_ft": 2.6,
+     "at": "2026-12-31T22:50:00+00:00",
+     "models": {
+      "ecmwf_wam": 1.04,
+      "ncep_gfswave016": 1.08,
+      "gwam": 1.14,
+      "meteofrance_wave": 1.25
+     }
+    }
+   ],
+   "wind": {
+    "id": "42043",
+    "name": "TABS buoy B, 24 mi SE of Freeport",
+    "obs_over_model": 0.92,
+    "hours": 15
+   },
+   "method": "buoy"
+  },
+  "factors": {
+   "ECMWF": 1.04,
+   "NOAA WaveWatch": 1.08,
+   "DWD (German)": 1.14,
+   "M\u00e9t\u00e9o-France": 1.25
+  },
+  "sources": [
+   "NWS marine text forecast",
+   "NWS gridded wave forecast",
+   "ECMWF",
+   "NOAA WaveWatch",
+   "DWD (German)",
+   "M\u00e9t\u00e9o-France"
+  ],
+  "wind_obs": [
+   {
+    "id": "KBQX",
+    "name": "Brazos 538 platform",
+    "kt": 10,
+    "at": "2026-12-31T23:15:00+00:00"
+   },
+   {
+    "id": "KGVW",
+    "name": "Galveston 209A platform",
+    "kt": 12,
+    "at": "2026-12-31T23:30:00+00:00"
+   },
+   {
+    "id": "FPST2",
+    "name": "Freeport jetty",
+    "kt": 9,
+    "at": "2026-12-31T22:48:00+00:00"
+   }
+  ],
+  "problems": [
+   "42019: https://www.ndbc.noaa.gov/data/realtime2/42019.txt: HTTP 404"
+  ],
+  "now": {
+   "near": 1.9,
+   "off": 2.3
+  }
+ },
  "note": "Updraft's read of NWS, NOAA and USGS data. Always check conditions and regulations before you go."
 }
