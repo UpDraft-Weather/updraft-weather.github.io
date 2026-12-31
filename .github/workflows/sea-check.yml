@@ -1,0 +1,24 @@
+name: Sea check test
+
+# Prints the multi-source sea check off Freeport (NWS text + grid, four wave models, buoy and offshore wind checks).
+# Read-only: nothing is posted, sent or saved. The real sea check runs inside the fishing outlook every few hours.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install requests
+      - name: Sea check
+        run: python -m weather_post.seastate

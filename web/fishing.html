@@ -29,6 +29,9 @@
 .dayp button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
 .dayp button.on{background:var(--cyan);color:var(--ink);border-color:var(--cyan)}
 .riv{display:flex;flex-direction:column;gap:12px}
+.agree{font-size:12px;font-weight:800;padding:2px 8px;border-radius:9px;text-transform:uppercase;letter-spacing:.04em}
+.agree.high{background:rgba(52,211,153,.18);color:#5EEAB4}.agree.medium{background:rgba(255,201,77,.16);color:#FFC94D}.agree.low{background:rgba(244,63,94,.18);color:#FF8FA3}
+#seaw td.c{font-weight:800;color:#fff}#seaw td{white-space:nowrap}
 .riv .r{background:rgba(7,13,34,.45);border-radius:14px;padding:14px}
 .gauge{height:8px;border-radius:9px;background:linear-gradient(90deg,#F59E0B,#34D399 25%,#34D399 75%,#F43F5E);position:relative;margin-top:10px}
 .gauge i{position:absolute;top:-4px;width:4px;height:16px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #070D22}
@@ -57,6 +60,10 @@
   </section>
 
   <section class="card"><div class="card-h"><h2>6-day fishing outlook</h2></div><div class="scroll-x" id="week"></div></section>
+  <section class="card" id="seac" hidden><div class="card-h"><h2>Sea check · every source</h2><span class="dim" id="seat" style="font-size:13px"></span></div>
+    <div id="sean" style="font-size:15px;line-height:1.55"></div>
+    <div class="tabs" id="seatabs" style="margin-top:12px"></div><div class="scroll-x" id="seaw" style="margin-top:8px"></div>
+    <p class="dim" style="font-size:13px;margin:10px 0 0">Seas are significant wave height (the average of the bigger third of the waves), the daytime high for each day. The consensus is the middle of all the sources, and the bay, surf and offshore ratings use it, never more than 1 ft below the NWS forecast. Wave models are checked against the Galveston buoy over the last 2 days and corrected; when that buoy is down, measured offshore wind stands in.</p></section>
 
   <section class="two">
     <div class="card mz"><div class="card-h"><h2>Marine forecast</h2><span class="dim" id="mzt" style="font-size:13px"></span></div>
@@ -159,6 +166,35 @@ UD.boot('fishing.html', async () => {
   $('#week').innerHTML = `<table class="t"><thead><tr><th>Day</th>${f.waters.map(w => `<th>${esc(w.name)}</th>`).join('')}<th>Best bite</th><th>Wind</th><th>Seas</th></tr></thead><tbody>` +
     days.map(x => `<tr><td><b>${x.date === today ? 'Today' : esc(x.short_name)}</b> ${x.moon.emoji}</td>${f.waters.map(w => cell(x.ratings[w.key])).join('')}<td>${esc(x.best ? x.best.label : '—')}</td><td>${esc(x.wind)}</td><td>${esc(x.seas_near)}${UD.bigWave(x.seas_near) ? `<div class="dim" style="font-size:12.5px">biggest ~${UD.bigWave(x.seas_near)} ft</div>` : ''}</td></tr>`).join('') + '</tbody></table>'
     + `<p class="dim" style="font-size:13px;margin:8px 0 0">${esc(UD.WAVE_NOTE)}</p>`;
+  // sea check: NWS text + NWS grid + four wave models, checked against the buoy / offshore wind
+  const sea = f.sea, hasSea = sea && days.some(d => d.sea_near || d.sea_off);
+  if (hasSea) {
+    $('#seac').hidden = false;
+    const c = sea.calibration || {}, b = (c.buoys || []).find(x => x.now_ft != null), fac = Object.values(sea.factors || {});
+    const avg = fac.length ? fac.reduce((a, v) => a + v, 0) / fac.length : 1, pct = Math.round((avg - 1) * 100);
+    const lines = [];
+    if (sea.now && sea.now.near != null) lines.push(`<b>Right now off Freeport:</b> about <b>${sea.now.near} ft</b> nearshore${sea.now.off != null ? `, ${sea.now.off} ft offshore` : ''} (wave models, corrected).`);
+    if (b) lines.push(`<b>Measured:</b> ${esc(b.name)} ${b.now_ft} ft at ${UD.time(b.at, TZ)}.`);
+    const dead = (c.buoys || []).filter(x => x.note).map(x => esc(x.name.split(',')[0]));
+    if (dead.length) lines.push(`<span class="dim">${dead.join(', ')}: not reporting waves right now.</span>`);
+    if (c.method === 'buoy') lines.push(`<b>Model check:</b> over the last 2 days the models ran ${Math.abs(pct) < 4 ? 'right on the buoy' : `about ${Math.abs(pct)}% ${pct > 0 ? 'low' : 'high'} against the buoy`}${Math.abs(pct) < 4 ? '' : ', so their forecasts are adjusted for the next few days'}.`);
+    else if (c.method === 'wind') lines.push(`<b>Model check:</b> no wave buoy is reporting, so measured offshore wind is used: ${esc(c.wind.name)} has been ${Math.round(Math.abs(c.wind.obs_over_model - 1) * 100)}% ${c.wind.obs_over_model >= 1 ? 'windier' : 'calmer'} than the models.`);
+    else lines.push('<b>Model check:</b> no buoy or offshore wind data right now, so the models are used as they are.');
+    if ((sea.wind_obs || []).length) lines.push(`<b>Wind measured now:</b> ${sea.wind_obs.map(w => `${esc(w.name)} ${w.kt} kt`).join(' · ')}.`);
+    $('#sean').innerHTML = lines.map(x => `<div>${x}</div>`).join('');
+    $('#seat').textContent = 'Checked ' + UD.time(sea.generated, TZ);
+    const SRC = ['NWS forecast', 'NWS grid', 'ECMWF', 'NOAA WaveWatch', 'DWD (German)', 'Météo-France'];
+    let sw = 'near';
+    const paintSea = () => {
+      $('#seatabs').innerHTML = [['near', 'Nearshore (out 20 NM)'], ['off', 'Offshore (20–60 NM)']].map(([k, n]) => `<button class="${k === sw ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
+      UD.$$('#seatabs button').forEach(x => x.onclick = () => { sw = x.dataset.k; paintSea(); });
+      const rows = days.map(d => [d, d['sea_' + sw]]).filter(([, x]) => x);
+      const v = x => x == null ? '<span class="dim">—</span>' : `${x} ft`;
+      $('#seaw').innerHTML = `<table class="t"><thead><tr><th>Day</th>${SRC.map(n => `<th>${n}</th>`).join('')}<th>Consensus</th><th>Agreement</th></tr></thead><tbody>${rows.map(([d, x]) =>
+        `<tr><td><b>${d.date === today ? 'Today' : esc(d.short_name)}</b></td>${SRC.map(n => `<td>${v(x.members[n])}</td>`).join('')}<td class="c">~${x.consensus} ft</td><td><span class="agree ${x.agree}">${x.agree}</span></td></tr>`).join('')}</tbody></table>`;
+    };
+    paintSea();
+  }
   $('#riv').innerHTML = (f.rivers || []).map(r => { const pos = r.pctile != null ? Math.max(2, Math.min(98, r.pctile)) : r.cfs != null && r.low_cfs && r.high_cfs ? Math.max(2, Math.min(98, 25 + Math.log(r.cfs / r.low_cfs) / Math.log(r.high_cfs / r.low_cfs) * 50)) : null;
     return `<div class="r"><b>${esc(r.name)}</b> <span class="dim">${esc(r.place)}</span><div style="margin-top:4px">${r.cfs != null ? `<b>${r.cfs.toLocaleString()}</b> cfs` : '—'}${r.stage_ft != null ? ` · ${r.stage_ft} ft` : ''} · <span class="muted">${esc(r.trend)}${r.change_pct ? ` (${r.change_pct > 0 ? '+' : ''}${r.change_pct}% in 24 h)` : ''}</span></div>
     ${r.status ? `<div style="margin-top:4px;font-size:14px;color:${r.pctile < 10 || r.pctile > 90 ? '#FFC94D' : 'var(--muted)'}">${esc(r.status[0].toUpperCase() + r.status.slice(1))}${r.normal_cfs ? ` · normal for the date is about ${r.normal_cfs.toLocaleString()} cfs` : ''}</div>` : ''}

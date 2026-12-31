@@ -509,6 +509,28 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         r.setdefault("low_cfs", rc.get("low_cfs", 250))
 
     from .extras import marine_seas, marine_wind, biggest_wave
+    from . import seastate
+
+    def _top(short: str) -> float | None:
+        """Top of the main range of a seas forecast ('2–4 ft (to 5)' -> 4, '~2 ft' -> 2, '1 ft or less' -> 1)."""
+        if not short or short == "—":
+            return None
+        if "or less" in short:
+            return 1.0
+        m = re.search(r"(\d+)\s*[–-]\s*(\d+)", short) or re.search(r"(\d+)", short)
+        return float(m.group(m.lastindex)) if m else None
+
+    # many sources for the sea state, checked against buoys and measured offshore wind (see seastate.py)
+    sea = None
+    if not sample:
+        tops = {}
+        for i in range(days):
+            d = start + timedelta(days=i)
+            t = {"near": _top(_short_seas(marine_seas(near[d])[0])) if near.get(d, "").strip() else None,
+                 "off": _top(_short_seas(marine_seas(off[d])[0])) if off.get(d, "").strip() else None}
+            tops[d] = {k: v for k, v in t.items() if v is not None}
+        sea = _safe(seastate.build, tz, [start + timedelta(days=i) for i in range(days)], tops)
+
     out_days = []
     for i in range(days):
         d = start + timedelta(days=i)
@@ -523,6 +545,17 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         sn_txt, sn = marine_seas(nt) if nt else ("—", 2)
         so_txt, so = marine_seas(ot) if ot else (sn_txt, sn)
         sn_txt, so_txt = _short_seas(sn_txt), _short_seas(so_txt)
+        # rate from the consensus of all sources, but never far below the official NWS forecast
+        cn, co = seastate.day(sea, "near", d), seastate.day(sea, "off", d)
+        fmt = lambda v: f"{v:g}"                                   # noqa: E731
+        if cn:
+            sn = max(cn["consensus"], (_top(sn_txt) or 0) - 1)
+            if not nt.strip():
+                sn_txt = f"~{fmt(cn['consensus'])} ft (models)"
+        if co:
+            so = max(co["consensus"], (_top(so_txt) or 0) - 1)
+            if not ot.strip():
+                so_txt = f"~{fmt(co['consensus'])} ft (models)"
         _, kt_off, _ = marine_wind(ot or nt) if (ot or nt) else ("", int(hi * 0.87), 0)
         adv_today = bool(re.search(r"small craft|gale|storm warning|hurricane|tropical storm", (nt + ot), re.I)) or \
             (i == 0 and any(re.search(r"Small Craft|Gale|Storm|Hurricane|Tropical", a["event"]) for a in advisories))
@@ -532,8 +565,9 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
         sol = solunar(d, spot["lat"], spot["lon"], tz)
         rise, sett = nws.sun_times(d, spot["lat"], spot["lon"], tz)
         info = {"wind_lo": lo, "wind_hi": hi, "wind_dir": dp.get("windDirection", ""), "rain": rain,
-                "short": dp.get("shortForecast", ""), "seas_near": sn, "seas_near_txt": sn_txt, "seas_off": so,
-                "seas_off_txt": so_txt, "wind_kt_off": kt_off, "adv": adv_today, "has_marine": bool(nt.strip()), "tide_range": tide_range(day_tides),
+                "short": dp.get("shortForecast", ""), "seas_near": sn, "seas_off": so,
+                # the explanation quotes the number the rating used: the all-source consensus when there is one
+                "seas_near_txt": f"~{fmt(sn)} ft" if cn else sn_txt, "seas_off_txt": f"~{fmt(so)} ft" if co else so_txt, "wind_kt_off": kt_off, "adv": adv_today, "has_marine": bool(nt.strip()) or cn is not None, "tide_range": tide_range(day_tides),
                 "moon": moon}
         ratings = score_day(info, wt, river_info, i == 0)
         out_days.append({
@@ -541,6 +575,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
             "label": d.strftime("%a %b %-d"), "air_high": dp.get("temperature"), "cond": dp.get("shortForecast", ""),
             "wind": f"{info['wind_dir']} {lo}–{hi} mph" if lo != hi else f"{info['wind_dir']} {hi} mph", "rain": rain,
             "seas_near": sn_txt, "seas_off": so_txt, "seas_near_big": biggest_wave(sn_txt), "seas_off_big": biggest_wave(so_txt),
+            "sea_near": cn, "sea_off": co,
             "advisory": adv_today, "moon": moon,
             "sunrise": _hm(rise), "sunset": _hm(sett), "tides": day_tides, "tide_range": info["tide_range"],
             "solunar": sol, "best": best_window(sol, day_tides, rise, sett), "ratings": ratings,
@@ -551,6 +586,7 @@ def build(cfg: dict, now: datetime | None = None, sample: bool = False, days: in
     data = {"generated": now.isoformat(), "date": start.isoformat(), "spot": spot["name"], "tide_station": conf["tide_name"],
             "water_temp_f": wt, "rivers": river_info, "advisories": advisories, "days": out_days,
             "waters": [{"key": k, "name": n} for k, n in WATERS],
+            "sea": ({k: v for k, v in sea.items() if k != "waters"} | {"now": {k: w["now_ft"] for k, w in sea["waters"].items()}}) if sea else None,
             "note": "Updraft's read of NWS, NOAA and USGS data. Always check conditions and regulations before you go."}
     return data
 
