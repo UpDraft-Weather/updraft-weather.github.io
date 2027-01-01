@@ -203,7 +203,14 @@
    "fc_low": 61,
    "fc_rain": 3,
    "fc_cond": "Patchy Fog"
+  },
+  {
+   "date": "2027-01-01",
+   "fc_high": 75,
+   "fc_low": 63,
+   "fc_rain": 26,
+   "fc_cond": "Chance Rain Showers"
   }
  ],
- "updated": "2026-12-31T23:16:14+00:00"
+ "updated": "2027-01-01T12:04:19+00:00"
 }
