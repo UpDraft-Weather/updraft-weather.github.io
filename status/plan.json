@@ -1,16 +1,16 @@
 {
   "date": "2027-01-01",
-  "made": "2027-01-01T07:09-06:00",
+  "made": "2027-01-01T08:07-06:00",
   "weather": {
-    "morning_rain_chance": 7,
+    "morning_rain_chance": 12,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 3,
     "tomorrow_high": 74,
     "today_high": 75,
-    "tomorrow_low": 60,
-    "tomorrow_gust": 27,
+    "tomorrow_low": 62,
+    "tomorrow_gust": 24,
     "tomorrow_notable": ""
   },
   "posts": {
