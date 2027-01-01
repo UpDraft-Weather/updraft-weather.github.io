@@ -1,9 +1,9 @@
 {
   "date": "2027-01-01",
-  "made": "2027-01-01T03:59-06:00",
+  "made": "2027-01-01T04:57-06:00",
   "weather": {
-    "morning_rain_chance": 9,
-    "rain_today_in": 0.07,
+    "morning_rain_chance": 8,
+    "rain_today_in": 0.02,
     "rain_ended": null,
     "raining_now": false,
     "tomorrow_rain_chance": 1,
@@ -14,10 +14,6 @@
     "tomorrow_notable": ""
   },
   "posts": {
-    "fishing": {
-      "at": "4:45 AM",
-      "why": "best bite is early (6:28a–8:28a): out first"
-    },
     "reel": {
       "at": "8:30 AM",
       "why": "followers respond better then (1 past posts, -50%)"
