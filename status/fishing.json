@@ -1,18 +1,18 @@
 {
- "generated": "2027-01-01T11:46:22.540725-06:00",
+ "generated": "2027-01-01T14:52:33.075630-06:00",
  "date": "2027-01-01",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
- "water_temp_f": 61.3,
+ "water_temp_f": 61.7,
  "rivers": [
   {
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 442,
-   "stage_ft": 4.49,
+   "cfs": 409,
+   "stage_ft": 4.4,
    "trend": "steady",
-   "change_pct": -1,
+   "change_pct": -5,
    "pctile": 0,
    "status": "lowest on record for the date",
    "normal_cfs": 2880,
@@ -24,9 +24,9 @@
    "place": "near Boling",
    "site": "08117500",
    "cfs": 15,
-   "stage_ft": 2.8,
-   "trend": "falling",
-   "change_pct": -21,
+   "stage_ft": 2.79,
+   "trend": "steady",
+   "change_pct": -19,
    "pctile": 20,
    "status": "below normal",
    "normal_cfs": 61,
@@ -42,43 +42,43 @@
    "short_name": "Today",
    "label": "Fri Jan 1",
    "air_high": 69,
-   "cond": "Slight Chance Rain Showers then Partly Sunny",
+   "cond": "Partly Sunny",
    "wind": "S 10\u201315 mph",
-   "rain": 16,
-   "seas_near": "2\u20134 ft",
-   "seas_off": "3\u20134 ft",
+   "rain": 8,
+   "seas_near": "3\u20134 ft",
+   "seas_off": "3\u20135 ft",
    "seas_near_big": 8,
-   "seas_off_big": 8,
+   "seas_off_big": 10,
    "sea_near": {
     "date": "2027-01-01",
     "members": {
-     "ECMWF": 3.9,
+     "ECMWF": 4.0,
      "NOAA WaveWatch": 3.8,
-     "DWD (German)": 3.9,
-     "M\u00e9t\u00e9o-France": 4.0,
+     "DWD (German)": 4.1,
+     "M\u00e9t\u00e9o-France": 3.9,
      "NWS grid": 3.0,
      "NWS forecast": 4.0
     },
     "consensus": 4.0,
     "models_lo": 3.8,
-    "models_hi": 4.0,
+    "models_hi": 4.1,
     "agree": "high",
     "n": 6
    },
    "sea_off": {
     "date": "2027-01-01",
     "members": {
-     "ECMWF": 4.8,
+     "ECMWF": 4.9,
      "NOAA WaveWatch": 4.4,
-     "DWD (German)": 4.5,
-     "M\u00e9t\u00e9o-France": 4.9,
-     "NWS grid": 3.0,
-     "NWS forecast": 4.0
+     "DWD (German)": 4.6,
+     "M\u00e9t\u00e9o-France": 4.8,
+     "NWS grid": 4.0,
+     "NWS forecast": 5.0
     },
     "consensus": 4.5,
     "models_lo": 4.4,
     "models_hi": 4.9,
-    "agree": "medium",
+    "agree": "high",
     "n": 6
    },
    "advisory": false,
@@ -184,25 +184,25 @@
    "short_name": "Sat",
    "label": "Sat Jan 2",
    "air_high": 69,
-   "cond": "Sunny",
+   "cond": "Mostly Sunny",
    "wind": "SE 10\u201315 mph",
-   "rain": 0,
+   "rain": 2,
    "seas_near": "3\u20135 ft",
-   "seas_off": "3\u20135 ft",
+   "seas_off": "4\u20135 ft",
    "seas_near_big": 10,
    "seas_off_big": 10,
    "sea_near": {
     "date": "2027-01-02",
     "members": {
-     "ECMWF": 4.0,
+     "ECMWF": 3.8,
      "NOAA WaveWatch": 4.6,
-     "DWD (German)": 4.4,
+     "DWD (German)": 4.6,
      "M\u00e9t\u00e9o-France": 4.0,
      "NWS grid": 4.0,
      "NWS forecast": 5.0
     },
-    "consensus": 4.0,
-    "models_lo": 4.0,
+    "consensus": 4.5,
+    "models_lo": 3.8,
     "models_hi": 4.6,
     "agree": "high",
     "n": 6
@@ -210,15 +210,15 @@
    "sea_off": {
     "date": "2027-01-02",
     "members": {
-     "ECMWF": 4.9,
+     "ECMWF": 4.6,
      "NOAA WaveWatch": 5.2,
-     "DWD (German)": 5.0,
-     "M\u00e9t\u00e9o-France": 5.0,
+     "DWD (German)": 5.2,
+     "M\u00e9t\u00e9o-France": 4.9,
      "NWS grid": 5.0,
      "NWS forecast": 5.0
     },
     "consensus": 5.0,
-    "models_lo": 4.9,
+    "models_lo": 4.6,
     "models_hi": 5.2,
     "agree": "high",
     "n": 6
@@ -297,17 +297,17 @@
      "why": "SE 10\u201315 mph, 1.9 ft tide swing"
     },
     "surf": {
-     "score": 38,
+     "score": 32,
      "fish": 2,
      "label": "Poor",
      "color": "#FB923C",
-     "why": "seas ~4 ft, SE wind"
+     "why": "seas ~4.5 ft, SE wind"
     },
     "offshore": {
-     "score": 30,
-     "fish": 2,
-     "label": "Poor",
-     "color": "#FB923C",
+     "score": 15,
+     "fish": 1,
+     "label": "Stay in",
+     "color": "#F87171",
      "why": "seas ~5 ft offshore"
     },
     "rivers": {
@@ -325,10 +325,10 @@
    "name": "Sunday",
    "short_name": "Sun",
    "label": "Sun Jan 3",
-   "air_high": 70,
+   "air_high": 69,
    "cond": "Chance Rain Showers",
    "wind": "S 10\u201315 mph",
-   "rain": 49,
+   "rain": 47,
    "seas_near": "4\u20136 ft (to 8)",
    "seas_off": "5\u20138 ft (to 10)",
    "seas_near_big": 11,
@@ -336,16 +336,16 @@
    "sea_near": {
     "date": "2027-01-03",
     "members": {
-     "ECMWF": 5.2,
+     "ECMWF": 5.1,
      "NOAA WaveWatch": 5.0,
-     "DWD (German)": 5.3,
+     "DWD (German)": 5.4,
      "M\u00e9t\u00e9o-France": 5.1,
      "NWS grid": 5.0,
      "NWS forecast": 6.0
     },
     "consensus": 5.0,
     "models_lo": 5.0,
-    "models_hi": 5.3,
+    "models_hi": 5.4,
     "agree": "high",
     "n": 6
    },
@@ -354,8 +354,8 @@
     "members": {
      "ECMWF": 6.3,
      "NOAA WaveWatch": 5.8,
-     "DWD (German)": 6.1,
-     "M\u00e9t\u00e9o-France": 6.2,
+     "DWD (German)": 6.3,
+     "M\u00e9t\u00e9o-France": 6.1,
      "NWS grid": 6.0,
      "NWS forecast": 8.0
     },
@@ -470,19 +470,19 @@
    "air_high": 68,
    "cond": "Mostly Sunny",
    "wind": "N 5 mph",
-   "rain": 1,
+   "rain": 4,
    "seas_near": "3\u20134 ft",
-   "seas_off": "4\u20135 ft",
+   "seas_off": "~4 ft",
    "seas_near_big": 8,
-   "seas_off_big": 10,
+   "seas_off_big": 8,
    "sea_near": {
     "date": "2027-01-04",
     "members": {
      "ECMWF": 3.5,
      "NOAA WaveWatch": 3.7,
-     "DWD (German)": 3.5,
+     "DWD (German)": 3.6,
      "M\u00e9t\u00e9o-France": 3.1,
-     "NWS grid": 4.0,
+     "NWS grid": 3.0,
      "NWS forecast": 4.0
     },
     "consensus": 3.5,
@@ -494,12 +494,12 @@
    "sea_off": {
     "date": "2027-01-04",
     "members": {
-     "ECMWF": 4.2,
+     "ECMWF": 4.3,
      "NOAA WaveWatch": 4.3,
      "DWD (German)": 4.1,
      "M\u00e9t\u00e9o-France": 3.9,
-     "NWS grid": 5.0,
-     "NWS forecast": 5.0
+     "NWS grid": 4.0,
+     "NWS forecast": 4.0
     },
     "consensus": 4.0,
     "models_lo": 3.9,
@@ -609,25 +609,25 @@
    "name": "Tuesday",
    "short_name": "Tue",
    "label": "Tue Jan 5",
-   "air_high": 68,
+   "air_high": 67,
    "cond": "Mostly Sunny",
-   "wind": "NE 5 mph",
-   "rain": 4,
-   "seas_near": "~3 ft",
+   "wind": "E 5\u201310 mph",
+   "rain": 9,
+   "seas_near": "2\u20133 ft",
    "seas_off": "3\u20134 ft",
    "seas_near_big": 6,
    "seas_off_big": 8,
    "sea_near": {
     "date": "2027-01-05",
     "members": {
-     "ECMWF": 2.8,
+     "ECMWF": 2.4,
      "NOAA WaveWatch": 3.4,
      "DWD (German)": 2.4,
      "M\u00e9t\u00e9o-France": 2.3,
      "NWS grid": 3.0,
      "NWS forecast": 3.0
     },
-    "consensus": 3.0,
+    "consensus": 2.5,
     "models_lo": 2.3,
     "models_hi": 3.4,
     "agree": "high",
@@ -636,15 +636,15 @@
    "sea_off": {
     "date": "2027-01-05",
     "members": {
-     "ECMWF": 3.5,
+     "ECMWF": 3.0,
      "NOAA WaveWatch": 4.3,
-     "DWD (German)": 2.9,
+     "DWD (German)": 3.0,
      "M\u00e9t\u00e9o-France": 3.0,
      "NWS grid": 4.0,
      "NWS forecast": 4.0
     },
-    "consensus": 4.0,
-    "models_lo": 2.9,
+    "consensus": 3.5,
+    "models_lo": 3.0,
     "models_hi": 4.3,
     "agree": "high",
     "n": 6
@@ -720,21 +720,21 @@
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
-     "why": "NE 5 mph, 2.2 ft tide swing"
+     "why": "E 5\u201310 mph, 2.2 ft tide swing"
     },
     "surf": {
      "score": 74,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "seas ~3 ft, NE wind"
+     "why": "seas ~2.5 ft, E wind"
     },
     "offshore": {
-     "score": 58,
-     "fish": 3,
-     "label": "Fair",
-     "color": "#FBBF24",
-     "why": "seas ~4 ft offshore"
+     "score": 66,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
+     "why": "seas ~3.5 ft offshore"
     },
     "rivers": {
      "score": 62,
@@ -752,24 +752,24 @@
    "short_name": "Wed",
    "label": "Wed Jan 6",
    "air_high": 66,
-   "cond": "Mostly Sunny",
+   "cond": "Slight Chance Rain Showers then Slight Chance Showers And Thunderstorms",
    "wind": "NE 5\u201310 mph",
-   "rain": 11,
+   "rain": 16,
    "seas_near": "~2.5 ft (models)",
-   "seas_off": "~3.5 ft (models)",
+   "seas_off": "~3 ft (models)",
    "seas_near_big": 10,
-   "seas_off_big": 10,
+   "seas_off_big": 6,
    "sea_near": {
     "date": "2027-01-06",
     "members": {
-     "ECMWF": 2.7,
+     "ECMWF": 2.0,
      "NOAA WaveWatch": 2.9,
      "DWD (German)": 2.1,
      "M\u00e9t\u00e9o-France": 2.4,
      "NWS grid": 3.0
     },
     "consensus": 2.5,
-    "models_lo": 2.1,
+    "models_lo": 2.0,
     "models_hi": 2.9,
     "agree": "high",
     "n": 5
@@ -777,14 +777,14 @@
    "sea_off": {
     "date": "2027-01-06",
     "members": {
-     "ECMWF": 3.5,
+     "ECMWF": 2.6,
      "NOAA WaveWatch": 3.5,
      "DWD (German)": 2.7,
      "M\u00e9t\u00e9o-France": 2.9,
-     "NWS grid": 4.0
+     "NWS grid": 3.0
     },
-    "consensus": 3.5,
-    "models_lo": 2.7,
+    "consensus": 3.0,
+    "models_lo": 2.6,
     "models_hi": 3.5,
     "agree": "high",
     "n": 5
@@ -849,31 +849,31 @@
    },
    "ratings": {
     "bay": {
-     "score": 92,
+     "score": 80,
      "fish": 5,
      "label": "Excellent",
      "color": "#34D399",
      "why": "NE 5\u201310 mph, 2.1 ft tide swing"
     },
     "surf": {
-     "score": 84,
-     "fish": 5,
-     "label": "Excellent",
-     "color": "#34D399",
+     "score": 72,
+     "fish": 4,
+     "label": "Good",
+     "color": "#7DD3FC",
      "why": "seas ~2.5 ft, NE wind"
     },
     "offshore": {
-     "score": 68,
+     "score": 62,
      "fish": 4,
      "label": "Good",
      "color": "#7DD3FC",
-     "why": "seas ~3.5 ft offshore"
+     "why": "seas ~3 ft offshore"
     },
     "rivers": {
-     "score": 66,
-     "fish": 4,
-     "label": "Good",
-     "color": "#7DD3FC",
+     "score": 58,
+     "fish": 3,
+     "label": "Fair",
+     "color": "#FBBF24",
      "why": "very low & clear"
     }
    },
@@ -899,7 +899,7 @@
   }
  ],
  "sea": {
-  "generated": "2027-01-01T17:46:44+00:00",
+  "generated": "2027-01-01T20:52:58+00:00",
   "calibration": {
    "buoys": [
     {
@@ -907,12 +907,12 @@
      "name": "Galveston buoy, 22 NM E of Galveston",
      "hours": 48,
      "now_ft": 3.3,
-     "at": "2027-01-01T16:50:00+00:00",
+     "at": "2027-01-01T20:10:00+00:00",
      "models": {
-      "ecmwf_wam": 1.11,
+      "ecmwf_wam": 1.08,
       "ncep_gfswave016": 1.04,
-      "gwam": 1.2,
-      "meteofrance_wave": 1.2
+      "gwam": 1.24,
+      "meteofrance_wave": 1.17
      }
     }
    ],
@@ -920,15 +920,15 @@
     "id": "42043",
     "name": "TABS buoy B, 24 mi SE of Freeport",
     "obs_over_model": 0.7,
-    "hours": 12
+    "hours": 14
    },
    "method": "buoy"
   },
   "factors": {
-   "ECMWF": 1.11,
+   "ECMWF": 1.08,
    "NOAA WaveWatch": 1.04,
-   "DWD (German)": 1.2,
-   "M\u00e9t\u00e9o-France": 1.2
+   "DWD (German)": 1.24,
+   "M\u00e9t\u00e9o-France": 1.17
   },
   "sources": [
    "NWS marine text forecast",
@@ -942,20 +942,20 @@
    {
     "id": "KBQX",
     "name": "Brazos 538 platform",
-    "kt": 12,
-    "at": "2027-01-01T17:15:00+00:00"
+    "kt": 13,
+    "at": "2027-01-01T20:35:00+00:00"
    },
    {
     "id": "KGVW",
     "name": "Galveston 209A platform",
-    "kt": 16,
-    "at": "2027-01-01T17:50:00+00:00"
+    "kt": 13,
+    "at": "2027-01-01T20:50:00+00:00"
    },
    {
     "id": "FPST2",
     "name": "Freeport jetty",
-    "kt": 7,
-    "at": "2027-01-01T17:00:00+00:00"
+    "kt": 9,
+    "at": "2027-01-01T20:00:00+00:00"
    }
   ],
   "problems": [
