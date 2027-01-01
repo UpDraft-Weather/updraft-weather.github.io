@@ -1,6 +1,6 @@
 {
   "date": "2027-01-01",
-  "made": "2027-01-01T08:07-06:00",
+  "made": "2027-01-01T08:59-06:00",
   "weather": {
     "morning_rain_chance": 12,
     "rain_today_in": 0,
@@ -8,16 +8,12 @@
     "raining_now": false,
     "tomorrow_rain_chance": 3,
     "tomorrow_high": 74,
-    "today_high": 75,
+    "today_high": 74,
     "tomorrow_low": 62,
     "tomorrow_gust": 24,
     "tomorrow_notable": ""
   },
   "posts": {
-    "reel": {
-      "at": "8:30 AM",
-      "why": "followers respond better then (1 past posts, -50%)"
-    },
     "marine": {
       "at": "3:00 PM",
       "why": "usual time (untested)"
