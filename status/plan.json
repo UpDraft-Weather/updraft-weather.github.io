@@ -1,12 +1,12 @@
 {
   "date": "2027-01-01",
-  "made": "2027-01-01T14:53-06:00",
+  "made": "2027-01-01T15:47-06:00",
   "weather": {
     "morning_rain_chance": 5,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 3,
+    "tomorrow_rain_chance": 2,
     "tomorrow_high": 75,
     "today_high": 76,
     "tomorrow_low": 62,
@@ -14,10 +14,6 @@
     "tomorrow_notable": ""
   },
   "posts": {
-    "marine": {
-      "at": "3:00 PM",
-      "why": "usual time (untested)"
-    },
     "evening": {
       "at": "8:30 PM",
       "why": "followers respond better then (2 past posts, -50%)"
