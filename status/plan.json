@@ -1,6 +1,6 @@
 {
   "date": "2027-01-01",
-  "made": "2027-01-01T20:06-06:00",
+  "made": "2027-01-01T20:57-06:00",
   "weather": {
     "morning_rain_chance": 5,
     "rain_today_in": 0,
@@ -9,14 +9,9 @@
     "tomorrow_rain_chance": 1,
     "tomorrow_high": 75,
     "today_high": 76,
-    "tomorrow_low": 62,
+    "tomorrow_low": 63,
     "tomorrow_gust": 27,
     "tomorrow_notable": ""
   },
-  "posts": {
-    "evening": {
-      "at": "8:30 PM",
-      "why": "followers respond better then (2 past posts, -50%)"
-    }
-  }
+  "posts": {}
 }
