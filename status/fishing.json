@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-02T01:11:44.685528-06:00",
+ "generated": "2027-01-02T04:45:00.000108-06:00",
  "date": "2027-01-02",
  "spot": "Freeport",
  "tide_station": "Freeport Harbor",
@@ -9,10 +9,10 @@
    "name": "Brazos River",
    "place": "near Rosharon",
    "site": "08116650",
-   "cfs": 461,
-   "stage_ft": 4.54,
+   "cfs": 453,
+   "stage_ft": 4.52,
    "trend": "steady",
-   "change_pct": 0,
+   "change_pct": -1,
    "pctile": 0,
    "status": "lowest on record for the date",
    "normal_cfs": 3370,
@@ -23,11 +23,11 @@
    "name": "San Bernard River",
    "place": "near Boling",
    "site": "08117500",
-   "cfs": 14,
-   "stage_ft": 2.77,
+   "cfs": 13,
+   "stage_ft": 2.76,
    "trend": "steady",
-   "change_pct": -15,
-   "pctile": 18,
+   "change_pct": -16,
+   "pctile": 17,
    "status": "below normal",
    "normal_cfs": 61,
    "high_cfs": 2500,
@@ -55,12 +55,12 @@
      "ECMWF": 3.6,
      "NOAA WaveWatch": 4.1,
      "DWD (German)": 4.5,
-     "M\u00e9t\u00e9o-France": 3.6,
+     "M\u00e9t\u00e9o-France": 3.5,
      "NWS grid": 4.0,
      "NWS forecast": 5.0
     },
     "consensus": 4.0,
-    "models_lo": 3.6,
+    "models_lo": 3.5,
     "models_hi": 4.5,
     "agree": "high",
     "n": 6
@@ -68,8 +68,8 @@
    "sea_off": {
     "date": "2027-01-02",
     "members": {
-     "ECMWF": 4.4,
-     "NOAA WaveWatch": 4.7,
+     "ECMWF": 4.3,
+     "NOAA WaveWatch": 4.6,
      "DWD (German)": 5.2,
      "M\u00e9t\u00e9o-France": 4.3,
      "NWS grid": 5.0,
@@ -195,7 +195,7 @@
     "date": "2027-01-03",
     "members": {
      "ECMWF": 5.2,
-     "NOAA WaveWatch": 4.7,
+     "NOAA WaveWatch": 4.6,
      "DWD (German)": 5.5,
      "M\u00e9t\u00e9o-France": 4.5,
      "NWS grid": 5.0,
@@ -211,16 +211,16 @@
     "date": "2027-01-03",
     "members": {
      "ECMWF": 6.4,
-     "NOAA WaveWatch": 5.5,
+     "NOAA WaveWatch": 5.4,
      "DWD (German)": 6.4,
      "M\u00e9t\u00e9o-France": 5.6,
      "NWS grid": 6.0,
      "NWS forecast": 7.0
     },
     "consensus": 6.0,
-    "models_lo": 5.5,
+    "models_lo": 5.4,
     "models_hi": 6.4,
-    "agree": "high",
+    "agree": "medium",
     "n": 6
    },
    "advisory": false,
@@ -353,14 +353,14 @@
     "date": "2027-01-04",
     "members": {
      "ECMWF": 4.2,
-     "NOAA WaveWatch": 4.0,
-     "DWD (German)": 4.0,
-     "M\u00e9t\u00e9o-France": 3.9,
+     "NOAA WaveWatch": 3.9,
+     "DWD (German)": 4.1,
+     "M\u00e9t\u00e9o-France": 3.8,
      "NWS grid": 4.0,
      "NWS forecast": 4.0
     },
     "consensus": 4.0,
-    "models_lo": 3.9,
+    "models_lo": 3.8,
     "models_hi": 4.2,
     "agree": "high",
     "n": 6
@@ -480,7 +480,7 @@
     "members": {
      "ECMWF": 2.3,
      "NOAA WaveWatch": 3.3,
-     "DWD (German)": 2.5,
+     "DWD (German)": 2.6,
      "M\u00e9t\u00e9o-France": 2.1,
      "NWS grid": 3.0,
      "NWS forecast": 3.0
@@ -899,36 +899,36 @@
   }
  ],
  "sea": {
-  "generated": "2027-01-02T07:12:11+00:00",
+  "generated": "2027-01-02T10:45:29+00:00",
   "calibration": {
    "buoys": [
     {
      "id": "42035",
      "name": "Galveston buoy, 22 NM E of Galveston",
-     "hours": 48,
-     "now_ft": 3.0,
-     "at": "2027-01-02T06:20:00+00:00",
+     "hours": 49,
+     "now_ft": 2.6,
+     "at": "2027-01-02T10:10:00+00:00",
      "models": {
-      "ecmwf_wam": 1.04,
-      "ncep_gfswave016": 1.01,
-      "gwam": 1.26,
-      "meteofrance_wave": 1.05
+      "ecmwf_wam": 1.03,
+      "ncep_gfswave016": 1.0,
+      "gwam": 1.25,
+      "meteofrance_wave": 1.04
      }
     }
    ],
    "wind": {
     "id": "42043",
     "name": "TABS buoy B, 24 mi SE of Freeport",
-    "obs_over_model": 0.71,
-    "hours": 17
+    "obs_over_model": 0.7,
+    "hours": 15
    },
    "method": "buoy"
   },
   "factors": {
-   "ECMWF": 1.04,
-   "NOAA WaveWatch": 1.01,
-   "DWD (German)": 1.26,
-   "M\u00e9t\u00e9o-France": 1.05
+   "ECMWF": 1.03,
+   "NOAA WaveWatch": 1.0,
+   "DWD (German)": 1.25,
+   "M\u00e9t\u00e9o-France": 1.04
   },
   "sources": [
    "NWS marine text forecast",
@@ -942,20 +942,20 @@
    {
     "id": "KBQX",
     "name": "Brazos 538 platform",
-    "kt": 15,
-    "at": "2027-01-02T06:55:00+00:00"
+    "kt": 12,
+    "at": "2027-01-02T10:35:00+00:00"
    },
    {
     "id": "KGVW",
     "name": "Galveston 209A platform",
-    "kt": 12,
-    "at": "2027-01-02T07:10:00+00:00"
+    "kt": 9,
+    "at": "2027-01-02T10:50:00+00:00"
    },
    {
     "id": "FPST2",
     "name": "Freeport jetty",
-    "kt": 11,
-    "at": "2027-01-02T06:30:00+00:00"
+    "kt": 9,
+    "at": "2027-01-02T10:00:00+00:00"
    }
   ],
   "problems": [
