@@ -1,17 +1,17 @@
 {
   "date": "2027-01-02",
-  "made": "2027-01-02T01:12-06:00",
+  "made": "2027-01-02T02:02-06:00",
   "weather": {
     "morning_rain_chance": 0,
-    "rain_today_in": 0.04,
+    "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 71,
+    "tomorrow_rain_chance": 59,
     "tomorrow_high": 71,
     "today_high": 75,
-    "tomorrow_low": 63,
-    "tomorrow_gust": 25,
-    "tomorrow_notable": "71% rain chance"
+    "tomorrow_low": 62,
+    "tomorrow_gust": 20,
+    "tomorrow_notable": "59% rain chance"
   },
   "posts": {
     "fishing": {
@@ -24,7 +24,7 @@
     },
     "evening": {
       "at": "6:00 PM",
-      "why": "tomorrow is notable (71% rain chance): early heads-up"
+      "why": "tomorrow is notable (59% rain chance): early heads-up"
     }
   }
 }
