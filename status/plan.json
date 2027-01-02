@@ -1,30 +1,26 @@
 {
   "date": "2027-01-02",
-  "made": "2027-01-02T03:51-06:00",
+  "made": "2027-01-02T04:47-06:00",
   "weather": {
     "morning_rain_chance": 0,
     "rain_today_in": 0,
     "rain_ended": null,
     "raining_now": false,
-    "tomorrow_rain_chance": 59,
+    "tomorrow_rain_chance": 48,
     "tomorrow_high": 71,
     "today_high": 75,
     "tomorrow_low": 62,
     "tomorrow_gust": 20,
-    "tomorrow_notable": "59% rain chance"
+    "tomorrow_notable": ""
   },
   "posts": {
-    "fishing": {
-      "at": "4:45 AM",
-      "why": "best bite is early (7:15a–9:15a): out first"
-    },
     "reel": {
       "at": "9:00 AM",
       "why": "followers respond better then (1 past posts, -50%)"
     },
     "evening": {
       "at": "6:00 PM",
-      "why": "tomorrow is notable (59% rain chance): early heads-up"
+      "why": "followers respond better then (2 past posts, -50%)"
     }
   }
 }
